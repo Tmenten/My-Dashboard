@@ -1,3 +1,4 @@
+const dns = require('node:dns')
 const os = require('node:os')
 const path = require('node:path')
 const { Store } = require('../core/store')
@@ -15,6 +16,9 @@ if (!owner && !local) {
   console.error('Stel DASHBOARD_OWNER in op je Tailscale-login, of start met --local om te proberen.')
   process.exit(1)
 }
+
+// Zo ziet SMC Terminal altijd het 100.x-adres dat je daar koppelt.
+dns.setDefaultResultOrder('ipv4first')
 
 const service = createService({ store: new Store(folder), fetchImpl: fetch, secrets: fileSecrets(folder) })
 const server = createServer({ service, publicDir: path.join(__dirname, 'public'), owner, local })

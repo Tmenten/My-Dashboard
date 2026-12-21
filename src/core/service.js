@@ -6,6 +6,7 @@ const { getAgenda, findCalendar } = require('./calendar')
 const { getNews, findFeed } = require('./news')
 const { getMail, getMessage, markMessage } = require('./mail')
 const { findPlace, getWeather } = require('./weather')
+const { getSmc } = require('./smc')
 const { cleanPrefs } = require('../shared/prefs')
 
 const BACKUP_TYPE = 'mijn-dashboard'
@@ -88,6 +89,7 @@ function createService({ store, fetchImpl, secrets }) {
     },
     news: () => getNews(store.data.feeds, fetchImpl),
     weather: place => getWeather(place, fetchImpl),
+    smc: widget => getSmc(widget, fetchImpl),
     findPlace: name => findPlace(name, fetchImpl),
     mail: async () => (store.data.mail ? getMail(await mailAccount(), cleanPrefs(store.data.prefs).mailCount) : null),
     message: async uid =>
