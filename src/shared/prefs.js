@@ -20,11 +20,14 @@ const CHOICES = {
   focusRounds: [4, 2, 3, 5, 6],
   dailyGoal: [120, 30, 60, 90, 180, 240, 300, 360],
   focusSound: ['off', 'noise', 'rain', 'waves'],
+  noticeEvents: [10, 0, 5, 15, 30, 60], // minuten vooraf, 0 is uit
+  noticeMorning: ['08:00', '', '06:00', '06:30', '07:00', '07:30', '08:30', '09:00', '10:00'],
+  noticeEvening: ['21:00', '', '17:00', '18:00', '19:00', '20:00', '22:00', '23:00'],
   refresh: [10, 5, 30, 60],
   mailCount: [25, 50, 100]
 }
-const SWITCHES = { solid: false, markRead: true, mailImages: true, newsImages: true, newsSummaries: true, nowCard: true, calmFocus: true, focusChime: true }
-const TEXTS = { name: 40, newsHide: 300 }
+const SWITCHES = { solid: false, markRead: true, mailImages: true, newsImages: true, newsSummaries: true, nowCard: true, calmFocus: true, focusChime: true, noticeFocus: true, noticeDetails: true }
+const TEXTS = { name: 40, newsHide: 300, plannedDay: 10, closedDay: 10 }
 
 // Maakt van opgeslagen of ingestuurde voorkeuren altijd een volledige, geldige set.
 function cleanPrefs(input) {

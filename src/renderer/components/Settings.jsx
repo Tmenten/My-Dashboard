@@ -6,6 +6,8 @@ import { duration } from '../../shared/focus'
 import { CHOICES } from '../../shared/prefs'
 import Dialog from './Dialog.jsx'
 import Icon from './Icon.jsx'
+import NoticeSettings from './NoticeSettings.jsx'
+import { Failure, Select, Switch, TextRow, useAction } from './fields.jsx'
 import Swatches from './Swatches.jsx'
 
 const PROVIDERS = {
@@ -13,33 +15,6 @@ const PROVIDERS = {
   icloud: { label: 'iCloud', host: 'imap.mail.me.com', help: 'https://account.apple.com' },
   other: { label: tr('Anders'), host: '' }
 }
-
-// Voert een actie uit en houdt bij of die bezig is of mislukte.
-function useAction() {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
-  const run = async action => {
-    setBusy(true)
-    setError(null)
-    try {
-      await action()
-      return true
-    } catch (e) {
-      setError(e.message)
-      return false
-    } finally {
-      setBusy(false)
-    }
-  }
-  return { busy, error, run }
-}
-
-const Failure = ({ error }) =>
-  error && (
-    <p className="problem" role="alert">
-      {error}
-    </p>
-  )
 
 const Outside = ({ href, children }) => (
   <a
@@ -273,51 +248,6 @@ const VIEWS = { list: tr('Lijst'), hours: tr('Uren'), week: tr('Week') }
 const options = (values, label) => values.map(value => [value, label(value)])
 const ascending = values => [...values].sort((a, b) => a - b)
 
-function Select({ label, value, values, onChange }) {
-  const entries = Array.isArray(values) ? values : Object.entries(values)
-  return (
-    <label>
-      {label}
-      <select
-        value={value}
-        onChange={event => onChange(entries.find(([key]) => String(key) === event.target.value)[0])}
-      >
-        {entries.map(([key, text]) => (
-          <option key={key} value={key}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
-
-const Switch = ({ label, checked, onChange }) => (
-  <label>
-    {label}
-    <input type="checkbox" role="switch" checked={checked} onChange={event => onChange(event.target.checked)} />
-  </label>
-)
-
-// Bewaart tekst pas als je klaar bent met typen.
-function TextRow({ label, value, placeholder, maxLength, onSave }) {
-  const [text, setText] = useState(value)
-  const save = () => text.trim() !== value && onSave(text.trim())
-  return (
-    <label>
-      {label}
-      <input
-        value={text}
-        placeholder={placeholder}
-        maxLength={maxLength}
-        onChange={event => setText(event.target.value)}
-        onBlur={save}
-        onKeyDown={event => event.key === 'Enter' && save()}
-      />
-    </label>
-  )
-}
-
 function Look({ prefs, onPrefs }) {
   return (
     <>
@@ -517,6 +447,7 @@ const PAGES = {
   look: { title: tr('Uiterlijk'), icon: 'look', Page: Look },
   layout: { title: tr('Indeling'), icon: 'layout', Page: Layout },
   focus: { title: tr('Focus'), icon: 'focus', Page: FocusSettings },
+  notices: { title: tr('Meldingen'), icon: 'bell', Page: NoticeSettings },
   agenda: { title: tr('Agenda'), icon: 'calendar', Page: AgendaPage },
   mail: { title: tr('E-mail'), icon: 'mail', Page: MailPage },
   news: { title: tr('Nieuws'), icon: 'news', Page: NewsPage },

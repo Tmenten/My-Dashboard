@@ -2,8 +2,11 @@ const { tr } = require('./i18n')
 const { nextDay } = require('./repeat')
 
 // Taken van een dag. Wat bleef liggen, schuift vanzelf mee naar vandaag.
-const order = (a, b) =>
+// Wat je bij het plannen voor die dag koos, staat vooraan.
+const rankOn = (task, day) => (task.top === day ? task.rank : 9)
+const orderOn = day => (a, b) =>
   Number(Boolean(a.done)) - Number(Boolean(b.done)) ||
+  rankOn(a, day) - rankOn(b, day) ||
   Number(b.important) - Number(a.important) ||
   a.date.localeCompare(b.date) ||
   a.title.localeCompare(b.title)
@@ -13,14 +16,14 @@ const isLate = (task, today) => !task.done && task.date !== '' && task.date < to
 function tasksOnDay(tasks, day, today) {
   return tasks
     .filter(t => (t.done ? t.done === day : t.date === day || (day === today && isLate(t, today))))
-    .sort(order)
+    .sort(orderOn(day))
 }
 
 function groupTasks(tasks, today) {
-  const open = tasks.filter(t => !t.done).sort(order)
+  const open = tasks.filter(t => !t.done).sort(orderOn(today))
   return {
     today: open.filter(t => t.date && t.date <= today),
-    soon: open.filter(t => t.date > today).sort((a, b) => a.date.localeCompare(b.date)),
+    soon: open.filter(t => t.date > today).sort((a, b) => a.date.localeCompare(b.date) || orderOn(a.date)(a, b)),
     someday: open.filter(t => !t.date),
     done: tasks.filter(t => t.done).sort((a, b) => b.done.localeCompare(a.done))
   }
@@ -36,6 +39,8 @@ function nextTask(task, doneOn) {
     id: `${task.id.split('@')[0]}@${date}`,
     date,
     done: '',
+    top: undefined,
+    rank: undefined,
     ...(task.steps && { steps: task.steps.map(step => ({ ...step, done: false })) })
   }
 }

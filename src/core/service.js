@@ -18,7 +18,8 @@ const BACKUP_TYPE = 'mijn-dashboard'
 
 // Alles wat het venster kan vragen. De Mac-app en de server gebruiken dezelfde lijst;
 // ze verschillen alleen in hoe ze het mailwachtwoord versleutelen (secrets).
-function createService({ store, fetchImpl, secrets }) {
+// Kan de computer meldingen tonen of sturen, dan komen die erbij (notifier).
+function createService({ store, fetchImpl, secrets, notifier }) {
   async function mailAccount() {
     const { mail } = store.data
     if (!mail) throw new UserError(tr('Er is nog geen e-mail gekoppeld.'))
@@ -159,6 +160,7 @@ function createService({ store, fetchImpl, secrets }) {
     },
 
     ...focusMethods(store),
+    ...notifier?.methods,
 
     addFeed: async url => addTo('feeds', await findFeed(url, fetchImpl)),
     removeFeed: id => removeFrom('feeds', id),

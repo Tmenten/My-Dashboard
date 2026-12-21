@@ -2,7 +2,9 @@ const dns = require('node:dns')
 const os = require('node:os')
 const path = require('node:path')
 const { Store } = require('../core/store')
+const { createNotifier } = require('../core/notices')
 const { createService } = require('../core/service')
+const { pushSender } = require('./push')
 const { fileSecrets } = require('./secrets')
 const { createServer } = require('./app')
 
@@ -20,7 +22,10 @@ if (!owner && !local) {
 // Zo ziet SMC Terminal altijd het 100.x-adres dat je daar koppelt.
 dns.setDefaultResultOrder('ipv4first')
 
-const service = createService({ store: new Store(folder), fetchImpl: fetch, secrets: fileSecrets(folder) })
+const store = new Store(folder)
+const notifier = createNotifier({ store, ...pushSender(store) })
+const service = createService({ store, fetchImpl: fetch, secrets: fileSecrets(folder), notifier })
+notifier.start(service)
 const server = createServer({ service, publicDir: path.join(__dirname, 'public'), owner, local })
 server.listen(port, '127.0.0.1', () => console.log(`Mijn Dashboard draait op http://127.0.0.1:${port}`))
 

@@ -1,5 +1,11 @@
 # Wat er nieuw is
 
+## 2.5
+
+- Meldingen op je telefoon en computer: voor afspraken, aan het einde van een sessie of pauze, 's morgens en 's avonds. Je kiest zelf welke en wanneer, en of de inhoud op je vergrendelde scherm mag.
+- Plan je dag: verdeel wat bleef liggen, kies je eerste drie taken en zie meteen of het past.
+- Sluit je dag af: kijk terug en zet morgen klaar. Daarna is het dashboard rustig tot de volgende ochtend.
+
 ## 2.4
 
 - Het dashboard spreekt nu ook Engels: kies de taal bij Instellingen, Uiterlijk.

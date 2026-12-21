@@ -15,12 +15,14 @@ import { unlock } from './sound'
 import { Subjects } from './subjects.jsx'
 import { useCompact } from './useCompact'
 import { useFocus } from './useFocus'
+import { onNotice } from './notify'
 import { speak } from './language'
 import { lastSeen } from './remember'
 import { useLoader } from './useLoader'
 import Agenda, { move } from './components/Agenda.jsx'
 import Brief, { greeting } from './components/Brief.jsx'
 import Calendar from './components/Calendar.jsx'
+import DayDialog from './components/DayDialog.jsx'
 import EventDialog from './components/EventDialog.jsx'
 import { ExamDetails, NewExam } from './components/ExamDialog.jsx'
 import FocusPage from './components/FocusPage.jsx'
@@ -435,6 +437,39 @@ export default function App() {
     if (next === 'home') setDay(today)
     window.scrollTo(0, 0)
   }
+  // Waar een melding je brengt: een onderdeel, je sessie, of het plannen en afsluiten van je dag.
+  const planDay = part => setDialog({ type: 'day', part })
+  const go = useRef()
+  go.current = page => {
+    const special = ['plan', 'close', 'session'].includes(page)
+    selectTab(sections.includes(page) ? page : 'home')
+    if (special) focus.reload()
+    if (page === 'session') setFocusOpen(true)
+    else if (special) planDay(page)
+  }
+  useEffect(() => {
+    if (!ready) return
+    if (['plan', 'close', 'session'].includes(pageFromUrl())) go.current(pageFromUrl())
+    onNotice(page => go.current(page))
+  }, [ready])
+  const savePlan = (list, days) => {
+    const before = (tasks.data || []).filter(t => list.some(x => x.id === t.id))
+    const fresh = list.filter(t => !before.some(x => x.id === t.id))
+    const { plannedDay, closedDay } = prefs
+    return act(
+      async () => {
+        if (list.length > 0) await saveTasks(list)
+        setPrefs(days)
+        setDialog(null)
+      },
+      days.closedDay ? tr('Tot morgen. Alles staat klaar.') : tr('Je dag staat klaar'),
+      async () => {
+        if (before.length > 0) await saveTasks(before)
+        if (fresh.length > 0) await deleteTasks(fresh)
+        setPrefs({ plannedDay, closedDay })
+      }
+    )
+  }
   const openDay = key => {
     close()
     if (sections.includes('agenda')) selectTab('agenda')
@@ -458,6 +493,7 @@ export default function App() {
               onStart={startFocus}
               onChoose={() => selectTab(sections.includes('focus') ? 'focus' : 'tasks')}
               onOpen={() => setFocusOpen(true)}
+              onPlan={planDay}
               onNewTask={() => setDialog({ type: 'task', task: { date: today } })}
             />
           )
@@ -513,6 +549,7 @@ export default function App() {
         duration={prefs.duration}
         actions={taskActions}
         full={!compact && tab === 'tasks'}
+        onPlan={planDay}
         onAdd={quickAdd}
         onDetails={item =>
           item?.kind === 'event' ? newEvent(item) : setDialog({ type: 'task', task: { title: item?.title || '', date: item?.date || '', repeat: item?.repeat || '' } })
@@ -784,6 +821,19 @@ export default function App() {
                 task
               })
             }}
+          />
+        )}
+        {dialog?.type === 'day' && tasks.data && (
+          <DayDialog
+            key={dialog.part}
+            part={dialog.part}
+            now={now}
+            tasks={tasks.data}
+            events={agenda.data?.events || []}
+            sessions={sessions}
+            prefs={prefs}
+            onSave={savePlan}
+            onClose={close}
           />
         )}
         {dialog?.type === 'message' && (
