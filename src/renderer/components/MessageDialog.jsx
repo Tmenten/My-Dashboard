@@ -21,7 +21,7 @@ export default function MessageDialog({ message, onClose }) {
           <div className="message-text">{data.text || 'Deze e-mail bevat geen leesbare tekst.'}</div>
           {data.attachments.length > 0 && <p className="hint">Bijlagen: {data.attachments.join(', ')}</p>}
           {data.webLink && (
-            <button className="primary" onClick={() => openLink(data.webLink)}>
+            <button className="filled wide" onClick={() => openLink(data.webLink)}>
               Openen in Gmail
             </button>
           )}

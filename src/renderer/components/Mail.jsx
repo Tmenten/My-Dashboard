@@ -3,7 +3,7 @@ import Problems from './Problems.jsx'
 
 export default function Mail({ data, error, loading, reload, now, onOpen, onSettings }) {
   return (
-    <section className="mail" aria-labelledby="mail-title">
+    <section className="panel mail" aria-labelledby="mail-title">
       <h2 id="mail-title">
         E-mail
         {data?.unread > 0 && <span className="unread-count">{data.unread} ongelezen</span>}
@@ -31,7 +31,7 @@ export default function Mail({ data, error, loading, reload, now, onOpen, onSett
       {data === null && !error && (
         <div className="empty">
           <p>Koppel je e-mail om je inbox hier te lezen. Het dashboard leest alleen mee en verandert niets.</p>
-          <button className="primary" onClick={onSettings}>
+          <button className="filled" onClick={onSettings}>
             E-mail koppelen
           </button>
         </div>

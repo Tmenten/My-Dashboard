@@ -24,22 +24,28 @@ export default function EventDialog({ event, onClose, onSaved }) {
   }
 
   return (
-    <Dialog title={event.id ? 'Afspraak wijzigen' : 'Afspraak toevoegen'} onClose={onClose}>
+    <Dialog title={event.id ? 'Afspraak wijzigen' : 'Nieuwe afspraak'} onClose={onClose} form="event-form" busy={busy}>
       <form
+        id="event-form"
         onSubmit={e => {
           e.preventDefault()
           run('saveEvent', form, form.date)
         }}
       >
-        <label>
-          Wat
-          <input {...field('title')} autoFocus required maxLength={200} />
-        </label>
-        <label>
-          Datum
-          <input type="date" {...field('date')} required />
-        </label>
-        <div className="pair">
+        {error && (
+          <p className="problem" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="group">
+          <input {...field('title')} aria-label="Wat" placeholder="Titel" autoFocus required maxLength={200} />
+          <input {...field('location')} aria-label="Locatie" placeholder="Locatie" maxLength={200} />
+        </div>
+        <div className="group">
+          <label>
+            Datum
+            <input type="date" {...field('date')} required />
+          </label>
           <label>
             Van
             <input type="time" {...field('start')} />
@@ -50,25 +56,13 @@ export default function EventDialog({ event, onClose, onSaved }) {
           </label>
         </div>
         <p className="hint">Laat de tijd leeg voor een afspraak die de hele dag duurt.</p>
-        <label>
-          Waar (mag leeg)
-          <input {...field('location')} maxLength={200} />
-        </label>
-        {error && (
-          <p className="problem" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="form-actions">
-          <button className="primary" disabled={busy}>
-            Opslaan
-          </button>
-          {event.id && (
+        {event.id && (
+          <div className="group">
             <button type="button" className="danger" disabled={busy} onClick={() => run('deleteEvent', event.id)}>
               Verwijderen
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </form>
     </Dialog>
   )

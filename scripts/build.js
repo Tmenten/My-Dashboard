@@ -46,8 +46,8 @@ async function build() {
       lang: 'nl',
       start_url: '/',
       display: 'standalone',
-      background_color: '#e8eef1',
-      theme_color: '#12304a',
+      background_color: '#d5e4fa',
+      theme_color: '#d5e4fa',
       icons: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }]
     })
   )
