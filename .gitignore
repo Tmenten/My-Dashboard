@@ -1,0 +1,49 @@
+# Dependencies
+/node_modules
+/nodemon.json
+*.log
+
+# Build artifacts
+/dist
+*.build
+
+# OS generated
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+*.iml
+*.ipr
+*.iws
+
+# Temporary files
+*~
+*.tmp
+*.temp
+
+# Electron
+/electron-builder
+
+# Local storage
+/local-storage
+
+# Logs
+/logs
+*.log
+
+# Coverage
+/coverage
+
+# Screenshots
+/screenshots
