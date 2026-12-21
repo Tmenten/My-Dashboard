@@ -1,8 +1,8 @@
 {
   "name": "mijn-dashboard",
   "productName": "Mijn Dashboard",
-  "version": "2.0.0",
-  "description": "Je agenda, nieuws en e-mail in één venster",
+  "version": "2.1.0",
+  "description": "Je agenda, taken, nieuws en e-mail in één overzicht",
   "main": "build/main.js",
   "private": true,
   "engines": {
