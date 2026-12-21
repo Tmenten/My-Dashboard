@@ -38,18 +38,22 @@ async function setup() {
 
 async function fill(page, base, prefix = '') {
   const shot = name => shots && page.screenshot({ path: path.join(shots, `${prefix}${name}.png`) })
+  const goTo = name => page.locator('.topnav').getByRole('button', { name }).click()
+  await page.locator('.widget').first().waitFor()
+  await goTo('Agenda')
   await page.getByRole('heading', { name: /Vandaag/ }).waitFor()
   await page.getByText('Geen afspraken op deze dag.').waitFor()
   await shot('1-leeg')
 
   // Afspraak toevoegen
-  await page.getByRole('button', { name: 'Afspraak toevoegen' }).click()
+  const agenda = page.locator('.agenda')
+  await agenda.getByRole('button', { name: 'Afspraak toevoegen' }).click()
   await page.getByLabel('Wat').fill('Tandarts')
   await page.getByLabel('Van').fill('00:00')
   await page.getByLabel('Tot').fill('00:15')
   await shot('2-afspraak')
   await page.getByRole('button', { name: 'Opslaan' }).click()
-  await page.getByRole('button', { name: /Tandarts/ }).waitFor()
+  await agenda.getByRole('button', { name: /Tandarts/ }).waitFor()
 
   // Agenda en nieuws koppelen, en een fout adres
   await page.getByRole('button', { name: 'Instellingen' }).click()
@@ -75,38 +79,46 @@ async function fill(page, base, prefix = '') {
   await shot('3-instellingen')
   await page.getByRole('button', { name: 'Terug', exact: true }).click()
   await page.getByRole('button', { name: 'Sluiten' }).click()
-  await page.getByText('Verjaardag Noor').waitFor()
+  await agenda.getByText('Verjaardag Noor').waitFor()
+  await goTo('Nieuws')
   await page.getByRole('heading', { name: 'Testbericht 1' }).waitFor()
+  await goTo('Agenda')
 
   // Snel toevoegen: met een tijd een afspraak, zonder een taak
-  const quick = page.locator('.agenda').getByLabel('Snel toevoegen')
+  const quick = agenda.getByLabel('Snel toevoegen')
   await quick.fill('kapper vandaag 23u')
   await page.getByText('Afspraak vandaag, 23:00 tot 23:59').waitFor()
   await quick.press('Enter')
-  await page.getByRole('button', { name: /Kapper/ }).waitFor()
+  await agenda.getByRole('button', { name: /Kapper/ }).waitFor()
   await quick.fill('melk kopen')
   await quick.press('Enter')
+  await goTo('Taken')
   await page.getByRole('checkbox', { name: 'Melk kopen klaar' }).click()
-  await page.getByText('Klaar (1)').waitFor()
-  await page.locator('.agenda').getByRole('button', { name: 'Uren' }).click()
+  await page.locator('.task.done').waitFor({ state: 'attached' })
+  await goTo('Agenda')
+  await agenda.getByRole('button', { name: 'Uren' }).click()
   await page.locator('.block', { hasText: 'Kapper' }).waitFor()
-  await page.locator('.agenda').getByRole('button', { name: 'Week', exact: true }).click()
+  await agenda.getByRole('button', { name: 'Week', exact: true }).click()
   await page.locator('.week-day').nth(6).waitFor()
   await shot('4-week')
-  await page.locator('.agenda').getByRole('button', { name: 'Lijst' }).click()
+  await agenda.getByRole('button', { name: 'Lijst' }).click()
   await page.waitForTimeout(300) // de laatste keuze is dan bewaard
   await shot('5-gevuld')
 }
 
 async function checkSaved(page) {
   await page.locator('html[data-theme=dark][data-accent=green]').waitFor()
+  const goTo = name => page.locator(':is(.tabbar, .topnav) button', { hasText: name }).click()
+  const agenda = page.locator('.agenda')
+  await goTo('Taken')
   await page.locator('.task.done').waitFor({ state: 'attached' })
-  await page.getByText('Verjaardag Noor').waitFor()
-  await page.getByRole('button', { name: /Tandarts/ }).click()
+  await goTo('Agenda')
+  await agenda.getByText('Verjaardag Noor').waitFor()
+  await agenda.getByRole('button', { name: /Tandarts/ }).click()
   await page.getByRole('button', { name: 'Verwijderen' }).click()
-  await page.getByRole('button', { name: /Tandarts/ }).waitFor({ state: 'detached' })
+  await agenda.getByRole('button', { name: /Tandarts/ }).waitFor({ state: 'detached' })
   await page.getByRole('button', { name: 'Ongedaan maken' }).click()
-  await page.getByRole('button', { name: /Tandarts/ }).waitFor()
+  await agenda.getByRole('button', { name: /Tandarts/ }).waitFor()
 
   // Verwijderde afspraak terughalen uit een back-up
   const backup = { type: 'mijn-dashboard', events: [{ id: 'b', title: 'Uit back-up', date: todayKey, start: '', end: '' }], calendars: [], feeds: [] }
@@ -116,7 +128,7 @@ async function checkSaved(page) {
   await page.getByText('Back-up teruggezet.').waitFor()
   await page.getByRole('button', { name: 'Terug', exact: true }).click()
   await page.getByRole('button', { name: 'Sluiten' }).click()
-  await page.getByRole('button', { name: /Uit back-up/ }).waitFor()
+  await agenda.getByRole('button', { name: /Uit back-up/ }).waitFor()
 }
 
 module.exports = { setup, fill, checkSaved }

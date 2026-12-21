@@ -1,0 +1,170 @@
+import { useState } from 'react'
+import { TYPES, webAddress } from '../../shared/widgets'
+import { call } from '../api'
+import Dialog from '../components/Dialog.jsx'
+import Icon from '../components/Icon.jsx'
+import { KINDS } from './content.jsx'
+
+const SIZES = { s: 'Klein', m: 'Breed', l: 'Groot' }
+
+function PlacePicker({ widget, onPick }) {
+  const [name, setName] = useState('')
+  const [places, setPlaces] = useState([])
+  const [status, setStatus] = useState(null)
+  const search = async () => {
+    setStatus({ text: 'Zoeken' })
+    try {
+      setPlaces(await call('findPlace', name))
+      setStatus(null)
+    } catch (error) {
+      setPlaces([])
+      setStatus({ text: error.message, failed: true })
+    }
+  }
+  return (
+    <>
+      <div className="group">
+        <div className="row">
+          <input
+            aria-label="Plaats"
+            placeholder={widget.place ? `Nu: ${widget.place}` : 'Zoek je gemeente'}
+            value={name}
+            onChange={e => setName(e.target.value)}
+            onKeyDown={e => {
+              if (e.key !== 'Enter') return
+              e.preventDefault()
+              search()
+            }}
+          />
+          <button type="button" className="text" onClick={search}>
+            Zoeken
+          </button>
+        </div>
+        {places.map(p => (
+          <button type="button" className="link" key={`${p.lat},${p.lon}`} onClick={() => onPick({ place: p.place, lat: p.lat, lon: p.lon })}>
+            <span className="grow">
+              {p.place} <small>{p.region}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+      {status && <p className={status.failed ? 'problem' : 'hint'} role="status">{status.text}</p>}
+      <p className="hint">De plaats gaat naar Open-Meteo om het weer op te halen. Verder niets.</p>
+    </>
+  )
+}
+
+// Nieuwe widget kiezen, of een bestaande aanpassen.
+export default function WidgetDialog({ widget: start, isNew, onSave, onMove, onRemove, onClose }) {
+  const [widget, setWidget] = useState(start)
+  const [error, setError] = useState(null)
+  const set = changes => setWidget({ ...widget, ...changes })
+
+  if (!widget) {
+    return (
+      <Dialog title="Widget toevoegen" onClose={onClose}>
+        <div className="group">
+          {Object.entries(KINDS).map(([type, kind]) => (
+            <button
+              key={type}
+              className="link gallery"
+              onClick={() => {
+                const next = { id: crypto.randomUUID?.() || String(Date.now()), type, size: TYPES[type][0] }
+                if (['weather', 'link', 'note'].includes(type) || TYPES[type].length > 1) setWidget(next)
+                else onSave(next)
+              }}
+            >
+              <Icon name={kind.icon} />
+              <span className="grow">
+                {kind.title}
+                <small>{kind.about}</small>
+              </span>
+              <Icon name="plus" />
+            </button>
+          ))}
+        </div>
+      </Dialog>
+    )
+  }
+
+  const { type } = widget
+  return (
+    <Dialog title={KINDS[type].title} onClose={onClose} onBack={isNew && !start ? () => setWidget(null) : undefined} form="widget-form">
+      <form
+        id="widget-form"
+        onSubmit={event => {
+          event.preventDefault()
+          if (type === 'link' && !webAddress(widget.url)) return setError('Dit is geen geldig webadres.')
+          if (type === 'weather' && widget.lat === undefined) return setError('Zoek eerst een plaats en tik erop.')
+          onSave(type === 'link' ? { ...widget, url: webAddress(widget.url) } : widget)
+        }}
+      >
+        {error && (
+          <p className="problem" role="alert">
+            {error}
+          </p>
+        )}
+        {type === 'link' && (
+          <div className="group">
+            <input aria-label="Naam" placeholder="Naam" value={widget.name || ''} maxLength={60} onChange={e => set({ name: e.target.value })} />
+            <input
+              aria-label="Webadres"
+              placeholder="Adres, bv. www.vrt.be"
+              value={widget.url || ''}
+              onChange={e => set({ url: e.target.value })}
+              autoCapitalize="none"
+              autoCorrect="off"
+              inputMode="url"
+              required
+            />
+          </div>
+        )}
+        {type === 'weather' &&
+          (widget.lat === undefined ? (
+            <PlacePicker widget={widget} onPick={set} />
+          ) : (
+            <div className="group">
+              <div className="row">
+                {widget.place}
+                <button type="button" className="text" onClick={() => set({ lat: undefined, lon: undefined })}>
+                  Andere plaats
+                </button>
+              </div>
+            </div>
+          ))}
+        {type === 'note' && (
+          <div className="group">
+            <textarea aria-label="Notitie" placeholder="Schrijf iets" rows={6} maxLength={2000} value={widget.text || ''} onChange={e => set({ text: e.target.value })} />
+          </div>
+        )}
+        {TYPES[type].length > 1 && (
+          <div className="segments" role="group" aria-label="Formaat">
+            {Object.entries(SIZES)
+              .filter(([size]) => TYPES[type].includes(size))
+              .map(([size, name]) => (
+                <button key={size} type="button" aria-pressed={widget.size === size} onClick={() => set({ size })}>
+                  {name}
+                </button>
+              ))}
+          </div>
+        )}
+        {!isNew && (
+          <div className="group">
+            <div className="row">
+              <span className="grow">Verplaatsen</span>
+              <button type="button" className="move" aria-label="Naar voren" onClick={() => onMove(widget.id, -1)}>
+                <Icon name="up" />
+              </button>
+              <button type="button" className="move" aria-label="Naar achteren" onClick={() => onMove(widget.id, 1)}>
+                <Icon name="down" />
+              </button>
+            </div>
+            <button type="button" className="danger" onClick={() => onRemove(widget.id)}>
+              Widget verwijderen
+            </button>
+          </div>
+        )}
+      </form>
+    </Dialog>
+  )
+}

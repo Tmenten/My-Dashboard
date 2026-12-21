@@ -1,3 +1,5 @@
+const { cleanHomes } = require('./widgets')
+
 // Alles wat je zelf kunt instellen, met de beginwaarde voorop.
 const SECTIONS = ['agenda', 'tasks', 'news', 'mail']
 const CHOICES = {
@@ -7,7 +9,6 @@ const CHOICES = {
   textSize: ['normal', 'small', 'large'],
   agendaView: ['list', 'hours', 'week'],
   calendarView: ['month', 'week'],
-  wide: ['news', 'agenda', 'tasks', 'mail'],
   duration: [60, 15, 30, 45, 90, 120],
   dayStart: [7, 0, 5, 6, 8, 9, 10],
   dayEnd: [22, 17, 18, 19, 20, 21, 23, 24],
@@ -29,6 +30,7 @@ function cleanPrefs(input) {
   const order = [...new Set([...listed.map(s => s.id), ...SECTIONS])]
   prefs.sections = order.map(id => ({ id, on: listed.find(s => s.id === id)?.on !== false }))
   if (!prefs.sections.some(s => s.on)) prefs.sections[0].on = true
+  prefs.homes = cleanHomes(given.homes, prefs.sections.filter(s => !s.on).map(s => s.id))
   return prefs
 }
 

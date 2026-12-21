@@ -5,6 +5,7 @@ const { parseUrl } = require('./fetch-text')
 const { getAgenda, findCalendar } = require('./calendar')
 const { getNews, findFeed } = require('./news')
 const { getMail, getMessage, markMessage } = require('./mail')
+const { findPlace, getWeather } = require('./weather')
 const { cleanPrefs } = require('../shared/prefs')
 
 const BACKUP_TYPE = 'mijn-dashboard'
@@ -86,6 +87,8 @@ function createService({ store, fetchImpl, secrets }) {
       return getAgenda({ localEvents: events, calendars: coloured(calendars).filter(c => !c.hidden), fromDay, toDay, force }, fetchImpl)
     },
     news: () => getNews(store.data.feeds, fetchImpl),
+    weather: place => getWeather(place, fetchImpl),
+    findPlace: name => findPlace(name, fetchImpl),
     mail: async () => (store.data.mail ? getMail(await mailAccount(), cleanPrefs(store.data.prefs).mailCount) : null),
     message: async uid =>
       getMessage(await mailAccount(), uid, { markRead: cleanPrefs(store.data.prefs).markRead }),

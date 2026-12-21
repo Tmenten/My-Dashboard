@@ -36,6 +36,7 @@ export default function App() {
   const [dialog, setDialog] = useState(null)
   const [picked, setPicked] = useState(null)
   const [reading, setReading] = useState(null)
+  const [stamp, setStamp] = useState(0) // telt mee met verversen, voor widgets die zelf laden
   const [toast, setToast] = useState(null)
   const compact = useCompact()
   const refreshedAt = useRef(Date.now())
@@ -44,8 +45,8 @@ export default function App() {
   const prefs = settings?.prefs || DEFAULTS
 
   const sections = prefs.sections.filter(s => s.on).map(s => s.id)
-  // Alles begint bij Home. Met maar één onderdeel is dat onderdeel er meteen.
-  const tab = sections.includes(picked) ? picked : sections.length > 1 ? 'home' : sections[0]
+  const tab = sections.includes(picked) ? picked : 'home'
+  const device = compact ? 'phone' : 'desk'
 
   // Zes weken: genoeg voor de hele maand rond de gekozen dag.
   const from = mondayOf(`${day.slice(0, 8)}01`)
@@ -74,6 +75,7 @@ export default function App() {
   const reloadAll = useRef()
   reloadAll.current = () => {
     refreshedAt.current = Date.now()
+    setStamp(n => n + 1)
     if (!settings) loadSettings()
     agenda.reload({ force: true })
     tasks.reload()
@@ -142,6 +144,8 @@ export default function App() {
     })
   }
 
+  const saveHome = list => setPrefs({ homes: { ...prefs.homes, [device]: list } })
+
   // Taken: meteen op het scherm, daarna bewaren. Mislukt dat, dan komt de oude lijst terug.
   const changeTasks = async (name, input, change) => {
     tasks.mutate(change)
@@ -208,6 +212,8 @@ export default function App() {
   const close = () => setDialog(null)
   const openSettings = page => setDialog({ type: 'settings', page })
   const newEvent = event => setDialog({ type: 'event', event: { date: day, ...event } })
+  const planDetails = item =>
+    item?.kind === 'task' ? setDialog({ type: 'task', task: { title: item.title, date: item.date } }) : newEvent(item)
   const editEvent = event => setDialog({ type: 'event', event: event.form, on: event.on })
   const selectTab = next => {
     setPicked(next)
@@ -219,17 +225,27 @@ export default function App() {
   const panels = {
     home: () => (
       <Home
-        sections={sections}
+        key={device}
+        items={prefs.homes[device]}
+        onChange={saveHome}
+        onRemoved={before => act(() => {}, 'Widget verwijderd', () => saveHome(before))}
         agenda={agenda}
         tasks={tasks}
         news={news}
         mail={mail}
         now={now}
+        stamp={stamp}
         prefs={prefs}
         feeds={settings.feeds}
-        onTab={selectTab}
+        onTab={id => sections.includes(id) && selectTab(id)}
+        onOpenDay={key => {
+          if (sections.includes('agenda')) selectTab('agenda')
+          setDay(key)
+        }}
         onEvent={editEvent}
         onNewEvent={() => newEvent({ date: today })}
+        onAdd={quickAdd}
+        onDetails={planDetails}
         onTask={task => setDialog({ type: 'task', task })}
         onToggle={taskActions.onToggle}
         onMessage={message => setDialog({ type: 'message', message })}
@@ -251,9 +267,7 @@ export default function App() {
         onNew={newEvent}
         onEdit={editEvent}
         onAdd={quickAdd}
-        onDetails={item =>
-          item?.kind === 'task' ? setDialog({ type: 'task', task: { title: item.title, date: item.date } }) : newEvent(item)
-        }
+        onDetails={planDetails}
       />
     ),
     tasks: () => (
@@ -327,14 +341,6 @@ export default function App() {
     )
   }
 
-  // Groot scherm: elk onderdeel een kolom. Vier onderdelen passen niet naast elkaar,
-  // dus dan staan de laatste twee onder elkaar.
-  const columns = sections.length > 3 ? [[sections[0]], [sections[1]], sections.slice(2)] : sections.map(id => [id])
-  const wide = columns.findIndex(ids => ids.includes(prefs.wide))
-  const template = columns
-    .map((ids, i) => (i === Math.max(wide, 0) ? 'minmax(0, 1fr)' : ids.includes('agenda') ? '23rem' : '21rem'))
-    .join(' ')
-
   // Home staat in het midden van de balk, met de onderdelen links en rechts.
   const half = Math.ceil(sections.length / 2)
   const tabButton = id => {
@@ -381,7 +387,7 @@ export default function App() {
             <h1>{TABS[tab].label}</h1>
           )}
         </div>
-        {!compact && settings && sections.length > 1 && (
+        {!compact && settings && (
           <nav className="topnav glass" aria-label="Onderdelen">
             <button aria-current={tab === 'home' ? 'page' : undefined} onClick={() => selectTab('home')}>
               <Icon name="home" />
@@ -414,23 +420,10 @@ export default function App() {
 
       <Problems error={settingsError} onRetry={() => reloadAll.current()} />
 
-      {compact ? (
-        <main>{settings && panels[tab]()}</main>
-      ) : tab !== 'home' && settings ? (
-        <main className="page" data-page={tab}>
-          {panels[tab]()}
-          {beside[tab]?.()}
-        </main>
-      ) : (
-        <main style={{ gridTemplateColumns: template }}>
-          {settings &&
-            columns.map(ids => (
-              <div className="column" key={ids.join()}>
-                {ids.map(id => panels[id]())}
-              </div>
-            ))}
-        </main>
-      )}
+      <main className={compact ? undefined : 'page'} data-page={tab}>
+        {settings && panels[tab]()}
+        {settings && !compact && beside[tab]?.()}
+      </main>
 
       {toast && (
         <div className="toast glass" role="status">
@@ -449,7 +442,7 @@ export default function App() {
         </div>
       )}
 
-      {compact && settings && sections.length > 1 && (
+      {compact && settings && (
         <nav className="tabbar glass" aria-label="Onderdelen">
           <div>{sections.slice(0, half).map(tabButton)}</div>
           <button className="home" aria-label="Home" title="Home" aria-current={tab === 'home' ? 'page' : undefined} onClick={() => selectTab('home')}>

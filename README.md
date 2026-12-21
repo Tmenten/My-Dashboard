@@ -55,7 +55,9 @@ open internet en is ook niet te openen vanaf je gewone thuisnetwerk zonder Tails
 
 ## Wat kan het
 
-- **Home**: op je telefoon zie je alles op één scherm, met een widget voor je agenda, taken, e-mail en nieuws. Tik op een widget om dat onderdeel te openen. Op een computer staan de onderdelen naast elkaar, en opent de balk bovenaan elk onderdeel als volledige pagina: een grote maand- of weekkalender, je taken in kolommen, het nieuws als kaarten en je e-mail met een leesvenster.
+- **Home**: je eigen beginscherm met widgets voor je agenda, taken, e-mail, nieuws en het weer, en ook een maandoverzicht, snel plannen, notities en links naar eigen sites. Houd een widget lang vast, of kies onderaan **Home aanpassen**, om widgets toe te voegen, te verslepen, te vergroten of te verwijderen. Je telefoon en je computer hebben elk hun eigen indeling. Tik op de titel van een widget om dat onderdeel te openen.
+- **Volledige pagina's**: op een computer opent de balk bovenaan elk onderdeel als volledige pagina, met een grote maand- of weekkalender, je taken in kolommen, het nieuws als kaarten en je e-mail met een leesvenster.
+- **Weer**: kies je gemeente in de weerwidget. De gegevens komen van [Open-Meteo](https://open-meteo.com/), zonder account. Die dienst krijgt de naam die je opzoekt en daarna alleen de plaats, op ongeveer een kilometer nauwkeurig.
 - **Snel plannen**: typ "tandarts morgen 14u30" en het staat in je agenda. Zonder uur wordt het een taak. "Van 9 tot 10u", "vrijdag", "24 december" en "24/12" werken ook.
 - **Agenda**: bekijk je dag als lijst of per uur, of zie de hele week. Tik op de maand voor een maandoverzicht. Afspraken kunnen herhalen en een kleur, locatie en notitie hebben. Je kunt ook je Google Agenda koppelen via het geheime iCal-adres. Een gekoppelde agenda is alleen-lezen.
 - **Taken**: vink af, schuif door naar morgen of plan ze in op een uur. Wat je niet afkrijgt, staat de volgende dag vanzelf weer bij vandaag.
@@ -75,7 +77,7 @@ Alles wordt elke 10 minuten ververst. Bij Instellingen, Uiterlijk maak je daar 5
 | Opdracht | Wat het doet |
 | --- | --- |
 | `npm start` | Bouwt en start de app |
-| `npm test` | Test agenda, taken, snel toevoegen, nieuws, opslag en toegang |
+| `npm test` | Test agenda, taken, snel toevoegen, nieuws, weer, widgets, opslag en toegang |
 | `npm run test:app` | Start de echte app en loopt hem na (eerst `npm install --no-save playwright-core`) |
 | `npm run server` | Start de serverversie op http://127.0.0.1:3000, alleen op je eigen computer |
 | `npm run test:server` | Loopt de serverversie na in Chrome (eerst `npm install --no-save playwright-core`) |

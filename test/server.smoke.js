@@ -5,6 +5,7 @@ const path = require('node:path')
 const { spawn } = require('node:child_process')
 const { setup, fill, checkSaved } = require('./scenario')
 const { checkMail } = require('./mail-scenario')
+const { checkWidgets } = require('./widget-scenario')
 const load = name => { try { return require(name) } catch { return null } }
 const core = load('playwright-core')
 const { chromium } = core || require('playwright')
@@ -45,10 +46,10 @@ async function main() {
     if (process.env.SMOKE_SHOTS) await phone.screenshot({ path: path.join(process.env.SMOKE_SHOTS, 'web-telefoon.png'), fullPage: true })
     const width = await phone.evaluate(() => document.documentElement.scrollWidth)
     assert.ok(width <= 390, `te breed voor een telefoon: ${width}`)
-    // Home toont elk onderdeel op één scherm; een widget brengt je naar het onderdeel zelf.
+    // Home toont elk onderdeel zonder scrollen; een widget brengt je naar het onderdeel zelf.
     for (const name of ['Agenda', 'Taken', 'E-mail', 'Nieuws']) await phone.locator('.widget h2', { hasText: name }).waitFor()
     await phone.locator('.widget').getByText('Testbericht 1').waitFor()
-    const [last, bar] = await Promise.all(['.widget >> nth=-1', '.tabbar'].map(s => phone.locator(s).boundingBox()))
+    const [last, bar] = await Promise.all(['[data-widget=news]', '.tabbar'].map(s => phone.locator(s).boundingBox()))
     assert.ok(last.y + last.height <= bar.y, `widgets passen niet: ${last.y + last.height} boven ${bar.y}`)
     const home = await phone.locator('.tabbar .home').boundingBox()
     assert.ok(Math.abs(home.x + home.width / 2 - 195) < 2, 'Home staat niet in het midden')
@@ -78,7 +79,7 @@ async function main() {
     await goTo('Nieuws')
     await desk.locator('.page').getByRole('button', { name: 'Nieuwssite toevoegen' }).waitFor() // de back-up had geen nieuws
     await goTo('Home')
-    assert.equal(await desk.locator('main .panel').count(), 4)
+    await checkWidgets(await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), desk)
 
     const shot = prefix => name =>
       process.env.SMOKE_SHOTS && mailPages[prefix].screenshot({ path: path.join(process.env.SMOKE_SHOTS, `${prefix}-${name}.png`) })
@@ -87,7 +88,7 @@ async function main() {
       computer: await open({ viewport: { width: 1280, height: 820 } })
     }
     await Promise.all(Object.entries(mailPages).map(([name, page]) => checkMail(page, shot(name))))
-    console.log('De serverversie werkt: toegang, afspraken, agenda, nieuws, e-mail, bewaren, back-up en telefoonformaat.')
+    console.log('De serverversie werkt: toegang, afspraken, agenda, nieuws, e-mail, widgets, bewaren, back-up en telefoonformaat.')
   } finally {
     await browser.close()
     await stop(child)

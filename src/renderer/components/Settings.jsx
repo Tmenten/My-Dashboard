@@ -380,15 +380,7 @@ function Layout({ prefs, onPrefs }) {
           )
         })}
       </div>
-      <p className="hint">Deze volgorde geldt voor Home en voor de balk met onderdelen.</p>
-      <div className="group">
-        <Select
-          label="Breedste kolom van Home op je computer"
-          value={prefs.wide}
-          values={options(sections.map(s => s.id), id => SECTIONS[id])}
-          onChange={wide => onPrefs({ wide })}
-        />
-      </div>
+      <p className="hint">Dit zijn de onderdelen in de balk. De widgets pas je aan op Home zelf: houd een widget lang ingedrukt.</p>
     </>
   )
 }
