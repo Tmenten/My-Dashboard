@@ -11,10 +11,12 @@ const { findPlace, getWeather } = require('./weather')
 const { getSmc } = require('./smc')
 const { cleanPrefs } = require('../shared/prefs')
 const { addDays, dayKey } = require('../shared/dates')
+const { mergeChanges } = require('../shared/tasks')
 const { finder } = require('../shared/search')
 const { setLanguage } = require('../shared/i18n')
 
 const BACKUP_TYPE = 'mijn-dashboard'
+const MAX_SENT = 50
 
 // Alles wat het venster kan vragen. De Mac-app en de server gebruiken dezelfde lijst;
 // ze verschillen alleen in hoe ze het mailwachtwoord versleutelen (secrets).
@@ -100,6 +102,7 @@ function createService({ store, fetchImpl, secrets, notifier }) {
     return settings()
   }
 
+  const sent = new Map()
   setLanguage(cleanPrefs(store.data.prefs).language)
 
   return {
@@ -142,10 +145,23 @@ function createService({ store, fetchImpl, secrets, notifier }) {
     countUnread: async () => countUnread(await mailAccount()),
     markAllRead: async days => markAllRead(await mailAccount(), days),
     markUnread: async uids => markUnread(await mailAccount(), Array.isArray(uids) ? uids : []),
-    sendMessage: async input => sendMessage(await mailAccount(), input || {}, cleanPrefs(store.data.prefs).name),
+    // Vraagt het toestel hetzelfde bericht nog eens aan (het antwoord kwam niet door), dan gaat het niet dubbel weg.
+    sendMessage: input => {
+      const { id } = input || {}
+      if (id && sent.has(id)) return sent.get(id)
+      const sending = mailAccount().then(account => sendMessage(account, input || {}, cleanPrefs(store.data.prefs).name))
+      if (!id) return sending
+      sent.set(id, sending)
+      sending.catch(() => sent.delete(id))
+      if (sent.size > MAX_SENT) sent.delete(sent.keys().next().value)
+      return sending
+    },
 
     savePrefs: changes => {
-      store.update({ prefs: cleanPrefs({ ...store.data.prefs, ...changes }) })
+      const { prefs } = store.data
+      // Elk toestel bewaart alleen zijn eigen indeling van Home.
+      const homes = changes.homes && { homes: { ...prefs.homes, ...changes.homes } }
+      store.update({ prefs: cleanPrefs({ ...prefs, ...changes, ...homes }) })
       return settings()
     },
 
@@ -158,7 +174,7 @@ function createService({ store, fetchImpl, secrets, notifier }) {
 
     tasks: () => store.data.tasks,
     saveTasks: list => {
-      const saved = list.map(t => ({ id: String(t.id || randomUUID()), ...cleanTask(t) }))
+      const saved = list.map(t => ({ id: String(t.id || randomUUID()), ...cleanTask(mergeChanges(t, store.data.tasks.find(x => x.id === t.id))) }))
       const ids = new Set(saved.map(t => t.id))
       store.update({ tasks: [...store.data.tasks.filter(t => !ids.has(t.id)), ...saved] })
       return store.data.tasks

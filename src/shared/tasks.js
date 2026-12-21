@@ -53,6 +53,23 @@ function toggleTask(task, tasks, today) {
   return { save: [{ ...task, done: today }, ...(next && !known ? [next] : [])], remove: [] }
 }
 
+// Zet bij elke taak welke velden anders zijn dan in `from`. Een taak die daar niet in staat, is helemaal nieuw.
+const FIELDS = ['title', 'note', 'date', 'done', 'important', 'steps', 'subject', 'exam', 'minutes', 'top', 'rank', 'repeat', 'since']
+const empty = value => !value || (Array.isArray(value) && value.length === 0)
+const same = (a, b) => (empty(a) && empty(b)) || JSON.stringify(a) === JSON.stringify(b)
+function withChanges(list, from) {
+  return list.map(task => {
+    const old = task.id && from.find(t => t.id === task.id)
+    return old ? { ...task, changed: FIELDS.filter(key => !same(task[key], old[key])) } : task
+  })
+}
+
+// Voegt alleen de gewijzigde velden samen met wat er al bewaard is.
+function mergeChanges({ changed, ...task }, known) {
+  if (!known || !Array.isArray(changed)) return task
+  return { ...known, ...Object.fromEntries(FIELDS.filter(key => changed.includes(key)).map(key => [key, task[key]])) }
+}
+
 const stepsDone = task => (task.steps ? tr('{0} van {1}', task.steps.filter(s => s.done).length, task.steps.length) : '')
 
-module.exports = { isLate, tasksOnDay, groupTasks, nextTask, toggleTask, stepsDone }
+module.exports = { isLate, tasksOnDay, groupTasks, nextTask, toggleTask, stepsDone, withChanges, mergeChanges }

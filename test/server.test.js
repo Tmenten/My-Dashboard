@@ -41,6 +41,28 @@ test('alleen de eigenaar komt binnen, ook niet zonder Tailscale-vermelding', asy
   assert.equal(unknown.ok, false)
 })
 
+test('de lokale versie antwoordt alleen op haar eigen adres', async t => {
+  const http = require('node:http')
+  const folder = tempFolder(t)
+  fs.writeFileSync(path.join(folder, 'index.html'), 'dashboard')
+  const server = createServer({ service: makeService(folder), publicDir: folder, local: true })
+  await new Promise(done => server.listen(0, '127.0.0.1', done))
+  t.after(() => server.close())
+  const status = host =>
+    new Promise(done => http.get({ port: server.address().port, host: '127.0.0.1', headers: { Host: host } }, response => done(response.resume().statusCode)))
+  assert.equal(await status('localhost:3000'), 200)
+  assert.equal(await status('127.0.0.1:3000'), 200)
+  assert.equal(await status('evil.example'), 403)
+})
+
+test('elk toestel bewaart alleen zijn eigen indeling van Home', t => {
+  const service = makeService(tempFolder(t))
+  const before = service.settings().prefs.homes
+  service.savePrefs({ homes: { phone: before.phone.slice(0, 2) } })
+  const { homes } = service.savePrefs({ homes: { desk: before.desk.slice(0, 1) } }).prefs
+  assert.deepEqual([homes.phone.length, homes.desk.length], [2, 1])
+})
+
 test('zonder ingestelde eigenaar komt niemand binnen', async t => {
   const server = createServer({ service: {}, publicDir: tempFolder(t) })
   await new Promise(done => server.listen(0, '127.0.0.1', done))

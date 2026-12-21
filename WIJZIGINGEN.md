@@ -5,6 +5,10 @@
 - Een kennismaking voor wie begint: je taal, je drie dingen van vandaag, en wat je wilt koppelen.
 - Lege onderdelen zeggen wat er kan komen, met een knop om te beginnen.
 - De app begint in de taal van je toestel, en er is een Engelse handleiding.
+- Gebruik je twee toestellen tegelijk, dan ziet het ene meteen wat je op het andere deed, en overschrijven ze elkaar niet meer.
+- Lukt bewaren niet, dan zie je dat in het venster zelf en blijft staan wat je typte.
+- E-mail: je hoort het als een van de adressen je mail niet kreeg, en een bericht gaat niet dubbel weg.
+- "Tandarts om 14.30" werkt nu ook, en een vrij moment zoeken klopt voor elke dag.
 
 ## 2.6
 

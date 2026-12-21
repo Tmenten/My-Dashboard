@@ -1,6 +1,7 @@
 import { LANGUAGES, tr } from '../../shared/i18n'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { CHOICES } from '../../shared/prefs'
+import { Trouble } from './Dialog.jsx'
 import { Arc } from './FocusScreen.jsx'
 import Icon from './Icon.jsx'
 
@@ -15,6 +16,7 @@ export default function Welcome({ prefs, guess, connected, onPrefs, onTasks, onO
   const [wishes, setWishes] = useState(['', '', ''])
   const [first, setFirst] = useState(null)
   const [busy, setBusy] = useState(false)
+  const trouble = useContext(Trouble)
   useEffect(() => {
     if (!ref.current.open) ref.current.showModal()
     // Nog nooit een taal gekozen: neem die van het toestel.
@@ -132,6 +134,7 @@ export default function Welcome({ prefs, guess, connected, onPrefs, onTasks, onO
       <form className="ground" onSubmit={next}>
         <div className="welcome-body" key={step}>
           {page.body}
+          {trouble && <p role="alert">{trouble}</p>}
         </div>
         <button className="start wide" disabled={busy}>
           <span>{page.go}</span>

@@ -41,8 +41,8 @@ async function setup() {
 async function meet(page) {
   const welcome = page.locator('.welcome')
   // De app begint in de taal van het toestel; hier gaan we verder in het Nederlands.
-  if (!(await page.evaluate(() => /^nl/i.test(navigator.language)))) {
-    await welcome.getByRole('heading', { name: 'Welcome' }).waitFor()
+  await page.waitForFunction(() => document.querySelector('.welcome h2')?.textContent === (/^nl/i.test(navigator.language) ? 'Welkom' : 'Welcome'))
+  if (await welcome.getByRole('heading', { name: 'Welcome' }).count()) {
     await welcome.getByRole('button', { name: 'Nederlands' }).click()
     await welcome.getByRole('heading', { name: 'Welkom' }).waitFor()
   }

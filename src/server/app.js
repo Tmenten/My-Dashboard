@@ -31,7 +31,8 @@ async function readJson(request) {
 // of met een andere gebruiker dan de eigenaar komt niemand binnen.
 function createServer({ service, publicDir, owner, local }) {
   const allowed = request => {
-    if (local) return true
+    // Zo kan een website die doet alsof ze deze computer is, er niet bij.
+    if (local) return /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(request.headers.host || '')
     const login = String(request.headers['tailscale-user-login'] || '').toLowerCase()
     return Boolean(login) && login === String(owner || '').toLowerCase()
   }

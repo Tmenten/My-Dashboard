@@ -16,7 +16,7 @@ let window
 const fetchImpl = (url, options) => net.fetch(url, options)
 
 function openInBrowser(url) {
-  if (/^https?:\/\//i.test(url)) shell.openExternal(url)
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(url)) shell.openExternal(url)
 }
 
 // Bewaart het mailwachtwoord met een sleutel uit de sleutelhanger van de computer.

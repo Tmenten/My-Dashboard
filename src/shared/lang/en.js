@@ -685,5 +685,10 @@ module.exports = {
   'Je inbox, zonder je mailapp te openen.': 'Your inbox, without opening your mail app.',
   'Koppen van de sites die jij kiest.': 'Headlines from the sites you choose.',
   'Plaats kiezen': 'Choose a place',
-  'Het weer waar jij bent.': 'The weather where you are.'
+  'Het weer waar jij bent.': 'The weather where you are.',
+  'Niet afgeleverd bij {0}. De anderen kregen je mail wel.': 'Not delivered to {0}. The others did get your email.',
+  'Wat je schreef, staat nog klaar.': 'What you wrote is still there.',
+  'Ingepland: {0} om {1}': 'Planned: {0} at {1}',
+  'De verbinding viel weg tijdens het versturen. Kijk eerst bij je verzonden mail of hij vertrokken is, anders krijgt iemand hem dubbel.': 'The connection dropped while sending. First check your sent mail to see if it went out, otherwise someone may get it twice.',
+  'De melding kon niet weg. Heeft je server verbinding met het internet?': 'The notification couldn\'t be sent. Is your server connected to the internet?'
 }

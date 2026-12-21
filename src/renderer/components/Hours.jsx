@@ -1,6 +1,6 @@
 import { tr } from '../../shared/i18n'
 import { useEffect, useRef } from 'react'
-import { dayKey, fromKey } from '../../shared/dates'
+import { dayKey } from '../../shared/dates'
 import { time } from '../format'
 
 const pad = n => String(n).padStart(2, '0')
@@ -26,7 +26,13 @@ function columns(items) {
   return placed
 }
 
-const hourOf = (ms, day) => Math.min(24, Math.max(0, (ms - fromKey(day).getTime()) / 3600000))
+// Het uur op de klok. Zo klopt het ook op de dag dat de klok verspringt.
+export function hourOf(ms, day) {
+  const at = new Date(ms)
+  const key = dayKey(at)
+  if (key !== day) return key < day ? 0 : 24
+  return at.getHours() + at.getMinutes() / 60
+}
 const place = (events, day) =>
   events.map(event => {
     const from = hourOf(event.start, day)

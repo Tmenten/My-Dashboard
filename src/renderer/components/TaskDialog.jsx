@@ -69,7 +69,7 @@ export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, 
   const [form, setForm] = useState({ title: '', note: '', date: '', done: '', important: false, repeat: '', steps: [], ...task })
   const set = changes => setForm(old => ({ ...old, ...changes }))
   // Een andere datum of herhaling begint de reeks opnieuw vanaf die dag.
-  const setDate = date => set({ date, since: date, ...(!date && { repeat: '' }) })
+  const setDate = date => set({ date, since: date })
   const days = [
     [tr('Vandaag'), today],
     [tr('Morgen'), addDays(today, 1)],
@@ -100,7 +100,7 @@ export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, 
         <Steps steps={form.steps} onChange={steps => set({ steps })} />
         <div className="segments" role="group" aria-label={tr('Wanneer')}>
           {days.map(([label, date]) => (
-            <button key={label} type="button" aria-pressed={form.date === date} onClick={() => setDate(date)}>
+            <button key={label} type="button" aria-pressed={form.date === date} onClick={() => (date ? setDate(date) : set({ date, since: date, repeat: '' }))}>
               {label}
             </button>
           ))}

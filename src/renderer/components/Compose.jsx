@@ -10,13 +10,21 @@ import { Failure, useAction } from './fields.jsx'
 const unsent = new Map()
 
 // Een nieuwe mail, of een antwoord ({ uid, to, cc, subject, quote }).
-export function Compose({ draft, from, onSent, onClose }) {
+export function Compose({ draft, from, onSent, onFailed, onClose }) {
   const key = draft.uid ? `${draft.uid}|${draft.cc}` : ''
   const [form, setForm] = useState(() => unsent.get(key) || { to: draft.to || '', cc: draft.cc || '', subject: draft.subject || '', text: '' })
   const [withCc, setWithCc] = useState(Boolean(form.cc))
   const [showQuote, setShowQuote] = useState(false)
   const { busy, error, run } = useAction()
   const body = useRef(null)
+  const [id] = useState(() => crypto.randomUUID())
+  const here = useRef(true)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
   const set = changes => {
     const next = { ...form, ...changes }
     setForm(next)
@@ -37,7 +45,11 @@ export function Compose({ draft, from, onSent, onClose }) {
           event.preventDefault()
           if (busy) return
           run(async () => {
-            const sent = await call('sendMessage', { ...form, uid: draft.uid, text: form.text.trimEnd() && form.text.trimEnd() + (draft.quote || '') })
+            const send = call('sendMessage', { ...form, id, uid: draft.uid, text: form.text.trimEnd() && form.text.trimEnd() + (draft.quote || '') })
+            const sent = await send.catch(error => {
+              if (!here.current) onFailed(error.message)
+              throw error
+            })
             unsent.delete(key)
             onSent(sent)
           })

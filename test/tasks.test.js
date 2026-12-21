@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { tasksOnDay, groupTasks } = require('../src/shared/tasks')
+const { tasksOnDay, groupTasks, withChanges, mergeChanges } = require('../src/shared/tasks')
 
 const task = (title, date, done = '', important = false) => ({ title, date, done, important })
 const all = [
@@ -22,4 +22,14 @@ test('open taken schuiven mee naar vandaag, afgeronde blijven op hun dag', () =>
 test('taken staan in de juiste groep', () => {
   const groups = groupTasks(all, '2026-12-21')
   assert.deepEqual(Object.values(groups).map(names), [['dringend', 'oud', 'nu'], ['straks'], ['ooit'], ['klaar']])
+})
+
+test('een wijziging op het ene toestel laat die van het andere staan', () => {
+  const old = { id: 'a', title: 'Brief', note: '', date: '2026-12-21', done: '', important: false }
+  const elsewhere = { ...old, note: 'postzegel kopen', done: '2026-12-21' }
+  const [sent] = withChanges([{ ...old, date: '2026-12-22', repeat: '', steps: [] }], [old])
+  assert.deepEqual(sent.changed, ['date'])
+  assert.deepEqual(mergeChanges(sent, elsewhere), { ...elsewhere, date: '2026-12-22' })
+  assert.deepEqual(mergeChanges(sent, undefined).title, 'Brief') // elders verwijderd: dan komt hij heel terug
+  assert.equal(withChanges([{ ...old, id: 'nieuw' }], [old])[0].changed, undefined)
 })

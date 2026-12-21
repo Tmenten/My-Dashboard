@@ -93,12 +93,20 @@ export default function DayDialog({ part, now, tasks, events, sessions, prefs, o
     [tr('Ooit'), '']
   ]
   const toggle = id => setPicks(chosen.includes(id) ? chosen.filter(x => x !== id) : [...chosen, id])
-  const add = () => {
+  // Wat er in het tekstvak staat, telt mee: ook als je meteen op de knop drukt.
+  const withText = () => {
     const title = text.trim()
-    if (!title) return
+    if (!title) return { extra: added, order: chosen }
     const id = crypto.randomUUID()
-    setAdded([...added, { id, title, note: '', date: target, done: '', important: false }])
-    if (chosen.length < MAX_PICKS) setPicks([...chosen, id])
+    return {
+      extra: [...added, { id, title, note: '', date: target, done: '', important: false }],
+      order: chosen.length < MAX_PICKS ? [...chosen, id] : chosen
+    }
+  }
+  const add = () => {
+    const { extra, order } = withText()
+    setAdded(extra)
+    setPicks(order)
     setText('')
   }
 
@@ -110,9 +118,10 @@ export default function DayDialog({ part, now, tasks, events, sessions, prefs, o
         onSubmit={async event => {
           event.preventDefault()
           setBusy(true)
-          const changed = applyPlan(all, target, { moves, picks: chosen })
-          const extra = added.filter(t => !changed.some(c => c.id === t.id))
-          if (!(await onSave([...changed, ...extra], { plannedDay: target, ...(closing && { closedDay: from }) }))) setBusy(false)
+          const { extra, order } = withText()
+          const changed = applyPlan([...tasks, ...extra], target, { moves, picks: order })
+          const rest = extra.filter(t => !changed.some(c => c.id === t.id))
+          if (!(await onSave([...changed, ...rest], { plannedDay: target, ...(closing && { closedDay: from }) }))) setBusy(false)
         }}
       >
         {closing && <LookBack tasks={tasks} sessions={sessions} from={from} />}
@@ -143,7 +152,6 @@ export default function DayDialog({ part, now, tasks, events, sessions, prefs, o
                 maxLength={200}
                 enterKeyHint="done"
                 onChange={e => setText(e.target.value)}
-                onBlur={add}
                 onKeyDown={e => {
                   if (e.key !== 'Enter' || !text.trim()) return // een lege regel en Enter bewaart je plan
                   e.preventDefault()

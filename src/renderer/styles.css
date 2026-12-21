@@ -335,6 +335,7 @@ summary { min-height: 2.6rem; font-weight: 600; line-height: 2.6rem; cursor: poi
 .widget[data-size='s'] .empty-state p:not(:last-child) { display: none; }
 
 .problem { margin: 0.6rem 0; padding: 0.7rem 1rem; border-radius: 1.1rem; background: color-mix(in srgb, #ff3b30 16%, var(--group)); font-size: 0.93rem; }
+.trouble { position: sticky; z-index: 1; bottom: 0; background: color-mix(in srgb, #ff3b30 16%, var(--sheet-head)); }
 .problem .text { min-height: 2.2rem; margin-left: -0.5rem; font-weight: 600; }
 
 /* Bladen */

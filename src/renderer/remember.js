@@ -20,7 +20,7 @@ const read = key => {
 }
 
 export function remember(name, input, data) {
-  if (!KEEP.includes(name)) return
+  if (!KEEP.includes(name) || input?.once) return
   if (name === 'agenda') {
     // Alleen de weken rond vandaag; andere maanden zijn maar even in beeld.
     const today = dayKey(new Date())
