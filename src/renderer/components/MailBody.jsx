@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { openLink } from '../api'
 import { prepareMail } from '../mail-html'
@@ -53,7 +54,7 @@ function MailFrame({ page }) {
       {/* allow-same-origin is er om de hoogte te meten. Zonder allow-scripts kan de mail er niets mee. */}
       <iframe
         ref={frame}
-        title="Inhoud van de e-mail"
+        title={tr('Inhoud van de e-mail')}
         sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         referrerPolicy="no-referrer"
         srcDoc={page}
@@ -102,14 +103,14 @@ function MailText({ text }) {
 export default function MailBody({ html, text, images }) {
   const [show, setShow] = useState(images)
   const mail = useMemo(() => html && prepareMail(html, { images: show }), [html, show])
-  if (!mail) return <MailText text={text || 'Deze e-mail bevat geen leesbare tekst.'} />
+  if (!mail) return <MailText text={text || tr('Deze e-mail bevat geen leesbare tekst.')} />
   return (
     <>
       {mail.remote && !show && (
         <p className="hint">
-          Afbeeldingen zijn verborgen.{' '}
+          {tr('Afbeeldingen zijn verborgen.')}{' '}
           <button className="inline" onClick={() => setShow(true)}>
-            Afbeeldingen tonen
+            {tr('Afbeeldingen tonen')}
           </button>
         </p>
       )}

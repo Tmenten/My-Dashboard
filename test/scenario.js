@@ -206,6 +206,31 @@ async function focusOn(page, prefix = '') {
   await page.locator('.todo').getByText('Celbouw: leren').waitFor({ state: 'detached' })
 }
 
+// Een andere taal: alles verandert mee, ook meldingen van de server en wat je mag typen.
+async function speakEnglish(page) {
+  const button = name => page.getByRole('button', { name, exact: true })
+  await button('Instellingen').click()
+  await button('Uiterlijk').click()
+  await page.getByLabel('Taal').selectOption({ label: 'English' })
+  await page.locator('html[lang=en]').waitFor()
+  await page.locator('.topnav').getByRole('button', { name: 'Tasks' }).click()
+  const quick = page.locator('.todo').getByLabel('Quick add')
+  await quick.fill('water plants every other week')
+  await page.getByText(/^Task every two weeks from/).waitFor()
+  await quick.fill('')
+  await button('Settings').click()
+  await page.locator('dialog').getByRole('button', { name: 'News', exact: true }).click()
+  const form = page.locator('form', { has: page.getByLabel('Address of a news site') })
+  await form.getByRole('textbox').fill('http://127.0.0.1:1/')
+  await form.getByRole('button', { name: 'Add' }).click()
+  await page.getByText('No connection. Check your internet and try again.').waitFor()
+  await button('Back').click()
+  await button('Appearance').click()
+  await page.getByLabel('Language').selectOption({ label: 'Nederlands' })
+  await page.locator('html[lang=nl]').waitFor()
+  await page.locator('.topnav').getByRole('button', { name: 'Taken' }).waitFor()
+}
+
 async function checkSaved(page) {
   await page.locator('html[data-theme=dark][data-accent=green]').waitFor()
   const goTo = name => page.locator(':is(.tabbar, .topnav) button', { hasText: name }).click()
@@ -231,4 +256,4 @@ async function checkSaved(page) {
   await agenda.getByRole('button', { name: /Uit back-up/ }).waitFor()
 }
 
-module.exports = { setup, fill, focusOn, checkSaved }
+module.exports = { setup, fill, focusOn, speakEnglish, checkSaved }

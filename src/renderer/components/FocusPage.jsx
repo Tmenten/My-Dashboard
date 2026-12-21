@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useState } from 'react'
 import { addDays, dayKey, fromKey, mondayOf } from '../../shared/dates'
 import { duration, total } from '../../shared/focus'
@@ -28,9 +29,9 @@ function Start({ tasks, today, prefs, focus, onStart, onOpen, onNewSubject }) {
     const { timer } = focus
     return (
       <div className="running">
-        <p>{timer.phase === 'done' ? 'Je sessie is klaar.' : timer.phase === 'break' ? 'Je hebt pauze.' : `Je werkt aan ${timer.title || 'iets'}.`}</p>
+        <p>{timer.phase === 'done' ? tr('Je sessie is klaar.') : timer.phase === 'break' ? tr('Je hebt pauze.') : tr('Je werkt aan {0}.', timer.title || tr('iets'))}</p>
         <button className="filled" onClick={onOpen}>
-          Focusscherm openen
+          {tr('Focusscherm openen')}
         </button>
       </div>
     )
@@ -42,7 +43,7 @@ function Start({ tasks, today, prefs, focus, onStart, onOpen, onNewSubject }) {
         onStart(task || { title: own?.trim() || '', subject }, length)
       }}
     >
-      <div className="choices" role="radiogroup" aria-label="Waar werk je aan?">
+      <div className="choices" role="radiogroup" aria-label={tr('Waar werk je aan?')}>
         {choices.map(t => (
           <button
             key={t.id}
@@ -65,8 +66,8 @@ function Start({ tasks, today, prefs, focus, onStart, onOpen, onNewSubject }) {
         ))}
         <div className="choice-own" data-on={own !== null || choices.length === 0}>
           <input
-            aria-label="Iets anders"
-            placeholder={choices.length > 0 ? 'Iets anders' : 'Waar ga je aan werken?'}
+            aria-label={tr('Iets anders')}
+            placeholder={choices.length > 0 ? tr('Iets anders') : tr('Waar ga je aan werken?')}
             value={own ?? ''}
             maxLength={200}
             onFocus={() => setOwn(own ?? '')}
@@ -80,19 +81,19 @@ function Start({ tasks, today, prefs, focus, onStart, onOpen, onNewSubject }) {
           <SubjectSelect value={subject} onChange={setSubject} onNew={onNewSubject} />
         </div>
       )}
-      <div className="segments" role="group" aria-label="Hoe lang?">
+      <div className="segments" role="group" aria-label={tr('Hoe lang?')}>
         {lengths.map(n => (
           <button key={n} type="button" aria-pressed={length === n} onClick={() => setMinutes(n)}>
             {n} min
           </button>
         ))}
         <button type="button" aria-pressed={length === 0} onClick={() => setMinutes(0)}>
-          Zonder einde
+          {tr('Zonder einde')}
         </button>
       </div>
       <button className="start wide">
         <Icon name="play" />
-        {length ? `Start ${duration(length)}` : 'Start'}
+        {length ? tr('Start {0}', duration(length)) : tr('Start')}
       </button>
     </form>
   )
@@ -103,12 +104,12 @@ function Exams({ exams, tasks, today, onExam, onNewExam }) {
   return (
     <section aria-labelledby="exams-title">
       <header className="section-head">
-        <h3 id="exams-title">Examens en deadlines</h3>
-        <button className="round" aria-label="Examen of deadline toevoegen" title="Toevoegen" onClick={onNewExam}>
+        <h3 id="exams-title">{tr('Examens en deadlines')}</h3>
+        <button className="round" aria-label={tr('Examen of deadline toevoegen')} title={tr('Toevoegen')} onClick={onNewExam}>
           <Icon name="plus" />
         </button>
       </header>
-      {shown.length === 0 && <p className="quiet">Zet je examen erin, dan verdeelt het dashboard je leerstof over de dagen die je nog hebt.</p>}
+      {shown.length === 0 && <p className="quiet">{tr('Zet je examen erin, dan verdeelt het dashboard je leerstof over de dagen die je nog hebt.')}</p>}
       <ul className="exams">
         {shown.map(exam => {
           const own = tasks.filter(t => t.exam === exam.id)
@@ -118,8 +119,8 @@ function Exams({ exams, tasks, today, onExam, onNewExam }) {
             <li key={exam.id}>
               <button onClick={() => onExam(exam)}>
                 <span className="exam-days">
-                  <b>{days <= 0 ? (days === 0 ? 'nu' : '') : days}</b>
-                  <small>{days < 0 ? 'voorbij' : days === 0 ? 'vandaag' : days === 1 ? 'dag' : 'dagen'}</small>
+                  <b>{days <= 0 ? (days === 0 ? tr('nu') : '') : days}</b>
+                  <small>{days < 0 ? tr('voorbij') : days === 0 ? tr('vandaag') : days === 1 ? tr('dag') : tr('dagen')}</small>
                 </span>
                 <span className="grow">
                   <strong>{exam.title}</strong>
@@ -127,7 +128,7 @@ function Exams({ exams, tasks, today, onExam, onNewExam }) {
                     {weekday(fromKey(exam.date))} {dayAndMonth(fromKey(exam.date))} <SubjectTag id={exam.subject} />
                   </small>
                   {own.length > 0 && (
-                    <span className="meter" role="img" aria-label={`${done} van ${own.length} blokken klaar`}>
+                    <span className="meter" role="img" aria-label={tr('{0} van {1} blokken klaar', done, own.length)}>
                       <i style={{ width: `${(done / own.length) * 100}%` }} />
                     </span>
                   )}
@@ -169,7 +170,7 @@ function Progress({ study, focus, prefs, now, onSubject, onNewSubject, onDeleteS
   const { subjects, sessions } = study
   const week = sessions.filter(s => s.day >= monday && s.day < addDays(monday, 7))
   const todays = sessions.filter(s => s.day === today).reverse()
-  const bySubject = [...subjects, { id: '', name: 'Zonder vak' }]
+  const bySubject = [...subjects, { id: '', name: tr('Zonder vak') }]
     .map(s => ({ ...s, minutes: total(week.filter(x => (s.id ? x.subject === s.id : !subjects.some(y => y.id === x.subject)))) }))
     .filter(s => s.id || s.minutes > 0)
     .sort((a, b) => b.minutes - a.minutes)
@@ -178,31 +179,31 @@ function Progress({ study, focus, prefs, now, onSubject, onNewSubject, onDeleteS
 
   return (
     <section className="panel progress" aria-labelledby="progress-title">
-      <h2 id="progress-title">Je voortgang</h2>
+      <h2 id="progress-title">{tr('Je voortgang')}</h2>
       <p className="today-total">
-        <strong>{duration(focus.today)}</strong> vandaag
-        <span>{part >= 1 ? 'Je dagdoel is gehaald.' : `Nog ${duration(prefs.dailyGoal - focus.today)} tot je dagdoel.`}</span>
+        <strong>{duration(focus.today)}</strong> {tr('vandaag')}
+        <span>{part >= 1 ? tr('Je dagdoel is gehaald.') : tr('Nog {0} tot je dagdoel.', duration(prefs.dailyGoal - focus.today))}</span>
       </p>
 
       <header className="section-head">
-        <h3>{monday === thisWeek ? 'Deze week' : `Week van ${shortDate(fromKey(monday))}`}</h3>
+        <h3>{monday === thisWeek ? tr('Deze week') : tr('Week van {0}', shortDate(fromKey(monday)))}</h3>
         <span className="week-total">{duration(total(week))}</span>
-        <button className="round" aria-label="Vorige week" disabled={monday <= addDays(thisWeek, -112)} onClick={() => setMonday(addDays(monday, -7))}>
+        <button className="round" aria-label={tr('Vorige week')} disabled={monday <= addDays(thisWeek, -112)} onClick={() => setMonday(addDays(monday, -7))}>
           <Icon name="left" />
         </button>
-        <button className="round" aria-label="Volgende week" disabled={monday >= thisWeek} onClick={() => setMonday(addDays(monday, 7))}>
+        <button className="round" aria-label={tr('Volgende week')} disabled={monday >= thisWeek} onClick={() => setMonday(addDays(monday, 7))}>
           <Icon name="right" />
         </button>
       </header>
       <Week sessions={sessions} monday={monday} today={today} goal={prefs.dailyGoal} />
 
       <header className="section-head">
-        <h3>Vakken en projecten</h3>
-        <button className="round" aria-label="Vak of project toevoegen" title="Toevoegen" onClick={() => onNewSubject()}>
+        <h3>{tr('Vakken en projecten')}</h3>
+        <button className="round" aria-label={tr('Vak of project toevoegen')} title={tr('Toevoegen')} onClick={() => onNewSubject()}>
           <Icon name="plus" />
         </button>
       </header>
-      {bySubject.length === 0 && <p className="quiet">Maak een vak of project en zie waar je tijd naartoe gaat.</p>}
+      {bySubject.length === 0 && <p className="quiet">{tr('Maak een vak of project en zie waar je tijd naartoe gaat.')}</p>}
       <ul className="subject-list">
         {bySubject.map(s => {
           const row = (
@@ -222,14 +223,14 @@ function Progress({ study, focus, prefs, now, onSubject, onNewSubject, onDeleteS
 
       {todays.length > 0 && (
         <>
-          <h3>{count(todays.length, 'sessie', 'sessies')} vandaag</h3>
+          <h3>{tr('{0} vandaag', count(todays.length, 'sessie', 'sessies'))}</h3>
           <ul className="sessions">
             {todays.map(s => (
               <li key={s.start}>
                 <time>{time(s.start)}</time>
-                <span className="grow">{s.title || 'Focus'}</span>
+                <span className="grow">{s.title || tr('Focus')}</span>
                 <small>{duration(s.minutes)}</small>
-                <button className="round" aria-label={`Sessie van ${time(s.start)} verwijderen`} title="Verwijderen" onClick={() => onDeleteSession(s)}>
+                <button className="round" aria-label={tr('Sessie van {0} verwijderen', time(s.start))} title={tr('Verwijderen')} onClick={() => onDeleteSession(s)}>
                   <Icon name="close" />
                 </button>
               </li>
@@ -246,7 +247,7 @@ export default function FocusPage({ study, tasks, focus, prefs, now, error, onRe
   return (
     <>
       <section className="panel focus-start" aria-labelledby="focus-title">
-        <h2 id="focus-title">Waar werk je aan?</h2>
+        <h2 id="focus-title">{tr('Waar werk je aan?')}</h2>
         <Problems error={error} onRetry={onRetry} />
         <Start tasks={tasks} today={today} prefs={prefs} focus={focus} onStart={onStart} onOpen={onOpen} onNewSubject={onNewSubject} />
         <Exams exams={study.exams} tasks={tasks} today={today} onExam={onExam} onNewExam={onNewExam} />

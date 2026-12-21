@@ -1,3 +1,4 @@
+const { tr } = require('./i18n')
 const { addDays, fromKey } = require('./dates')
 
 const LEARN = 0.6 // het eerste deel van de tijd leer je nieuwe stof, daarna vooral herhalen
@@ -29,17 +30,17 @@ function makePlan({ title, parts, examDay, from, weekdays, minutes }) {
   parts.forEach((part, i) => {
     const first = Math.min(days.length - 1, Math.floor((i * learnDays) / parts.length))
     load[first]++
-    add(first, 'learn', `${part}: leren`)
+    add(first, 'learn', tr('{0}: leren', part))
     const room = days.length - 1 - first
     if (room < 1) return
     const second = place(first + Math.max(1, Math.min(3, room * 0.25)), first + 1, 1)
-    add(second, 'review', `${part}: herhalen`)
+    add(second, 'review', tr('{0}: herhalen', part))
     if (days.length - 1 - second < 2) return
-    add(place(second + (days.length - 1 - second) * 0.6, second + 1, 2), 'review', `${part}: nog eens herhalen`)
+    add(place(second + (days.length - 1 - second) * 0.6, second + 1, 2), 'review', tr('{0}: nog eens herhalen', part))
   })
   if (days.length > 2) {
     load[days.length - 1]++
-    add(days.length - 1, 'test', `Proefexamen ${title.replace(/^(examen|toets|tentamen) /i, '')}`)
+    add(days.length - 1, 'test', tr('Proefexamen {0}', title.replace(/^(examen|toets|tentamen) /i, '')))
   }
   const order = { learn: 0, review: 1, test: 2 }
   blocks.sort((a, b) => a.date.localeCompare(b.date) || order[a.kind] - order[b.kind])
@@ -58,9 +59,9 @@ function replan(tasks, { today, examDay, weekdays }) {
 }
 
 const HINTS = {
-  learn: 'Lees, maak een korte samenvatting en sluit af met drie vragen aan jezelf.',
-  review: 'Zonder boek: schrijf op wat je nog weet en kijk daarna pas na wat er ontbrak.',
-  test: 'Doe alsof het echt is: een lege tafel, een klok en geen notities.'
+  learn: tr('Lees, maak een korte samenvatting en sluit af met drie vragen aan jezelf.'),
+  review: tr('Zonder boek: schrijf op wat je nog weet en kijk daarna pas na wat er ontbrak.'),
+  test: tr('Doe alsof het echt is: een lege tafel, een klok en geen notities.')
 }
 
 module.exports = { makePlan, replan, HINTS, HARD_DAY }

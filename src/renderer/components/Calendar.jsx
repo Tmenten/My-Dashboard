@@ -1,10 +1,11 @@
+import { tr } from '../../shared/i18n'
 import { addDays, dayKey, eventsOnDay, fromKey, mondayOf } from '../../shared/dates'
 import { tasksOnDay } from '../../shared/tasks'
 import { capitalize, dayAndMonth, monthAndYear, shortDate, shortWeekday, time, weekday } from '../format'
 import { Blocks, range } from './Hours.jsx'
 import Icon from './Icon.jsx'
 
-const VIEWS = { month: 'Maand', week: 'Week' }
+const VIEWS = { month: tr('Maand'), week: tr('Week') }
 const IN_CELL = 3
 const pad = n => String(n).padStart(2, '0')
 
@@ -28,7 +29,7 @@ function Chip({ event, day, onEdit }) {
 }
 
 const TaskChip = ({ task, onTask }) => (
-  <button className="chip todo-chip" title={`Taak: ${task.title}`} onClick={() => onTask(task)}>
+  <button className="chip todo-chip" title={tr('Taak: {0}', task.title)} onClick={() => onTask(task)}>
     <span>{task.title}</span>
   </button>
 )
@@ -42,9 +43,9 @@ export default function Calendar({ events, tasks, day, now, prefs, onDay, onMont
   const monday = mondayOf(day)
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
   const title =
-    view === 'month' ? capitalize(monthAndYear(fromKey(day))) : `${shortDate(fromKey(week[0]))} tot ${shortDate(fromKey(week[6]))}`
+    view === 'month' ? capitalize(monthAndYear(fromKey(day))) : tr('{0} tot {1}', shortDate(fromKey(week[0])), shortDate(fromKey(week[6])))
   const step = direction => (view === 'month' ? onMonth(direction) : onDay(addDays(day, 7 * direction)))
-  const unit = view === 'month' ? 'maand' : 'week'
+  const unit = view === 'month' ? tr('maand') : tr('week')
   const label = key => `${weekday(fromKey(key))} ${dayAndMonth(fromKey(key))}`
 
   const month = () => {
@@ -72,14 +73,14 @@ export default function Calendar({ events, tasks, day, now, prefs, onDay, onMont
                 <button aria-label={label(key)} aria-current={key === day ? 'date' : undefined} onClick={() => onDay(key)}>
                   {fromKey(key).getDate()}
                 </button>
-                <button className="cell-add" aria-label={`Afspraak op ${label(key)}`} title="Nieuwe afspraak" onClick={() => onNew({ date: key })}>
+                <button className="cell-add" aria-label={tr('Afspraak op {0}', label(key))} title={tr('Nieuwe afspraak')} onClick={() => onNew({ date: key })}>
                   <Icon name="plus" />
                 </button>
               </header>
               {chips.slice(0, shown)}
               {chips.length > shown && (
                 <button className="more" onClick={() => onDay(key)}>
-                  Nog {chips.length - shown}
+                  {tr('Nog {0}', chips.length - shown)}
                 </button>
               )}
             </div>
@@ -121,7 +122,7 @@ export default function Calendar({ events, tasks, day, now, prefs, onDay, onMont
                 <button
                   key={h}
                   className="slot"
-                  aria-label={`Afspraak op ${label(key)} om ${pad(h)}:00`}
+                  aria-label={tr('Afspraak op {0} om {1}:00', label(key), pad(h))}
                   onClick={() => onNew({ date: key, start: `${pad(h)}:00` })}
                 />
               ))}
@@ -134,25 +135,25 @@ export default function Calendar({ events, tasks, day, now, prefs, onDay, onMont
   }
 
   return (
-    <section className="panel calendar" aria-label="Kalender">
+    <section className="panel calendar" aria-label={tr('Kalender')}>
       <div className="month">
         <h2>{title}</h2>
         {day !== today && (
           <button className="text" onClick={() => onDay(today)}>
-            Vandaag
+            {tr('Vandaag')}
           </button>
         )}
-        <div className="segments" role="group" aria-label="Kalender tonen als">
+        <div className="segments" role="group" aria-label={tr('Kalender tonen als')}>
           {Object.entries(VIEWS).map(([key, name]) => (
             <button key={key} aria-pressed={view === key} onClick={() => onView(key)}>
               {name}
             </button>
           ))}
         </div>
-        <button className="round" onClick={() => step(-1)} aria-label={`Kalender: vorige ${unit}`}>
+        <button className="round" onClick={() => step(-1)} aria-label={tr('Kalender: vorige {0}', unit)}>
           <Icon name="left" />
         </button>
-        <button className="round" onClick={() => step(1)} aria-label={`Kalender: volgende ${unit}`}>
+        <button className="round" onClick={() => step(1)} aria-label={tr('Kalender: volgende {0}', unit)}>
           <Icon name="right" />
         </button>
       </div>

@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useCallback, useEffect } from 'react'
 import { call, openLink } from '../api'
 import { shortWeekday, time } from '../format'
@@ -7,16 +8,16 @@ import Loading from './Loading.jsx'
 
 // WMO-weercodes naar een icoon en een woord.
 const SKY = [
-  [[0], 'sun', 'Helder'],
-  [[1, 2], 'partly', 'Licht bewolkt'],
-  [[3], 'cloud', 'Bewolkt'],
-  [[45, 48], 'fog', 'Mist'],
-  [[51, 53, 55, 56, 57], 'rain', 'Motregen'],
-  [[61, 63, 65, 66, 67], 'rain', 'Regen'],
-  [[80, 81, 82], 'rain', 'Buien'],
-  [[71, 73, 75, 77], 'snow', 'Sneeuw'],
-  [[85, 86], 'snow', 'Sneeuwbuien'],
-  [[95, 96, 99], 'storm', 'Onweer']
+  [[0], 'sun', tr('Helder')],
+  [[1, 2], 'partly', tr('Licht bewolkt')],
+  [[3], 'cloud', tr('Bewolkt')],
+  [[45, 48], 'fog', tr('Mist')],
+  [[51, 53, 55, 56, 57], 'rain', tr('Motregen')],
+  [[61, 63, 65, 66, 67], 'rain', tr('Regen')],
+  [[80, 81, 82], 'rain', tr('Buien')],
+  [[71, 73, 75, 77], 'snow', tr('Sneeuw')],
+  [[85, 86], 'snow', tr('Sneeuwbuien')],
+  [[95, 96, 99], 'storm', tr('Onweer')]
 ]
 function sky(code, night) {
   const [, icon, label] = SKY.find(([codes]) => codes.includes(code)) || SKY[2]
@@ -36,7 +37,7 @@ const Hours = ({ hours }) => (
   <ol className="weather-hours">
     {hours.map(h => (
       <li key={h.time}>
-        <time>{time(h.time).slice(0, 2)}u</time>
+        <time>{tr('{0}u', time(h.time).slice(0, 2))}</time>
         <Icon name={sky(h.code, h.night).icon} />
         <b>{h.temp}°</b>
       </li>
@@ -47,7 +48,7 @@ const Days = ({ days }) => (
   <ol className="weather-days">
     {days.map((d, i) => (
       <li key={d.time}>
-        <b>{i === 0 ? 'Vandaag' : shortWeekday(d.time)}</b>
+        <b>{i === 0 ? tr('Vandaag') : shortWeekday(d.time)}</b>
         <Icon name={sky(d.code).icon} />
         <span>{d.rain}%</span>
         <span>{d.min}°</span>
@@ -59,8 +60,8 @@ const Days = ({ days }) => (
 
 export function WeatherWidget({ widget, stamp }) {
   const { data, error } = useWeather(widget, stamp)
-  if (widget.lat === undefined) return <p>Tik hier om een plaats te kiezen.</p>
-  if (!data) return error ? <p>Laden is niet gelukt.</p> : <Loading />
+  if (widget.lat === undefined) return <p>{tr('Tik hier om een plaats te kiezen.')}</p>
+  if (!data) return error ? <p>{tr('Laden is niet gelukt.')}</p> : <Loading />
   const { icon, label } = sky(data.code, data.night)
   return (
     <>
@@ -70,7 +71,7 @@ export function WeatherWidget({ widget, stamp }) {
         <span>
           {label}
           <small>
-            {data.days[0].min}° tot {data.days[0].max}°
+            {tr('{0}° tot {1}°', data.days[0].min, data.days[0].max)}
           </small>
         </span>
       </div>
@@ -82,7 +83,7 @@ export function WeatherWidget({ widget, stamp }) {
 
 export function WeatherDetails({ widget }) {
   const { data, error } = useWeather(widget)
-  if (!data) return <p className="quiet">{error || 'Weer laden'}</p>
+  if (!data) return <p className="quiet">{error || tr('Weer laden')}</p>
   const { icon, label } = sky(data.code, data.night)
   return (
     <div className="weather-page">
@@ -92,7 +93,7 @@ export function WeatherDetails({ widget }) {
         <span>
           {label}
           <small>
-            Voelt als {data.feels}°, wind {data.wind} km/u
+            {tr('Voelt als {0}°, wind {1} km/u', data.feels, data.wind)}
           </small>
         </span>
       </div>
@@ -103,7 +104,7 @@ export function WeatherDetails({ widget }) {
         <Days days={data.days} />
       </div>
       <p className="hint">
-        Weergegevens van{' '}
+        {tr('Weergegevens van')}{' '}
         <a
           href="https://open-meteo.com/"
           onClick={event => {
@@ -113,7 +114,7 @@ export function WeatherDetails({ widget }) {
         >
           Open-Meteo.com
         </a>
-        . Het percentage is de kans op neerslag.
+        {tr('. Het percentage is de kans op neerslag.')}
       </p>
     </div>
   )

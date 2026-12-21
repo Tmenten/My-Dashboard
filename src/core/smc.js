@@ -1,3 +1,4 @@
+const { tr } = require('../shared/i18n')
 const os = require('node:os')
 const { UserError } = require('./errors')
 const { fetchText } = require('./fetch-text')
@@ -15,14 +16,14 @@ function tailscaleAddress(interfaces = os.networkInterfaces()) {
 
 async function getSmc({ url } = {}, fetchImpl) {
   const address = webAddress(url)
-  if (!address) throw new UserError('Dit is geen geldig webadres.')
+  if (!address) throw new UserError(tr('Dit is geen geldig webadres.'))
   let data
   try {
     data = JSON.parse(await fetchText(new URL('/api/widget', address).href, fetchImpl))
   } catch (error) {
     if (error instanceof UserError) throw error
   }
-  if (data?.online !== true) throw new UserError('Op dit adres antwoordt geen SMC Terminal.')
+  if (data?.online !== true) throw new UserError(tr('Op dit adres antwoordt geen SMC Terminal.'))
   return {
     address: tailscaleAddress(),
     chances: (Array.isArray(data.kansen) ? data.kansen : []).slice(0, 12).map(k => ({
@@ -32,7 +33,7 @@ async function getSmc({ url } = {}, fetchImpl) {
     })),
     totals: Object.entries(PARTS).flatMap(([key, name]) => {
       const part = data.eigen?.[key]
-      return part ? [{ name, value: number(part.saldo), change: number(part.rendement_pct), positions: number(part.posities) ?? 0 }] : []
+      return part ? [{ name: tr(name), value: number(part.saldo), change: number(part.rendement_pct), positions: number(part.posities) ?? 0 }] : []
     })
   }
 }

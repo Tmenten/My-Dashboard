@@ -4,6 +4,7 @@ const { cleanHomes } = require('./widgets')
 const SECTIONS = ['agenda', 'tasks', 'focus', 'mail', 'news']
 const OLD_ORDER = 'agenda,tasks,news,mail'
 const CHOICES = {
+  language: ['nl', 'en'],
   theme: ['auto', 'light', 'dark'],
   accent: ['blue', 'purple', 'green', 'orange', 'pink', 'graphite'],
   background: ['color', 'sunset', 'ocean', 'forest', 'calm'],

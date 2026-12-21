@@ -1,7 +1,8 @@
+import { locale, tr } from '../shared/i18n'
 import { addDays, dayKey, fromKey } from '../shared/dates'
 
 const format = options => {
-  const formatter = new Intl.DateTimeFormat('nl-BE', options)
+  const formatter = new Intl.DateTimeFormat(locale(), options)
   return value => formatter.format(value)
 }
 
@@ -21,27 +22,27 @@ export function when(ms, now) {
   const key = dayKey(new Date(ms))
   const today = dayKey(now)
   if (key === today) return time(ms)
-  if (key === addDays(today, -1)) return 'gisteren'
+  if (key === addDays(today, -1)) return tr('gisteren')
   return shortDate(ms)
 }
 
 export function dayName(key, now) {
   const today = dayKey(now)
-  if (key === today) return 'Vandaag'
-  if (key === addDays(today, 1)) return 'Morgen'
-  if (key === addDays(today, -1)) return 'Gisteren'
+  if (key === today) return tr('Vandaag')
+  if (key === addDays(today, 1)) return tr('Morgen')
+  if (key === addDays(today, -1)) return tr('Gisteren')
   return capitalize(weekday(fromKey(key)))
 }
 
 // "vandaag", "morgen" of "do 24 dec", voor midden in een zin.
 export function shortDay(key, now) {
   const today = dayKey(now)
-  if (key === today) return 'vandaag'
-  if (key === addDays(today, 1)) return 'morgen'
-  if (key === addDays(today, -1)) return 'gisteren'
+  if (key === today) return tr('vandaag')
+  if (key === addDays(today, 1)) return tr('morgen')
+  if (key === addDays(today, -1)) return tr('gisteren')
   return `${shortWeekday(fromKey(key))} ${shortDate(fromKey(key))}`
 }
 
-export const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
+export const count = (n, one, many) => `${n} ${tr(n === 1 ? one : many)}`
 
 export const fullDay = key => capitalize(`${weekday(fromKey(key))} ${dayAndMonth(fromKey(key))}`)

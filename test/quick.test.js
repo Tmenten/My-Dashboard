@@ -1,6 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { parseQuick } = require('../src/shared/quick')
+const { setLanguage } = require('../src/shared/i18n')
 
 const today = '2026-12-21' // maandag
 const read = (text, day = today) => {
@@ -47,4 +48,24 @@ test('wat terugkomt, wordt een reeks', () => {
   assert.equal(repeat('wekelijks overleg woensdag 10u'), 'event|Overleg|2026-12-23|week')
   assert.equal(repeat('wekelijkse boodschappen'), 'task|Wekelijkse boodschappen||')
   assert.equal(repeat('elke deur schilderen'), 'task|Elke deur schilderen||')
+})
+
+test('Engels begrijpt hij ook', t => {
+  setLanguage('en')
+  t.after(() => setLanguage('nl'))
+  assert.equal(read('dentist tomorrow 2:30pm'), 'Dentist|2026-12-22|14:30|15:30')
+  assert.equal(read('meeting friday from 9 to 10:30'), 'Meeting|2026-12-25|09:00|10:30')
+  assert.equal(read('call mum at 3'), 'Call mum|2026-12-21|15:00|16:00')
+  assert.equal(read('standup 10-11am'), 'Standup|2026-12-21|10:00|11:00')
+  assert.equal(read('lunch 11am to 1pm'), 'Lunch|2026-12-21|11:00|13:00')
+  assert.equal(read('lunch from 11 to 1pm'), 'Lunch|2026-12-21|11:00|13:00')
+  assert.equal(read('dinner on 24 december at 7pm'), 'Dinner|2026-12-24|19:00|20:00')
+  assert.equal(read('party Dec 31st 11pm'), 'Party|2026-12-31|23:00|23:59')
+  assert.equal(read('movie next friday 20:00'), 'Movie|2027-01-01|20:00|21:00')
+  assert.equal(read('noon check 12pm'), 'Noon check|2026-12-21|12:00|13:00')
+  assert.equal(read('2h walk', ''), '2h walk|')
+  assert.equal(read('do laundry tomorrow'), 'Do laundry|2026-12-22')
+  assert.equal(read('buy 2-3 breads', ''), 'Buy 2-3 breads|')
+  assert.equal(parseQuick('bins every monday', { day: '', today, duration: 60 }).repeat, 'week')
+  assert.equal(parseQuick('gym every other week', { day: '', today, duration: 60 }).repeat, 'twoweeks')
 })

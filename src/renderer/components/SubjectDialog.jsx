@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useState } from 'react'
 import Dialog from './Dialog.jsx'
 import Swatches from './Swatches.jsx'
@@ -5,7 +6,7 @@ import Swatches from './Swatches.jsx'
 export default function SubjectDialog({ subject, onSave, onDelete, onClose }) {
   const [form, setForm] = useState({ name: '', color: 0, ...subject })
   return (
-    <Dialog title={subject.id ? 'Vak of project' : 'Nieuw vak of project'} onClose={onClose} form="subject-form">
+    <Dialog title={subject.id ? tr('Vak of project') : tr('Nieuw vak of project')} onClose={onClose} form="subject-form">
       <form
         id="subject-form"
         onSubmit={event => {
@@ -15,8 +16,8 @@ export default function SubjectDialog({ subject, onSave, onDelete, onClose }) {
       >
         <div className="group">
           <input
-            aria-label="Naam"
-            placeholder="Bv. Biologie of Verbouwing"
+            aria-label={tr('Naam')}
+            placeholder={tr('Bv. Biologie of Verbouwing')}
             value={form.name}
             onChange={e => setForm({ ...form, name: e.target.value })}
             autoFocus={!subject.id}
@@ -24,7 +25,7 @@ export default function SubjectDialog({ subject, onSave, onDelete, onClose }) {
             maxLength={60}
           />
           <div className="row">
-            Kleur
+            {tr('Kleur')}
             <Swatches value={form.color} onChange={color => setForm({ ...form, color })} />
           </div>
         </div>
@@ -32,10 +33,10 @@ export default function SubjectDialog({ subject, onSave, onDelete, onClose }) {
           <>
             <div className="group">
               <button type="button" className="danger" onClick={() => onDelete(subject)}>
-                Verwijderen
+                {tr('Verwijderen')}
               </button>
             </div>
-            <p className="hint">Je taken en focustijd blijven bestaan, alleen zonder dit vak.</p>
+            <p className="hint">{tr('Je taken en focustijd blijven bestaan, alleen zonder dit vak.')}</p>
           </>
         )}
       </form>

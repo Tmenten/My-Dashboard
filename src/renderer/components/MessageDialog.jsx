@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call, openLink } from '../api'
 import { capitalize, fullDate } from '../format'
@@ -35,21 +36,21 @@ export function Message({ message, images, onRead, onTask, onClose }) {
         <br />
         {capitalize(fullDate(message.date))}
       </p>
-      {loading && <p className="quiet">E-mail openen</p>}
+      {loading && <p className="quiet">{tr('E-mail openen')}</p>}
       <Problems error={error} onRetry={reload} />
       {data && (
         <>
           <div className="mail-actions">
-            <button onClick={() => onTask(message)}>Taak maken</button>
-            <button onClick={() => mark(!isRead)}>{isRead ? 'Zet op ongelezen' : 'Zet op gelezen'}</button>
-            {data.webLink && <button onClick={() => openLink(data.webLink)}>Openen in Gmail</button>}
+            <button onClick={() => onTask(message)}>{tr('Taak maken')}</button>
+            <button onClick={() => mark(!isRead)}>{isRead ? tr('Zet op ongelezen') : tr('Zet op gelezen')}</button>
+            {data.webLink && <button onClick={() => openLink(data.webLink)}>{tr('Openen in Gmail')}</button>}
           </div>
           {failure && (
             <p className="problem" role="alert">
               {failure}
             </p>
           )}
-          {data.attachments.length > 0 && <p className="hint">Bijlagen: {data.attachments.join(', ')}</p>}
+          {data.attachments.length > 0 && <p className="hint">{tr('Bijlagen: {0}', data.attachments.join(', '))}</p>}
           <MailBody html={data.html} text={data.text} images={images} />
         </>
       )}

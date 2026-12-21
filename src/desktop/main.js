@@ -3,9 +3,11 @@ const { app, BrowserWindow, ipcMain, nativeTheme, net, safeStorage, shell } = re
 const { Store } = require('../core/store')
 const { createService, answer } = require('../core/service')
 
-app.commandLine.appendSwitch('lang', 'nl')
 app.setName('Mijn Dashboard')
 app.setPath('userData', process.env.DASHBOARD_DATA_DIR || path.join(app.getPath('appData'), 'Mijn Dashboard'))
+
+const store = new Store(app.getPath('userData'))
+app.commandLine.appendSwitch('lang', store.data.prefs?.language === 'en' ? 'en-GB' : 'nl')
 
 let window
 const fetchImpl = (url, options) => net.fetch(url, options)
@@ -22,7 +24,7 @@ const secrets = {
 }
 
 function registerHandlers() {
-  const service = createService({ store: new Store(app.getPath('userData')), fetchImpl, secrets })
+  const service = createService({ store, fetchImpl, secrets })
   ipcMain.handle('open', (_event, url) => openInBrowser(String(url)))
   ipcMain.handle('call', (_event, name, input) => answer(service, name, input))
 }
@@ -44,7 +46,11 @@ function createWindow() {
     openInBrowser(url)
     return { action: 'deny' }
   })
-  window.webContents.on('will-navigate', event => event.preventDefault())
+  // Het venster mag zichzelf opnieuw laden (bij een andere taal), maar nergens anders heen.
+  const page = url => url.split('#')[0]
+  window.webContents.on('will-navigate', event => {
+    if (page(event.url) !== page(window.webContents.getURL())) event.preventDefault()
+  })
   window.webContents.session.setPermissionRequestHandler((_wc, _permission, done) => done(false))
   window.loadFile(path.join(__dirname, 'index.html'))
 }

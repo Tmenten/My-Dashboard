@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useEffect, useRef } from 'react'
 import { dayKey, fromKey } from '../../shared/dates'
 import { time } from '../format'
@@ -83,7 +84,7 @@ export default function Hours({ events, day, now, dayStart, dayEnd, onNew, onEdi
   return (
     <div className="hours" style={{ '--rows': last - first }}>
       {Array.from({ length: last - first }, (_, i) => first + i).map(h => (
-        <button key={h} className="hour" aria-label={`Afspraak om ${pad(h)}:00`} onClick={() => onNew(`${pad(h)}:00`)}>
+        <button key={h} className="hour" aria-label={tr('Afspraak om {0}:00', pad(h))} onClick={() => onNew(`${pad(h)}:00`)}>
           <span>{pad(h)}:00</span>
         </button>
       ))}

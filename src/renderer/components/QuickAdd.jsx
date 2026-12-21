@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useState } from 'react'
 import { parseQuick } from '../../shared/quick'
 import { REPEATS } from '../../shared/repeat'
@@ -12,11 +13,11 @@ export default function QuickAdd({ label, placeholder, day, today, now, duration
     action(item)
     setText('')
   }
-  const often = item?.repeat ? `${REPEATS[item.repeat].toLowerCase()} vanaf ` : ''
+  const often = item?.repeat ? tr('{0} vanaf ', REPEATS[item.repeat].toLowerCase()) : ''
   const summary =
     item?.kind === 'event'
-      ? `Afspraak ${often}${shortDay(item.date, now)}, ${item.start} tot ${item.end}`
-      : item && (item.date ? `Taak ${often || 'voor '}${shortDay(item.date, now)}` : 'Taak zonder datum')
+      ? tr('Afspraak {0}{1}, {2} tot {3}', often, shortDay(item.date, now), item.start, item.end)
+      : item && (item.date ? tr('Taak {0}{1}', often || tr('voor '), shortDay(item.date, now)) : tr('Taak zonder datum'))
 
   return (
     <div className="quick">
@@ -30,13 +31,13 @@ export default function QuickAdd({ label, placeholder, day, today, now, duration
         <input
           value={text}
           onChange={event => setText(event.target.value)}
-          aria-label="Snel toevoegen"
+          aria-label={tr('Snel toevoegen')}
           placeholder={placeholder}
           enterKeyHint="done"
           autoComplete="off"
           maxLength={200}
         />
-        <button className="round glass tinted" aria-label={item ? 'Toevoegen' : label} title={item ? 'Toevoegen' : label}>
+        <button className="round glass tinted" aria-label={item ? tr('Toevoegen') : label} title={item ? tr('Toevoegen') : label}>
           <Icon name="plus" />
         </button>
       </form>
@@ -44,7 +45,7 @@ export default function QuickAdd({ label, placeholder, day, today, now, duration
         <p className="quick-summary">
           <span role="status">{summary}</span>
           <button className="text" onClick={() => finish(onDetails)}>
-            Meer opties
+            {tr('Meer opties')}
           </button>
         </p>
       )}

@@ -68,6 +68,7 @@ open internet en is ook niet te openen vanaf je gewone thuisnetwerk zonder Tails
 - **Taken**: vink af, schuif door naar morgen of plan ze in op een uur. Wat je niet afkrijgt, staat de volgende dag vanzelf weer bij vandaag. Een taak kan stappen hebben, en kan terugkomen: vink je hem af, dan staat de volgende keer klaar.
 - **Zoeken**: het vergrootglas (of Cmd + K) zoekt in je afspraken, taken, inbox en het nieuws.
 - **Zonder verbinding**: het dashboard opent meteen, met wat je de vorige keer zag. Wijzigen kan pas weer met verbinding.
+- **Talen**: Nederlands en Engels. Kies de taal bij Instellingen, Uiterlijk. Ook snel plannen verstaat dan Engels, zoals "dentist tomorrow 2:30pm".
 - **Aanpassen**: licht of donker, kleur, achtergrond, tekstgrootte, en welke onderdelen je ziet en in welke volgorde. De instellingen gelden op al je toestellen die dezelfde server gebruiken.
 - **Nieuws**: koppen van VRT NWS, HLN en De Morgen. Bij Instellingen voeg je andere sites toe, haal je ze weg of verberg je berichten over bepaalde onderwerpen.
 - **E-mail**: lees je inbox van Gmail, iCloud of een andere dienst met IMAP. Gmail en iCloud vragen een app-wachtwoord; bij Instellingen staat hoe je dat maakt. Open je een bericht, dan staat het daarna op gelezen, ook in je andere mailapps. Dat kun je per bericht terugdraaien of bij Instellingen uitzetten. Berichten staan er met hun eigen opmaak, zonder scripts en zonder de onzichtbare plaatjes waarmee afzenders zien dat je een mail opende. Ook andere afbeeldingen kunnen dat verraden: bij Instellingen laat je ze pas laden als je erom vraagt. Het dashboard verstuurt en verwijdert niets. Outlook.com en Hotmail werken niet, omdat Microsoft inloggen met een wachtwoord heeft uitgezet.
@@ -96,6 +97,7 @@ Alles wordt elke 10 minuten ververst. Bij Instellingen, Uiterlijk maak je daar 5
 - `src/desktop`: de Mac-app (Electron)
 - `src/server`: de serverversie, met `server/` voor de installatie
 - `src/renderer`: het venster (React)
+- `src/shared/lang`: de vertalingen
 - `src/shared`: gedeelde regels voor datums, taken, focus, studieplan, voorkeuren en snel toevoegen
 
 Wat er per versie veranderde, staat in [WIJZIGINGEN.md](WIJZIGINGEN.md).

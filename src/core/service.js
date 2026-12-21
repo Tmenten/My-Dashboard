@@ -1,3 +1,4 @@
+const { tr } = require('../shared/i18n')
 const { randomUUID } = require('node:crypto')
 const { UserError } = require('./errors')
 const { cleanEvent, cleanTask, cleanColor, cleanSubject, cleanExam } = require('./events')
@@ -11,6 +12,7 @@ const { getSmc } = require('./smc')
 const { cleanPrefs } = require('../shared/prefs')
 const { addDays, dayKey } = require('../shared/dates')
 const { finder } = require('../shared/search')
+const { setLanguage } = require('../shared/i18n')
 
 const BACKUP_TYPE = 'mijn-dashboard'
 
@@ -19,11 +21,11 @@ const BACKUP_TYPE = 'mijn-dashboard'
 function createService({ store, fetchImpl, secrets }) {
   async function mailAccount() {
     const { mail } = store.data
-    if (!mail) throw new UserError('Er is nog geen e-mail gekoppeld.')
+    if (!mail) throw new UserError(tr('Er is nog geen e-mail gekoppeld.'))
     try {
       return { ...mail, password: await secrets.decrypt(mail.secret) }
     } catch {
-      throw new UserError('Je opgeslagen wachtwoord is niet leesbaar. Koppel je e-mail opnieuw bij Instellingen.')
+      throw new UserError(tr('Je opgeslagen wachtwoord is niet leesbaar. Koppel je e-mail opnieuw bij Instellingen.'))
     }
   }
 
@@ -32,9 +34,11 @@ function createService({ store, fetchImpl, secrets }) {
 
   // Wat het venster mag weten: geen wachtwoord en geen geheime agenda-adressen.
   function settings() {
-    const { feeds, calendars, mail, prefs } = store.data
+    const { feeds, calendars, mail } = store.data
+    const prefs = cleanPrefs(store.data.prefs)
+    setLanguage(prefs.language) // ook de meldingen van de server zijn in jouw taal
     return {
-      prefs: cleanPrefs(prefs),
+      prefs,
       feeds,
       calendars: coloured(calendars).map(({ id, name, color, hidden }) => ({ id, name, color, hidden: hidden === true })),
       mail: mail && { user: mail.user, host: mail.host }
@@ -42,7 +46,7 @@ function createService({ store, fetchImpl, secrets }) {
   }
 
   function addTo(list, found) {
-    if (store.data[list].some(item => item.url === found.url)) throw new UserError('Deze staat er al bij.')
+    if (store.data[list].some(item => item.url === found.url)) throw new UserError(tr('Deze staat er al bij.'))
     store.update({ [list]: [...store.data[list], { id: randomUUID(), ...found }] })
     return settings()
   }
@@ -53,11 +57,11 @@ function createService({ store, fetchImpl, secrets }) {
   }
 
   function importData(input) {
-    if (input?.type !== BACKUP_TYPE) throw new UserError('Dit is geen back-up van Mijn Dashboard.')
+    if (input?.type !== BACKUP_TYPE) throw new UserError(tr('Dit is geen back-up van Mijn Dashboard.'))
     const sources = list =>
       (Array.isArray(input[list]) ? input[list] : []).map(item => ({
         id: randomUUID(),
-        name: String(item.name || '').slice(0, 200) || 'Zonder naam',
+        name: String(item.name || '').slice(0, 200) || tr('Zonder naam'),
         url: parseUrl(item.url),
         ...(cleanColor(item.color) !== null && { color: item.color }),
         ...(item.hidden === true && { hidden: true })
@@ -92,10 +96,12 @@ function createService({ store, fetchImpl, secrets }) {
     return settings()
   }
 
+  setLanguage(cleanPrefs(store.data.prefs).language)
+
   return {
     settings,
     agenda: ({ fromDay, toDay, force }) => {
-      if (![fromDay, toDay].every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new UserError('Kies een geldige dag.')
+      if (![fromDay, toDay].every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new UserError(tr('Kies een geldige dag.'))
       const { events, calendars } = store.data
       return getAgenda({ localEvents: events, calendars: coloured(calendars).filter(c => !c.hidden), fromDay, toDay, force }, fetchImpl)
     },
@@ -173,9 +179,9 @@ function createService({ store, fetchImpl, secrets }) {
       // Google toont het app-wachtwoord in groepjes met spaties; die horen er niet bij.
       const pass =
         account.host === 'imap.gmail.com' ? String(password || '').replace(/\s/g, '') : String(password || '')
-      if (!account.host || !account.user || !pass) throw new UserError('Vul alle velden in.')
+      if (!account.host || !account.user || !pass) throw new UserError(tr('Vul alle velden in.'))
       if (!(await secrets.available())) {
-        throw new UserError('Je computer kan het wachtwoord nu niet veilig bewaren. Start de computer opnieuw en probeer het nog eens.')
+        throw new UserError(tr('Je computer kan het wachtwoord nu niet veilig bewaren. Start de computer opnieuw en probeer het nog eens.'))
       }
       await getMail({ ...account, password: pass }, 1)
       store.update({ mail: { ...account, secret: await secrets.encrypt(pass) } })
@@ -197,11 +203,11 @@ function createService({ store, fetchImpl, secrets }) {
 // Voert een opdracht uit en maakt van elke fout een nette melding.
 async function answer(service, name, input) {
   try {
-    if (!Object.hasOwn(service, name)) throw new UserError('Deze opdracht bestaat niet.')
+    if (!Object.hasOwn(service, name)) throw new UserError(tr('Deze opdracht bestaat niet.'))
     return { ok: true, data: await service[name](input) }
   } catch (error) {
     if (!(error instanceof UserError)) console.error(`[${name}]`, error)
-    return { ok: false, error: error instanceof UserError ? error.message : 'Er ging iets mis. Probeer het opnieuw.' }
+    return { ok: false, error: error instanceof UserError ? error.message : tr('Er ging iets mis. Probeer het opnieuw.') }
   }
 }
 

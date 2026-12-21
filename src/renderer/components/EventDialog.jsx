@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useState } from 'react'
 import { addMinutes } from '../../shared/quick'
 import { REPEATS } from '../../shared/repeat'
@@ -8,7 +9,7 @@ import Swatches from './Swatches.jsx'
 // Voor afspraken en taken: hoe vaak iets terugkomt.
 export const RepeatOptions = () => (
   <>
-    <option value="">Nooit</option>
+    <option value="">{tr('Nooit')}</option>
     {Object.entries(REPEATS).map(([value, label]) => (
       <option key={value} value={value}>
         {label}
@@ -48,7 +49,7 @@ export default function EventDialog({ event, on, duration, onClose, onSaved, onD
   }
 
   return (
-    <Dialog title={event.id ? 'Afspraak wijzigen' : 'Nieuwe afspraak'} onClose={onClose} form="event-form" busy={busy}>
+    <Dialog title={event.id ? tr('Afspraak wijzigen') : tr('Nieuwe afspraak')} onClose={onClose} form="event-form" busy={busy}>
       <form
         id="event-form"
         onSubmit={e => {
@@ -62,45 +63,44 @@ export default function EventDialog({ event, on, duration, onClose, onSaved, onD
           </p>
         )}
         <div className="group">
-          <input {...field('title')} aria-label="Wat" placeholder="Titel" autoFocus={!event.id} required maxLength={200} />
-          <input {...field('location')} aria-label="Locatie" placeholder="Locatie" maxLength={200} />
+          <input {...field('title')} aria-label={tr('Wat')} placeholder={tr('Titel')} autoFocus={!event.id} required maxLength={200} />
+          <input {...field('location')} aria-label={tr('Locatie')} placeholder={tr('Locatie')} maxLength={200} />
         </div>
         <div className="group">
           <label>
-            {event.repeat ? 'Eerste keer' : 'Datum'}
+            {event.repeat ? tr('Eerste keer') : tr('Datum')}
             <input type="date" {...field('date')} required />
           </label>
           <label>
-            Van
+            {tr('Van')}
             <input type="time" value={form.start} onChange={e => setStart(e.target.value)} />
           </label>
           <label>
-            Tot
+            {tr('Tot')}
             <input type="time" {...field('end')} disabled={!form.start} />
           </label>
         </div>
         <p className="hint">
-          Laat de tijd leeg voor een afspraak die de hele dag duurt.
-          {event.id && event.repeat && ' Wat je hier wijzigt, geldt voor de hele reeks.'}
+          {tr('Laat de tijd leeg voor een afspraak die de hele dag duurt.')} {event.id && event.repeat && tr('Wat je hier wijzigt, geldt voor de hele reeks.')}
         </p>
         <div className="group">
           <label>
-            Herhalen
+            {tr('Herhalen')}
             <select {...field('repeat')}>
               <RepeatOptions />
             </select>
           </label>
           {form.repeat && (
             <label>
-              Stopt op
+              {tr('Stopt op')}
               <input type="date" {...field('until')} min={form.date} />
             </label>
           )}
           <div className="row">
-            Kleur
+            {tr('Kleur')}
             <Swatches value={form.color} onChange={color => set({ color })} />
           </div>
-          <textarea {...field('note')} aria-label="Notitie" placeholder="Notitie" maxLength={5000} />
+          <textarea {...field('note')} aria-label={tr('Notitie')} placeholder={tr('Notitie')} maxLength={5000} />
         </div>
         {event.id && (
           <div className="group">
@@ -111,11 +111,11 @@ export default function EventDialog({ event, on, duration, onClose, onSaved, onD
                 disabled={busy}
                 onClick={() => save({ ...event, skip: [...(event.skip || []), on] })}
               >
-                Alleen deze dag overslaan
+                {tr('Alleen deze dag overslaan')}
               </button>
             )}
             <button type="button" className="danger" disabled={busy} onClick={() => onDelete(event)}>
-              {event.repeat ? 'Hele reeks verwijderen' : 'Verwijderen'}
+              {event.repeat ? tr('Hele reeks verwijderen') : tr('Verwijderen')}
             </button>
           </div>
         )}

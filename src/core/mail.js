@@ -1,3 +1,4 @@
+const { tr } = require('../shared/i18n')
 const { ImapFlow } = require('imapflow')
 const { simpleParser } = require('mailparser')
 const { UserError } = require('./errors')
@@ -8,11 +9,11 @@ function explain(error, host) {
   if (error instanceof UserError) return error
   if (error.authenticationFailed) {
     return new UserError(
-      'Inloggen lukt niet. Controleer je e-mailadres en gebruik een app-wachtwoord, niet je gewone wachtwoord.'
+      tr('Inloggen lukt niet. Controleer je e-mailadres en gebruik een app-wachtwoord, niet je gewone wachtwoord.')
     )
   }
-  if (error.code === 'ENOTFOUND') return new UserError(`Mailserver ${host} is niet gevonden. Controleer de servernaam.`)
-  return new UserError('Geen verbinding met je mail. Controleer je internet en probeer het opnieuw.')
+  if (error.code === 'ENOTFOUND') return new UserError(tr('Mailserver {0} is niet gevonden. Controleer de servernaam.', host))
+  return new UserError(tr('Geen verbinding met je mail. Controleer je internet en probeer het opnieuw.'))
 }
 
 // Opent de inbox alleen-lezen, behalve als een bericht gelezen of ongelezen moet worden.
@@ -44,7 +45,7 @@ async function withInbox(account, work, { write = false } = {}) {
   }
 }
 
-const person = address => address?.name || address?.address || 'Onbekende afzender'
+const person = address => address?.name || address?.address || tr('Onbekende afzender')
 
 async function listMessages(client, range, options) {
   const messages = []
@@ -52,7 +53,7 @@ async function listMessages(client, range, options) {
     messages.push({
       uid: m.uid,
       from: person(m.envelope.from?.[0]),
-      subject: m.envelope.subject || 'Geen onderwerp',
+      subject: m.envelope.subject || tr('Geen onderwerp'),
       date: new Date(m.internalDate || m.envelope.date || 0).getTime(),
       unread: !m.flags.has('\\Seen')
     })
@@ -91,7 +92,7 @@ function markMessage(account, uid, read) {
   return withInbox(
     account,
     async client => {
-      if (!(await flag(client, uid, read))) throw new UserError('Dit kon niet worden aangepast in je mailbox.')
+      if (!(await flag(client, uid, read))) throw new UserError(tr('Dit kon niet worden aangepast in je mailbox.'))
     },
     { write: true }
   )
@@ -105,7 +106,7 @@ function getMessage(account, uid, { markRead } = {}) {
       { source: { maxLength: MAX_MESSAGE_BYTES }, envelope: true },
       { uid: true }
     )
-    if (!found) throw new UserError('Deze e-mail staat niet meer in je inbox.')
+    if (!found) throw new UserError(tr('Deze e-mail staat niet meer in je inbox.'))
     // Lukt markeren niet, dan is lezen nog steeds nuttig.
     const read = markRead ? Boolean(await flag(client, uid, true).catch(() => false)) : false
     const mail = await simpleParser(found.source, { skipTextToHtml: true })
@@ -116,12 +117,12 @@ function getMessage(account, uid, { markRead } = {}) {
     return {
       read,
       html,
-      subject: found.envelope.subject || 'Geen onderwerp',
+      subject: found.envelope.subject || tr('Geen onderwerp'),
       from: person(found.envelope.from?.[0]),
       address: found.envelope.from?.[0]?.address || '',
       date: new Date(found.envelope.date || 0).getTime(),
       text: text.replace(/\n{3,}/g, '\n\n').trim(),
-      attachments: mail.attachments.filter(a => !a.related).map(a => a.filename || 'Bijlage'),
+      attachments: mail.attachments.filter(a => !a.related).map(a => a.filename || tr('Bijlage')),
       webLink:
         id && account.host === 'imap.gmail.com'
           ? `https://mail.google.com/mail/?authuser=${encodeURIComponent(account.user)}#search/${encodeURIComponent(`rfc822msgid:${id}`)}`

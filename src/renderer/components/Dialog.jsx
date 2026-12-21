@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useEffect, useRef } from 'react'
 import Icon from './Icon.jsx'
 
@@ -28,17 +29,17 @@ export default function Dialog({ title, onClose, onBack, wide, form, busy, child
       <div className="sheet-body">
         <header className="sheet-head">
           {onBack ? (
-            <button type="button" className="round glass" aria-label="Terug" title="Terug" onClick={onBack}>
+            <button type="button" className="round glass" aria-label={tr('Terug')} title={tr('Terug')} onClick={onBack}>
               <Icon name="left" />
             </button>
           ) : (
-            <button type="button" className="round glass" aria-label="Sluiten" title="Sluiten" onClick={onClose}>
+            <button type="button" className="round glass" aria-label={tr('Sluiten')} title={tr('Sluiten')} onClick={onClose}>
               <Icon name="close" />
             </button>
           )}
           <h2 id="dialog-title">{title}</h2>
           {form && (
-            <button form={form} className="round glass tinted" aria-label="Opslaan" title="Opslaan" disabled={busy}>
+            <button form={form} className="round glass tinted" aria-label={tr('Opslaan')} title={tr('Opslaan')} disabled={busy}>
               <Icon name="check" />
             </button>
           )}

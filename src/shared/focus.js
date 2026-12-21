@@ -1,6 +1,7 @@
 // De focustimer, los van scherm en server. Beide rekenen met dezelfde regels, zodat je telefoon en je
 // computer hetzelfde tonen, en een sessie ook doorloopt als je het venster sluit.
 const { dayKey } = require('./dates')
+const { tr } = require('./i18n')
 
 const MINUTE = 60 * 1000
 const OPEN_MAX = 4 * 60 // een sessie zonder einde stopt na vier uur, voor als je hem vergeet
@@ -58,8 +59,8 @@ const total = sessions => sessions.reduce((sum, s) => sum + s.minutes, 0)
 function duration(minutes) {
   const hours = Math.floor(minutes / 60)
   const rest = Math.round(minutes % 60)
-  if (hours === 0) return `${rest} min`
-  return rest ? `${hours} u ${rest}` : `${hours} u`
+  if (hours === 0) return tr('{0} min', rest)
+  return rest ? tr('{0} u {1}', hours, rest) : tr('{0} u', hours)
 }
 
 // 25:00, en 1:05:00 vanaf een uur

@@ -1,3 +1,4 @@
+const { tr } = require('../shared/i18n')
 const { UserError } = require('./errors')
 const { fetchText } = require('./fetch-text')
 
@@ -10,15 +11,15 @@ async function ask(host, path, query, fetchImpl) {
     return JSON.parse(await fetchText(`https://${host}.open-meteo.com/v1/${path}?${new URLSearchParams(query)}`, fetchImpl))
   } catch (error) {
     if (error instanceof UserError) throw error
-    throw new UserError('Het weer is nu niet beschikbaar. Probeer het later opnieuw.')
+    throw new UserError(tr('Het weer is nu niet beschikbaar. Probeer het later opnieuw.'))
   }
 }
 
 async function findPlace(name, fetchImpl) {
   const query = String(name || '').trim().slice(0, 80)
-  if (query.length < 2) throw new UserError('Typ de naam van een plaats.')
+  if (query.length < 2) throw new UserError(tr('Typ de naam van een plaats.'))
   const { results = [] } = await ask('geocoding-api', 'search', { name: query, count: 6, language: 'nl', format: 'json' }, fetchImpl)
-  if (results.length === 0) throw new UserError('Deze plaats is niet gevonden.')
+  if (results.length === 0) throw new UserError(tr('Deze plaats is niet gevonden.'))
   return results.map(r => ({
     place: r.name,
     region: [...new Set([r.admin2 || r.admin1, r.country])].filter(Boolean).join(', '),
@@ -28,7 +29,7 @@ async function findPlace(name, fetchImpl) {
 }
 
 async function getWeather({ lat, lon } = {}, fetchImpl) {
-  if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw new UserError('Kies eerst een plaats.')
+  if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw new UserError(tr('Kies eerst een plaats.'))
   const key = `${Number(lat).toFixed(2)},${Number(lon).toFixed(2)}`
   const known = cache.get(key)
   if (known && Date.now() - known.at < KEEP) return known.data
@@ -48,7 +49,7 @@ async function getWeather({ lat, lon } = {}, fetchImpl) {
     },
     fetchImpl
   )
-  if (!current || !hourly?.time || !daily?.time) throw new UserError('Het weer is nu niet beschikbaar. Probeer het later opnieuw.')
+  if (!current || !hourly?.time || !daily?.time) throw new UserError(tr('Het weer is nu niet beschikbaar. Probeer het later opnieuw.'))
   const data = {
     temp: Math.round(current.temperature_2m),
     feels: Math.round(current.apparent_temperature),
