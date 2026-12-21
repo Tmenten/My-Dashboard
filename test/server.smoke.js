@@ -45,6 +45,14 @@ async function main() {
     if (process.env.SMOKE_SHOTS) await phone.screenshot({ path: path.join(process.env.SMOKE_SHOTS, 'web-telefoon.png'), fullPage: true })
     const width = await phone.evaluate(() => document.documentElement.scrollWidth)
     assert.ok(width <= 390, `te breed voor een telefoon: ${width}`)
+    // Home toont elk onderdeel op één scherm; een widget brengt je naar het onderdeel zelf.
+    for (const name of ['Agenda', 'Taken', 'E-mail', 'Nieuws']) await phone.locator('.widget h2', { hasText: name }).waitFor()
+    await phone.locator('.widget').getByText('Testbericht 1').waitFor()
+    const [last, bar] = await Promise.all(['.widget >> nth=-1', '.tabbar'].map(s => phone.locator(s).boundingBox()))
+    assert.ok(last.y + last.height <= bar.y, `widgets passen niet: ${last.y + last.height} boven ${bar.y}`)
+    const home = await phone.locator('.tabbar .home').boundingBox()
+    assert.ok(Math.abs(home.x + home.width / 2 - 195) < 2, 'Home staat niet in het midden')
+    await phone.locator('.widget h2', { hasText: 'Agenda' }).getByRole('button').click()
     await checkSaved(phone)
 
     await phone.getByRole('button', { name: 'Instellingen' }).click()

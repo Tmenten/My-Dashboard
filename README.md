@@ -55,6 +55,7 @@ open internet en is ook niet te openen vanaf je gewone thuisnetwerk zonder Tails
 
 ## Wat kan het
 
+- **Home**: op je telefoon zie je alles op één scherm, met een widget voor je agenda, taken, e-mail en nieuws. Tik op een widget om dat onderdeel te openen.
 - **Snel plannen**: typ "tandarts morgen 14u30" en het staat in je agenda. Zonder uur wordt het een taak. "Van 9 tot 10u", "vrijdag", "24 december" en "24/12" werken ook.
 - **Agenda**: bekijk je dag als lijst of per uur, of zie de hele week. Tik op de maand voor een maandoverzicht. Afspraken kunnen herhalen en een kleur, locatie en notitie hebben. Je kunt ook je Google Agenda koppelen via het geheime iCal-adres. Een gekoppelde agenda is alleen-lezen.
 - **Taken**: vink af, schuif door naar morgen of plan ze in op een uur. Wat je niet afkrijgt, staat de volgende dag vanzelf weer bij vandaag.

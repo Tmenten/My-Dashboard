@@ -7,8 +7,9 @@ import { applyLook } from './look'
 import { useCompact } from './useCompact'
 import { useLoader } from './useLoader'
 import Agenda from './components/Agenda.jsx'
-import Brief from './components/Brief.jsx'
+import Brief, { greeting } from './components/Brief.jsx'
 import EventDialog from './components/EventDialog.jsx'
+import Home from './components/Home.jsx'
 import Icon from './components/Icon.jsx'
 import Mail from './components/Mail.jsx'
 import MessageDialog from './components/MessageDialog.jsx'
@@ -41,7 +42,8 @@ export default function App() {
   const prefs = settings?.prefs || DEFAULTS
 
   const sections = prefs.sections.filter(s => s.on).map(s => s.id)
-  const tab = sections.includes(picked) ? picked : sections[0]
+  // Op een telefoon begint alles bij Home. Met maar één onderdeel is dat onderdeel er meteen.
+  const tab = sections.includes(picked) ? picked : sections.length > 1 ? 'home' : sections[0]
 
   // Zes weken: genoeg voor de hele maand rond de gekozen dag.
   const from = mondayOf(`${day.slice(0, 8)}01`)
@@ -207,11 +209,31 @@ export default function App() {
   const editEvent = event => setDialog({ type: 'event', event: event.form, on: event.on })
   const selectTab = next => {
     setPicked(next)
+    if (next === 'home') setDay(today)
     window.scrollTo(0, 0)
   }
   const shows = name => (compact ? tab === name : sections.includes(name))
 
   const panels = {
+    home: () => (
+      <Home
+        sections={sections}
+        agenda={agenda}
+        tasks={tasks}
+        news={news}
+        mail={mail}
+        now={now}
+        prefs={prefs}
+        feeds={settings.feeds}
+        onTab={selectTab}
+        onEvent={editEvent}
+        onNewEvent={() => newEvent({ date: today })}
+        onTask={task => setDialog({ type: 'task', task })}
+        onToggle={taskActions.onToggle}
+        onMessage={message => setDialog({ type: 'message', message })}
+        onSettings={openSettings}
+      />
+    ),
     agenda: () => (
       <Agenda
         key="agenda"
@@ -268,16 +290,38 @@ export default function App() {
     .map((ids, i) => (i === Math.max(wide, 0) ? 'minmax(0, 1fr)' : ids.includes('agenda') ? '23rem' : '21rem'))
     .join(' ')
 
+  // Home staat in het midden van de balk, met de onderdelen links en rechts.
+  const half = Math.ceil(sections.length / 2)
+  const tabButton = id => {
+    const n = id === 'mail' ? mail.data?.unread : 0
+    return (
+      <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => selectTab(id)}>
+        <Icon name={TABS[id].icon} />
+        {TABS[id].label}
+        {n > 0 && (
+          <b className="badge" aria-label={`${n} ongelezen`}>
+            {n > 99 ? '99+' : n}
+          </b>
+        )}
+      </button>
+    )
+  }
+
   return (
     <div className="app">
       <header className="top">
         <div>
-          {!compact || tab === 'agenda' ? (
+          {!compact || tab === 'agenda' || tab === 'home' ? (
             <>
               <h1>
                 {dayName(day, now)} <span>{fullDay(day)}</span>
               </h1>
-              {agenda.data && (
+              {compact && tab === 'home' && prefs.name && (
+                <p className="brief">
+                  {greeting(now.getHours())} {prefs.name}.
+                </p>
+              )}
+              {agenda.data && !(compact && tab === 'home') && (
                 <Brief
                   events={agenda.data.events}
                   tasks={tasks.data || []}
@@ -348,20 +392,11 @@ export default function App() {
 
       {compact && settings && sections.length > 1 && (
         <nav className="tabbar glass" aria-label="Onderdelen">
-          {sections.map(id => {
-            const n = id === 'mail' ? mail.data?.unread : 0
-            return (
-              <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => selectTab(id)}>
-                <Icon name={TABS[id].icon} />
-                {TABS[id].label}
-                {n > 0 && (
-                  <b className="badge" aria-label={`${n} ongelezen`}>
-                    {n > 99 ? '99+' : n}
-                  </b>
-                )}
-              </button>
-            )
-          })}
+          <div>{sections.slice(0, half).map(tabButton)}</div>
+          <button className="home" aria-label="Home" title="Home" aria-current={tab === 'home' ? 'page' : undefined} onClick={() => selectTab('home')}>
+            <Icon name="home" />
+          </button>
+          <div>{sections.slice(half).map(tabButton)}</div>
         </nav>
       )}
 
