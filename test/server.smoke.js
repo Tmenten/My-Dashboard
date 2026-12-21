@@ -61,6 +61,25 @@ async function main() {
     await phone.getByRole('button', { name: 'Back-up opslaan' }).click()
     assert.match((await download).suggestedFilename(), /^mijn-dashboard-.*\.json$/)
 
+    // Op een groot scherm opent de balk elk onderdeel als volledige pagina.
+    const desk = await open({ viewport: { width: 1280, height: 820 } })
+    const goTo = name => desk.locator('.topnav').getByRole('button', { name }).click()
+    const calendar = desk.locator('.calendar')
+    await goTo('Agenda')
+    await calendar.locator('.cell.today').getByRole('button', { name: /Uit back-up/ }).waitFor()
+    await calendar.getByRole('button', { name: 'Week', exact: true }).click()
+    await calendar.locator('.week-column').nth(6).getByRole('button', { name: /om 10:00/ }).click()
+    assert.equal(await desk.getByLabel('Van').inputValue(), '10:00')
+    await desk.getByLabel('Wat').fill('Brunch')
+    await desk.getByRole('button', { name: 'Opslaan' }).click()
+    await calendar.locator('.week-column').nth(6).locator('.block', { hasText: 'Brunch' }).waitFor()
+    await goTo('Taken')
+    await desk.locator('.page .task-lists').getByText('Melk kopen').waitFor()
+    await goTo('Nieuws')
+    await desk.locator('.page').getByRole('button', { name: 'Nieuwssite toevoegen' }).waitFor() // de back-up had geen nieuws
+    await goTo('Home')
+    assert.equal(await desk.locator('main .panel').count(), 4)
+
     const shot = prefix => name =>
       process.env.SMOKE_SHOTS && mailPages[prefix].screenshot({ path: path.join(process.env.SMOKE_SHOTS, `${prefix}-${name}.png`) })
     const mailPages = {

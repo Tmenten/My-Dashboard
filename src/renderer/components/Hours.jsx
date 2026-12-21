@@ -25,23 +25,61 @@ function columns(items) {
   return placed
 }
 
-export default function Hours({ events, day, now, dayStart, dayEnd, onNew, onEdit }) {
-  const midnight = fromKey(day).getTime()
-  const hour = ms => Math.min(24, Math.max(0, (ms - midnight) / 3600000))
-  const items = events.map(event => {
-    const from = hour(event.start)
-    return { event, from, to: Math.max(hour(event.end), from + 0.5) } // een halfuur blijft leesbaar
+const hourOf = (ms, day) => Math.min(24, Math.max(0, (ms - fromKey(day).getTime()) / 3600000))
+const place = (events, day) =>
+  events.map(event => {
+    const from = hourOf(event.start, day)
+    return { event, from, to: Math.max(hourOf(event.end, day), from + 0.5) } // een halfuur blijft leesbaar
   })
-  const first = Math.floor(Math.min(dayStart, ...items.map(i => i.from)))
-  const last = Math.min(24, Math.ceil(Math.max(dayEnd, first + 1, ...items.map(i => i.to))))
-  const isToday = dayKey(now) === day
-  const current = hour(now.getTime())
 
+// Van welk tot welk uur er getoond wordt, voor een lijst van [afspraken, dag].
+export function range(days, dayStart, dayEnd) {
+  const items = days.flatMap(([events, day]) => place(events, day))
+  const first = Math.floor(Math.min(dayStart, ...items.map(i => i.from)))
+  return [first, Math.min(24, Math.ceil(Math.max(dayEnd, first + 1, ...items.map(i => i.to))))]
+}
+
+// De afspraken van één dag als blokken, met een streep op het huidige uur.
+export function Blocks({ events, day, now, first, last, onEdit }) {
+  const current = hourOf(now.getTime(), day)
   const line = useRef(null)
   useEffect(() => {
     line.current?.scrollIntoView({ block: 'nearest' })
   }, [day])
+  return (
+    <div className="hours-events">
+      {columns(place(events, day)).map(({ event, from, to, column, width }) => {
+        const Tag = event.form ? 'button' : 'div'
+        return (
+          <Tag
+            key={event.key}
+            className={to - from < 0.75 ? 'block short' : 'block'}
+            data-color={event.color}
+            style={{
+              '--from': from - first,
+              '--length': Math.min(to, last) - from,
+              left: `${(column / width) * 100}%`,
+              width: `${100 / width}%`
+            }}
+            onClick={event.form ? () => onEdit(event) : undefined}
+          >
+            <b>{event.title}</b>
+            <span>
+              {time(event.start)}
+              {event.location && ` · ${event.location}`}
+            </span>
+          </Tag>
+        )
+      })}
+      {dayKey(now) === day && current >= first && current <= last && (
+        <i ref={line} className="hours-now" style={{ '--from': current - first }} />
+      )}
+    </div>
+  )
+}
 
+export default function Hours({ events, day, now, dayStart, dayEnd, onNew, onEdit }) {
+  const [first, last] = range([[events, day]], dayStart, dayEnd)
   return (
     <div className="hours" style={{ '--rows': last - first }}>
       {Array.from({ length: last - first }, (_, i) => first + i).map(h => (
@@ -49,34 +87,7 @@ export default function Hours({ events, day, now, dayStart, dayEnd, onNew, onEdi
           <span>{pad(h)}:00</span>
         </button>
       ))}
-      <div className="hours-events">
-        {columns(items).map(({ event, from, to, column, width }) => {
-          const Tag = event.form ? 'button' : 'div'
-          return (
-            <Tag
-              key={event.key}
-              className={to - from < 0.75 ? 'block short' : 'block'}
-              data-color={event.color}
-              style={{
-                '--from': from - first,
-                '--length': Math.min(to, last) - from,
-                left: `${(column / width) * 100}%`,
-                width: `${100 / width}%`
-              }}
-              onClick={event.form ? () => onEdit(event) : undefined}
-            >
-              <b>{event.title}</b>
-              <span>
-                {time(event.start)}
-                {event.location && ` · ${event.location}`}
-              </span>
-            </Tag>
-          )
-        })}
-        {isToday && current >= first && current <= last && (
-          <i ref={line} className="hours-now" style={{ '--from': current - first }} />
-        )}
-      </div>
+      <Blocks events={events} day={day} now={now} first={first} last={last} onEdit={onEdit} />
     </div>
   )
 }

@@ -49,7 +49,7 @@ function Event({ event, day, past, onEdit }) {
   )
 }
 
-const move = (day, months) => {
+export const move = (day, months) => {
   const date = fromKey(day)
   const last = new Date(date.getFullYear(), date.getMonth() + months + 1, 0)
   return dayKey(new Date(last.getFullYear(), last.getMonth(), Math.min(date.getDate(), last.getDate())))

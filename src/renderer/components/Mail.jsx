@@ -3,7 +3,7 @@ import { when } from '../format'
 import Icon from './Icon.jsx'
 import Problems from './Problems.jsx'
 
-export default function Mail({ data, error, loading, reload, now, onOpen, onSettings }) {
+export default function Mail({ data, error, loading, reload, now, onOpen, onSettings, openUid }) {
   const [onlyUnread, setOnlyUnread] = useState(false)
   const messages = (data?.messages || []).filter(m => !onlyUnread || m.unread)
   return (
@@ -29,7 +29,11 @@ export default function Mail({ data, error, loading, reload, now, onOpen, onSett
         <ul className="messages">
           {messages.map(message => (
             <li key={message.uid}>
-              <button className={message.unread ? 'message unread' : 'message'} onClick={() => onOpen(message)}>
+              <button
+                className={message.unread ? 'message unread' : 'message'}
+                aria-current={message.uid === openUid || undefined}
+                onClick={() => onOpen(message)}
+              >
                 <span className="message-from">
                   {message.from}
                   {message.unread && <span className="visually-hidden"> (ongelezen)</span>}

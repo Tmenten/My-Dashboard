@@ -6,6 +6,7 @@ const CHOICES = {
   background: ['color', 'sunset', 'ocean', 'forest', 'calm'],
   textSize: ['normal', 'small', 'large'],
   agendaView: ['list', 'hours', 'week'],
+  calendarView: ['month', 'week'],
   wide: ['news', 'agenda', 'tasks', 'mail'],
   duration: [60, 15, 30, 45, 90, 120],
   dayStart: [7, 0, 5, 6, 8, 9, 10],

@@ -380,10 +380,10 @@ function Layout({ prefs, onPrefs }) {
           )
         })}
       </div>
-      <p className="hint">Het bovenste onderdeel opent als eerste op je telefoon.</p>
+      <p className="hint">Deze volgorde geldt voor Home en voor de balk met onderdelen.</p>
       <div className="group">
         <Select
-          label="Breedste kolom op je computer"
+          label="Breedste kolom van Home op je computer"
           value={prefs.wide}
           values={options(sections.map(s => s.id), id => SECTIONS[id])}
           onChange={wide => onPrefs({ wide })}

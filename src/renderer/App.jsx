@@ -6,13 +6,14 @@ import { dayName, fullDay, shortDay } from './format'
 import { applyLook } from './look'
 import { useCompact } from './useCompact'
 import { useLoader } from './useLoader'
-import Agenda from './components/Agenda.jsx'
+import Agenda, { move } from './components/Agenda.jsx'
 import Brief, { greeting } from './components/Brief.jsx'
+import Calendar from './components/Calendar.jsx'
 import EventDialog from './components/EventDialog.jsx'
 import Home from './components/Home.jsx'
 import Icon from './components/Icon.jsx'
 import Mail from './components/Mail.jsx'
-import MessageDialog from './components/MessageDialog.jsx'
+import MessageDialog, { Message } from './components/MessageDialog.jsx'
 import News from './components/News.jsx'
 import Problems from './components/Problems.jsx'
 import Settings from './components/Settings.jsx'
@@ -34,6 +35,7 @@ export default function App() {
   const [settingsError, setSettingsError] = useState(null)
   const [dialog, setDialog] = useState(null)
   const [picked, setPicked] = useState(null)
+  const [reading, setReading] = useState(null)
   const [toast, setToast] = useState(null)
   const compact = useCompact()
   const refreshedAt = useRef(Date.now())
@@ -42,7 +44,7 @@ export default function App() {
   const prefs = settings?.prefs || DEFAULTS
 
   const sections = prefs.sections.filter(s => s.on).map(s => s.id)
-  // Op een telefoon begint alles bij Home. Met maar één onderdeel is dat onderdeel er meteen.
+  // Alles begint bij Home. Met maar één onderdeel is dat onderdeel er meteen.
   const tab = sections.includes(picked) ? picked : sections.length > 1 ? 'home' : sections[0]
 
   // Zes weken: genoeg voor de hele maand rond de gekozen dag.
@@ -242,7 +244,7 @@ export default function App() {
         day={day}
         prefs={prefs}
         tasks={tasks.data || []}
-        showTasks={compact || !sections.includes('tasks')} // anders staan ze er al naast
+        showTasks={compact || tab === 'agenda' || !sections.includes('tasks')} // anders staan ze er al naast
         taskActions={taskActions}
         onDay={setDay}
         onView={agendaView => setPrefs({ agendaView })}
@@ -262,6 +264,7 @@ export default function App() {
         today={today}
         duration={prefs.duration}
         actions={taskActions}
+        full={!compact && tab === 'tasks'}
         onAdd={quickAdd}
         onDetails={item =>
           item?.kind === 'event' ? newEvent(item) : setDialog({ type: 'task', task: { title: item?.title || '', date: item?.date || '' } })
@@ -276,9 +279,51 @@ export default function App() {
         key="mail"
         {...mail}
         now={now}
-        onOpen={message => setDialog({ type: 'message', message })}
+        openUid={!compact && tab === 'mail' ? reading?.uid : undefined}
+        onOpen={message => (!compact && tab === 'mail' ? setReading(message) : setDialog({ type: 'message', message }))}
         onSettings={() => openSettings('mail')}
       />
+    )
+  }
+  const taskFromMail = message =>
+    setDialog({ type: 'task', task: { title: message.subject, note: `E-mail van ${message.from}`, date: today } })
+
+  // Wat er op een groot scherm naast een onderdeel staat als dat de hele pagina krijgt.
+  const beside = {
+    agenda: () => (
+      <Calendar
+        key="calendar"
+        events={agenda.data?.events || []}
+        tasks={tasks.data || []}
+        day={day}
+        now={now}
+        prefs={prefs}
+        onDay={setDay}
+        onMonth={direction => setDay(move(day, direction))}
+        onView={calendarView => setPrefs({ calendarView })}
+        onNew={newEvent}
+        onEdit={editEvent}
+        onTask={taskActions.onEdit}
+      />
+    ),
+    mail: () => (
+      <section className="panel reader" key="reader" aria-label="Geopende e-mail">
+        {reading ? (
+          <>
+            <h2>{reading.subject}</h2>
+            <Message
+              key={reading.uid}
+              message={reading}
+              images={prefs.mailImages}
+              onClose={() => setReading(null)}
+              onRead={markRead}
+              onTask={taskFromMail}
+            />
+          </>
+        ) : (
+          <p className="quiet">Kies links een e-mail om hem hier te lezen.</p>
+        )}
+      </section>
     )
   }
 
@@ -336,6 +381,15 @@ export default function App() {
             <h1>{TABS[tab].label}</h1>
           )}
         </div>
+        {!compact && settings && sections.length > 1 && (
+          <nav className="topnav glass" aria-label="Onderdelen">
+            <button aria-current={tab === 'home' ? 'page' : undefined} onClick={() => selectTab('home')}>
+              <Icon name="home" />
+              Home
+            </button>
+            {sections.map(tabButton)}
+          </nav>
+        )}
         <div className="toolbar glass">
           <button
             className={busy ? 'round busy' : 'round'}
@@ -362,6 +416,11 @@ export default function App() {
 
       {compact ? (
         <main>{settings && panels[tab]()}</main>
+      ) : tab !== 'home' && settings ? (
+        <main className="page" data-page={tab}>
+          {panels[tab]()}
+          {beside[tab]?.()}
+        </main>
       ) : (
         <main style={{ gridTemplateColumns: template }}>
           {settings &&
@@ -446,9 +505,7 @@ export default function App() {
           images={prefs.mailImages}
           onClose={close}
           onRead={markRead}
-          onTask={message =>
-            setDialog({ type: 'task', task: { title: message.subject, note: `E-mail van ${message.from}`, date: today } })
-          }
+          onTask={taskFromMail}
         />
       )}
       {dialog?.type === 'settings' && (
