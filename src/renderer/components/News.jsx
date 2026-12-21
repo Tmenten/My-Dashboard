@@ -2,6 +2,7 @@ import { tr } from '../../shared/i18n'
 import { useState } from 'react'
 import { openLink } from '../api'
 import { when } from '../format'
+import Empty from './Empty.jsx'
 import Problems from './Problems.jsx'
 
 // Laat berichten weg met een woord dat je bij Instellingen verbergt.
@@ -58,10 +59,9 @@ export default function News({ data, error, loading, reload, now, feeds = [], pr
       ) : loading ? (
         <p className="quiet">{tr('Nieuws laden')}</p>
       ) : feeds.length === 0 ? (
-        <div className="empty">
-          <p>{tr('Voeg een nieuwssite toe om hier koppen te zien.')}</p>
-          <button className="filled" onClick={onSettings}>{tr('Nieuwssite toevoegen')}</button>
-        </div>
+        <Empty icon="news" action={tr('Nieuwssite toevoegen')} onAction={onSettings}>
+          {tr('Voeg een nieuwssite toe om hier koppen te zien.')}
+        </Empty>
       ) : (
         !error && !data?.errors.length && <p className="quiet">{tr('Geen nieuws van deze bron.')}</p>
       )}

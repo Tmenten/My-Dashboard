@@ -35,11 +35,14 @@ function createService({ store, fetchImpl, secrets, notifier }) {
 
   // Wat het venster mag weten: geen wachtwoord en geen geheime agenda-adressen.
   function settings() {
-    const { feeds, calendars, mail } = store.data
+    const { feeds, calendars, mail, events, tasks, sessions, exams } = store.data
     const prefs = cleanPrefs(store.data.prefs)
     setLanguage(prefs.language) // ook de meldingen van de server zijn in jouw taal
     return {
       prefs,
+      // De eerste keer, nog zonder gegevens: dan volgt de kennismaking.
+      isNew: !prefs.welcomed && !mail && [events, tasks, sessions, exams, calendars].every(list => list.length === 0),
+      guessLanguage: !store.data.prefs.language,
       feeds,
       calendars: coloured(calendars).map(({ id, name, color, hidden }) => ({ id, name, color, hidden: hidden === true })),
       mail: mail && { user: mail.user, host: mail.host }

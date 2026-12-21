@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const { spawn } = require('node:child_process')
-const { setup, fill, focusOn, planDay, speakEnglish, checkSaved } = require('./scenario')
+const { setup, meet, fill, focusOn, planDay, speakEnglish, checkSaved } = require('./scenario')
 const { checkMail } = require('./mail-scenario')
 const { checkOffline } = require('./offline-scenario')
 const { checkWidgets } = require('./widget-scenario')
@@ -41,6 +41,7 @@ async function main() {
     assert.equal((await fetch(url)).status, 403)
 
     const first = await open()
+    await meet(first)
     await fill(first, base, 'web-')
     await focusOn(first, 'web-')
     await planDay(first, 'web-')

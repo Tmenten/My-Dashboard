@@ -3,6 +3,7 @@ import { addDays, dayKey, eventsOnDay, fromKey, mondayOf } from '../../shared/da
 import { groupTasks } from '../../shared/tasks'
 import { openLink } from '../api'
 import { capitalize, dayAndMonth, monthAndYear, shortDay, shortWeekday, time, when } from '../format'
+import Empty from '../components/Empty.jsx'
 import Icon from '../components/Icon.jsx'
 import { visibleNews } from '../components/News.jsx'
 import QuickAdd from '../components/QuickAdd.jsx'
@@ -27,8 +28,8 @@ export const KINDS = {
   note: { title: tr('Notitie'), icon: 'note', about: tr('Iets wat je niet wilt vergeten'), Body: NoteWidget }
 }
 
-const state = (loader, empty) =>
-  loader.data === undefined && !loader.error ? <Loading /> : <p>{loader.error ? tr('Laden is niet gelukt.') : empty}</p>
+const state = (loader, icon, empty) =>
+  loader.data === undefined && !loader.error ? <Loading /> : loader.error ? <p>{tr('Laden is niet gelukt.')}</p> : <Empty icon={icon}>{empty}</Empty>
 
 // Wat er nu bezig is en wat er komt, vandaag eerst.
 function upcoming(events, now, max) {
@@ -49,7 +50,7 @@ function upcoming(events, now, max) {
 
 function AgendaWidget({ widget, home }) {
   const rows = upcoming(home.agenda.data?.events || [], home.now, ROWS[widget.size])
-  if (rows.length === 0) return state(home.agenda, tr('Geen afspraken de komende dagen.'))
+  if (rows.length === 0) return state(home.agenda, 'calendar', tr('Geen afspraken de komende dagen.'))
   return (
     <ul>
       {rows.map(({ event, label }) => (
@@ -72,7 +73,7 @@ function TasksWidget({ widget, home }) {
   const today = dayKey(home.now)
   const groups = groupTasks(home.tasks.data || [], today)
   const open = [...groups.today, ...groups.soon, ...groups.someday]
-  if (open.length === 0) return state(home.tasks, tr('Alles is gedaan.'))
+  if (open.length === 0) return state(home.tasks, 'tasks', home.tasks.data?.length > 0 ? tr('Alles is gedaan.') : tr('Nog geen taken.'))
   return (
     <ul>
       {open.slice(0, ROWS[widget.size]).map(task => (
@@ -101,14 +102,12 @@ function MailWidget({ widget, home }) {
   const messages = [...all.filter(m => m.unread), ...all.filter(m => !m.unread)].slice(0, ROWS[widget.size])
   if (mail.data === null && !mail.error) {
     return (
-      <p>
-        <button className="text" onClick={() => home.onSettings('mail')}>
-          {tr('E-mail koppelen')}
-        </button>
-      </p>
+      <Empty icon="mail" action={tr('E-mail koppelen')} onAction={() => home.onSettings('mail')}>
+        {tr('Je inbox, zonder je mailapp te openen.')}
+      </Empty>
     )
   }
-  if (messages.length === 0) return state(mail, tr('Je inbox is leeg.'))
+  if (messages.length === 0) return state(mail, 'mail', tr('Je inbox is leeg.'))
   return (
     <ul>
       {messages.map(message => (
@@ -132,14 +131,12 @@ function NewsWidget({ widget, home }) {
   const items = visibleNews(news.data?.items || [], prefs.newsHide).slice(0, ROWS[widget.size])
   if (feeds.length === 0) {
     return (
-      <p>
-        <button className="text" onClick={() => home.onSettings('news')}>
-          {tr('Nieuwssite toevoegen')}
-        </button>
-      </p>
+      <Empty icon="news" action={tr('Nieuwssite toevoegen')} onAction={() => home.onSettings('news')}>
+        {tr('Koppen van de sites die jij kiest.')}
+      </Empty>
     )
   }
-  if (items.length === 0) return state(news, tr('Geen nieuws.'))
+  if (items.length === 0) return state(news, 'news', tr('Geen nieuws.'))
   return (
     <ul>
       {items.map(item => (

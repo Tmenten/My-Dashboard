@@ -1,5 +1,11 @@
 # Wat er nieuw is
 
+## 2.7
+
+- Een kennismaking voor wie begint: je taal, je drie dingen van vandaag, en wat je wilt koppelen.
+- Lege onderdelen zeggen wat er kan komen, met een knop om te beginnen.
+- De app begint in de taal van je toestel, en er is een Engelse handleiding.
+
 ## 2.6
 
 - E-mail beantwoorden en versturen, ook naar iedereen in het gesprek.

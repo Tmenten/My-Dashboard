@@ -34,7 +34,7 @@ function between(stops, at) {
 // De zon volgt een boog van horizon tot horizon. Dat is meteen je voortgang.
 const R = 180
 const point = p => [200 - R * Math.cos(Math.PI * p), 200 - R * Math.sin(Math.PI * p)]
-function Arc({ progress }) {
+export function Arc({ progress }) {
   const [x, y] = point(Math.min(1, progress))
   return (
     <svg className="arc" viewBox="0 0 400 212" aria-hidden="true">

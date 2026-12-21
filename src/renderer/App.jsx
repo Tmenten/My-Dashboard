@@ -40,6 +40,7 @@ import Settings from './components/Settings.jsx'
 import SubjectDialog from './components/SubjectDialog.jsx'
 import TaskDialog from './components/TaskDialog.jsx'
 import Tasks from './components/Tasks.jsx'
+import Welcome from './components/Welcome.jsx'
 
 const TABS = {
   agenda: { label: tr('Agenda'), icon: 'calendar' },
@@ -75,6 +76,7 @@ export default function App() {
   const [stamp, setStamp] = useState(0) // telt mee met verversen, voor widgets die zelf laden
   const [online, setOnline] = useState(true)
   const [toast, setToast] = useState(null)
+  const [welcome, setWelcome] = useState(false)
   const compact = useCompact()
   const refreshedAt = useRef(Date.now())
   const todayRef = useRef(dayKey(new Date()))
@@ -114,7 +116,10 @@ export default function App() {
     const before = edits.current
     return call('settings').then(
       next => {
-        if (before === edits.current) setSettings(next)
+        if (before === edits.current) {
+          setSettings(next)
+          if (next.isNew) setWelcome(true) // blijft staan tot ze klaar is, ook als er intussen al taken zijn
+        }
         setSettingsError(null)
       },
       error => setSettingsError(error instanceof Offline && recall('settings') ? null : error.message)
@@ -479,6 +484,10 @@ export default function App() {
     if (['plan', 'close', 'session'].includes(pageFromUrl())) go.current(pageFromUrl())
     onNotice(page => go.current(page))
   }, [ready])
+  const endWelcome = () => {
+    setWelcome(false)
+    setPrefs({ welcomed: true })
+  }
   const savePlan = (list, days) => {
     const before = (tasks.data || []).filter(t => list.some(x => x.id === t.id))
     const fresh = list.filter(t => !before.some(x => x.id === t.id))
@@ -947,6 +956,27 @@ export default function App() {
           <Settings settings={settings} start={dialog.page} onPrefs={setPrefs} onChange={settingsChanged} onClose={close} />
         )}
         {subjectDialog}
+        {welcome && settings && (
+          <Welcome
+            prefs={prefs}
+            guess={settings.guessLanguage}
+            connected={{ exam: exams.length > 0, agenda: settings.calendars.length > 0, mail: Boolean(settings.mail), notices: false }}
+            onPrefs={setPrefs}
+            onTasks={async titles => {
+              const list = titles.map((title, i) => ({ id: crypto.randomUUID(), title, note: '', date: today, done: '', important: false, top: today, rank: i + 1 }))
+              return (await act(async () => {
+                await saveTasks(list)
+                setPrefs({ plannedDay: today })
+              })) && list
+            }}
+            onOpen={key => (key === 'exam' ? setDialog({ type: 'newExam' }) : openSettings(key))}
+            onStart={task => {
+              endWelcome()
+              startFocus(task)
+            }}
+            onClose={endWelcome}
+          />
+        )}
         {focusOpen && timer && (
           <FocusScreen
             focus={focus}

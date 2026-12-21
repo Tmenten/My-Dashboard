@@ -325,8 +325,14 @@ summary { min-height: 2.6rem; font-weight: 600; line-height: 2.6rem; cursor: poi
 .message.unread .message-from { font-weight: 700; }
 .message.unread .message-subject { color: var(--label); }
 .message.unread::after { content: ''; position: absolute; left: 0; top: 1.1rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--tint-fill); }
-.empty { padding: 0.8rem 0; }
-.empty p { margin-bottom: 1rem; color: var(--second); }
+.empty-state { display: grid; justify-items: center; align-content: center; gap: 0.6rem; padding: 1.8rem 1rem; text-align: center; }
+.empty-state > .icon { width: 2.4rem; height: 2.4rem; color: var(--tint); stroke-width: 1.3; opacity: 0.75; }
+.empty-state p { max-width: 26rem; padding: 0; color: var(--second); }
+.empty-state button { min-height: 2.75rem; padding: 0 1.2rem; border-radius: 1.4rem; background: var(--group); color: var(--tint); font-weight: 600; box-shadow: inset 0 0 0 1px var(--panel-edge); }
+.widget-body .empty-state { flex: 1; min-height: 0; gap: 0.35rem; padding: 0 0 0.5rem; }
+.widget:not([data-size='l']) .empty-state > .icon { display: none; }
+.widget .empty-state button { min-height: 2.4rem; font-size: 0.9rem; }
+.widget[data-size='s'] .empty-state p:not(:last-child) { display: none; }
 
 .problem { margin: 0.6rem 0; padding: 0.7rem 1rem; border-radius: 1.1rem; background: color-mix(in srgb, #ff3b30 16%, var(--group)); font-size: 0.93rem; }
 .problem .text { min-height: 2.2rem; margin-left: -0.5rem; font-weight: 600; }
@@ -869,4 +875,32 @@ button.slot:active:not(:disabled) { transform: none; }
 [data-solid='true'] .tabbar { --glass: var(--sheet-head); }
 @media (prefers-reduced-transparency: reduce) {
   :root { --panel: var(--sheet-head); --glass: var(--sheet-head); --sheet: var(--sheet-head); }
+}
+
+/* Kennismaking: hetzelfde landschap als het focusscherm, met een zon die opkomt */
+.welcome > header { z-index: 1; }
+.welcome .skip { min-height: 2.75rem; padding: 0 0.6rem; font-weight: 600; }
+.welcome .arc circle { transition: cx 0.9s cubic-bezier(0.3, 0.7, 0.2, 1), cy 0.9s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.welcome .sky { grid-template-rows: 1fr auto; min-height: 0; padding-top: calc(env(safe-area-inset-top) + 4rem); }
+.welcome .arc { width: min(80vw, 27rem, (100dvh - 37rem) * 1.9); margin: 0 0 -0.6rem; }
+.welcome-title { align-self: center; display: grid; gap: 0.5rem; max-width: 34rem; padding: 0 1.5rem 1.2rem; text-align: center; }
+.welcome-title h2 { outline: none; font-size: clamp(1.9rem, 7.5vw, 3rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; }
+.welcome-title p { font-size: 1.05rem; color: rgb(255 255 255 / 0.88); }
+.welcome .ground { align-content: space-between; }
+.welcome-body { display: grid; gap: 0.6rem; width: min(100%, 26rem); }
+.welcome-body input { min-height: 3.2rem; padding: 0 1.2rem; border-radius: 1.6rem; background: rgb(255 255 255 / 0.13); color: #fff; }
+.welcome-body .segments { margin: 0; }
+.welcome-body .segments button { flex: 1; min-height: 2.6rem; }
+.welcome-body .segments button[aria-pressed='true'] { background: rgb(255 255 255 / 0.2); }
+.welcome-body li + li { border-top: 1px solid rgb(255 255 255 / 0.14); }
+.welcome-body li button { display: flex; align-items: center; gap: 0.9rem; width: 100%; min-height: 3.6rem; text-align: left; }
+.welcome-body li .icon:first-child { width: 1.6rem; height: 1.6rem; color: #ffc83d; }
+.welcome-body li .icon:last-child { width: 1.1rem; height: 1.1rem; opacity: 0.8; }
+.welcome-body li small { display: block; font-size: 0.88rem; color: var(--second); }
+.welcome .start.wide { width: min(100%, 26rem); margin: 0; }
+.welcome .start span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-height: 640px) {
+  .welcome .arc { display: none; }
+  .welcome .ground { gap: 0.8rem; padding-top: 1rem; }
+  .welcome-body li button { min-height: 3.2rem; }
 }
