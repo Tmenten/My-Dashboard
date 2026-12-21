@@ -1,30 +1,37 @@
 {
-  "name": "ai-assistant-dashboard",
-  "version": "1.0.0",
-  "description": "AI Assistant Dashboard for managing agenda, news, and emails",
-  "main": "src/main/main.js",
-  "scripts": {
-    "start": "electron .",
-    "dev": "electron .",
-    "build": "electron-builder",
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "name": "mijn-dashboard",
+  "productName": "Mijn Dashboard",
+  "version": "2.0.0",
+  "description": "Je agenda, nieuws en e-mail in één venster",
+  "main": "build/main.js",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
   },
-  "keywords": [
-    "electron",
-    "react",
-    "dashboard",
-    "ai",
-    "assistant"
-  ],
+  "scripts": {
+    "start": "node scripts/build.js && electron .",
+    "build": "node scripts/build.js",
+    "app": "node scripts/make-app.js",
+    "test": "node --test test/*.test.js",
+    "test:app": "node scripts/build.js && node test/app.smoke.js"
+  },
   "author": "Tmenten",
   "license": "MIT",
-  "devDependencies": {
-    "electron": "^30.0.0",
-    "electron-builder": "^24.0.0",
-    "eslint": "^8.0.0"
+  "allowScripts": {
+    "esbuild": false
   },
   "dependencies": {
-    "react": "^18.0.0",
-    "react-dom": "^18.0.0"
+    "entities": "9.0.0",
+    "fast-xml-parser": "5.12.1",
+    "ical.js": "2.2.1",
+    "imapflow": "2.15.1",
+    "mailparser": "3.15.7",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2",
+    "esbuild": "0.28.2"
   }
 }

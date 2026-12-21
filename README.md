@@ -1,87 +1,48 @@
-# AI Assistant Dashboard
+# Mijn Dashboard
 
-An Electron.js application that provides a personal dashboard for managing agenda, news, and emails.
+Je agenda, nieuws en e-mail in één venster op je computer.
 
-## Features
+## Installeren op een Mac
 
-- **Agenda Management**: View and manage your schedule
-- **News Feed**: Stay updated with latest news
-- **Email Management**: Access your emails
-- **Cross-Platform**: Works on Windows, macOS, and Linux
+1. Installeer [Node.js](https://nodejs.org/en/download) (de LTS-versie), als je dat nog niet hebt.
+2. Open Terminal in de map van dit project en voer uit:
 
-## Technologies Used
+   ```bash
+   npm install && npm run app
+   ```
 
-- Electron.js (Desktop application framework)
-- React (UI framework)
-- Node.js (Backend runtime)
-- CSS (Styling)
+Daarna staat **Mijn Dashboard** in de map Programma's van je gebruiker (`~/Applications`).
+Open hem met Cmd + spatie en typ "Mijn Dashboard". Terminal heb je dan niet meer nodig.
 
-## Getting Started
+Op Windows of Linux, of om iets uit te proberen: `npm install` en daarna `npm start`.
 
-### Prerequisites
+## Wat kan het
 
-- Node.js (version 14 or higher)
+- **Agenda**: voeg zelf afspraken toe, of koppel je Google Agenda via het geheime iCal-adres. Een gekoppelde agenda is alleen-lezen.
+- **Nieuws**: koppen van NOS, NU.nl en Tweakers. Bij Instellingen voeg je andere sites toe of haal je ze weg.
+- **E-mail**: lees je inbox van Gmail, iCloud of een andere dienst met IMAP. Het dashboard leest alleen mee: het verstuurt en verwijdert niets, en markeert niets als gelezen. Outlook.com en Hotmail werken niet, omdat Microsoft inloggen met een wachtwoord heeft uitgezet.
 
-### Installation
+Alles wordt elke 10 minuten ververst.
 
-1. Clone the repository
-2. Install dependencies: `npm install`
-3. Start the application: `npm start`
+## Je gegevens
 
-### Building for Production
+Alles staat alleen op je eigen computer, op een Mac in `~/Library/Application Support/Mijn Dashboard/dashboard.json`.
+Je mailwachtwoord staat daar versleuteld in, met een sleutel uit de sleutelhanger van je Mac. Na een nieuwe versie kan
+je Mac één keer vragen of de app die sleutel mag gebruiken.
 
-To build the application for distribution:
+## Ontwikkelen
 
-```bash
-npm run build
-```
+| Opdracht | Wat het doet |
+| --- | --- |
+| `npm start` | Bouwt en start de app |
+| `npm test` | Test agenda, nieuws en opslag |
+| `npm run test:app` | Start de echte app en loopt hem na (eerst `npm install --no-save playwright-core`) |
+| `npm run app` | Maakt de Mac-app in `~/Applications` |
 
-## Project Structure
+- `src/main`: achtergrond, zoals ophalen van agenda, nieuws en mail, en opslag
+- `src/renderer`: het venster (React)
+- `src/shared`: datumfuncties voor beide
 
-```
-ai-assistant-dashboard/
-├── package.json
-├── README.md
-├── .gitignore
-├── .npmrc
-├── .eslintrc.json
-├── .prettierrc
-├── LICENSE
-├── test.js
-├── start.js
-└── src/
-    ├── main/
-    │   └── main.js
-    ├── renderer/
-    │   ├── index.html
-    │   └── renderer.js
-    ├── components/
-    │   └── Dashboard.jsx
-    ├── api/
-    │   └── DashboardAPI.js
-    └── styles.css
-```
+## Licentie
 
-## Development
-
-### Running in Development Mode
-
-```bash
-npm start
-```
-
-### Building the Application
-
-```bash
-npm run build
-```
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-- Electron.js for cross-platform desktop application framework
-- React for the user interface
-- Node.js for the backend runtime
+MIT, zie [LICENSE](LICENSE).

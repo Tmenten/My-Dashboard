@@ -1,0 +1,40 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Nieuwe npm-versies voeren installatiescripts niet meer vanzelf uit; daar moet de app tegen kunnen.
+      - run: npm install --global npm@12
+      - run: npm install
+      - run: npm test
+      - run: npm install --no-save playwright-core
+      - run: npm run test:app
+      - name: Mac-app maken en testen
+        run: |
+          npm run app
+          codesign --verify --deep --strict "$HOME/Applications/Mijn Dashboard.app"
+          SMOKE_APP="$HOME/Applications/Mijn Dashboard.app/Contents/MacOS/Mijn Dashboard" node test/app.smoke.js
+      - name: Zijn de standaard nieuwsbronnen bereikbaar (alleen ter informatie)
+        continue-on-error: true
+        run: |
+          node -e "
+          const { getNews } = require('./src/main/news')
+          const { Store } = require('./src/main/store')
+          getNews(new Store(require('os').tmpdir() + '/leeg').data.feeds, fetch).then(({ items, errors }) => {
+            console.log(items.length + ' berichten uit', [...new Set(items.map(i => i.source))].join(', '))
+            if (errors.length) { console.log(errors); process.exit(1) }
+          })"
