@@ -3,10 +3,15 @@ import { openLink } from '../api'
 import { when } from '../format'
 import Problems from './Problems.jsx'
 
-export default function News({ data, error, loading, reload, now, feeds = [], onSettings }) {
+export default function News({ data, error, loading, reload, now, feeds = [], prefs, onSettings }) {
   const [source, setSource] = useState(null)
   const active = feeds.some(f => f.name === source) ? source : null
-  const items = (data?.items || []).filter(item => !active || item.source === active)
+  const hidden = prefs.newsHide.toLowerCase().split(',').map(word => word.trim()).filter(Boolean)
+  const items = (data?.items || []).filter(
+    item =>
+      (!active || item.source === active) &&
+      !hidden.some(word => `${item.title} ${item.summary || ''}`.toLowerCase().includes(word))
+  )
 
   return (
     <section className="panel news" aria-labelledby="news-title">
@@ -28,7 +33,7 @@ export default function News({ data, error, loading, reload, now, feeds = [], on
       {items.length > 0 ? (
         <ul className="stories">
           {items.map((item, index) => (
-            <li key={item.link} className={index === 0 && item.image ? 'lead' : undefined}>
+            <li key={item.link} className={index === 0 && item.image && prefs.newsImages ? 'lead' : undefined}>
               <a
                 href={item.link}
                 onClick={event => {
@@ -36,13 +41,13 @@ export default function News({ data, error, loading, reload, now, feeds = [], on
                   openLink(item.link)
                 }}
               >
-                {item.image && <img src={item.image} alt="" loading="lazy" onError={e => e.currentTarget.remove()} />}
+                {prefs.newsImages && item.image && <img src={item.image} alt="" loading="lazy" onError={e => e.currentTarget.remove()} />}
                 <div>
                   <small>
                     {item.source} <time>{when(item.date, now)}</time>
                   </small>
                   <h3>{item.title}</h3>
-                  {item.summary && <p>{item.summary}</p>}
+                  {prefs.newsSummaries && item.summary && <p>{item.summary}</p>}
                 </div>
               </a>
             </li>

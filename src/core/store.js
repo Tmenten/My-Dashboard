@@ -3,6 +3,8 @@ const path = require('node:path')
 
 const DEFAULTS = {
   events: [],
+  tasks: [],
+  prefs: {},
   calendars: [],
   feeds: [
     { id: 'vrt', name: 'VRT NWS', url: 'https://www.vrt.be/vrtnws/nl.rss.articles.xml' },

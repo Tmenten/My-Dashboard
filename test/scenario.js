@@ -53,6 +53,8 @@ async function fill(page, base, prefix = '') {
 
   // Agenda en nieuws koppelen, en een fout adres
   await page.getByRole('button', { name: 'Instellingen' }).click()
+  const settingsPage = name => page.locator('dialog').getByRole('button', { name, exact: true }).click()
+  await settingsPage('Agenda')
   const add = async (label, url, shown) => {
     const form = page.locator('form', { has: page.getByLabel(label) })
     await form.getByLabel(label).fill(url)
@@ -61,25 +63,58 @@ async function fill(page, base, prefix = '') {
   }
   await add('Adres van je agenda', `${base}/feed.xml`, 'Op dit adres staat geen agenda.')
   await add('Adres van je agenda', `${base}/agenda.ics`, 'Testagenda')
+  await page.getByRole('button', { name: 'Terug', exact: true }).click()
+  await settingsPage('Nieuws')
   await add('Adres van een nieuwssite', `${base}/feed.xml`, 'Testkrant')
+  await page.getByRole('button', { name: 'Terug', exact: true }).click()
+  await settingsPage('Uiterlijk')
+  await page.getByLabel('Licht of donker').selectOption({ label: 'Donker' })
+  await page.locator('html[data-theme=dark]').waitFor()
+  await page.getByRole('radio', { name: 'Groen' }).click()
+  await page.locator('html[data-accent=green]').waitFor()
   await shot('3-instellingen')
+  await page.getByRole('button', { name: 'Terug', exact: true }).click()
   await page.getByRole('button', { name: 'Sluiten' }).click()
   await page.getByText('Verjaardag Noor').waitFor()
   await page.getByRole('heading', { name: 'Testbericht 1' }).waitFor()
-  await shot('4-gevuld')
+
+  // Snel toevoegen: met een tijd een afspraak, zonder een taak
+  const quick = page.locator('.agenda').getByLabel('Snel toevoegen')
+  await quick.fill('kapper vandaag 23u')
+  await page.getByText('Afspraak vandaag, 23:00 tot 23:59').waitFor()
+  await quick.press('Enter')
+  await page.getByRole('button', { name: /Kapper/ }).waitFor()
+  await quick.fill('melk kopen')
+  await quick.press('Enter')
+  await page.getByRole('checkbox', { name: 'Melk kopen klaar' }).click()
+  await page.getByText('Klaar (1)').waitFor()
+  await page.locator('.agenda').getByRole('button', { name: 'Uren' }).click()
+  await page.locator('.block', { hasText: 'Kapper' }).waitFor()
+  await page.locator('.agenda').getByRole('button', { name: 'Week', exact: true }).click()
+  await page.locator('.week-day').nth(6).waitFor()
+  await shot('4-week')
+  await page.locator('.agenda').getByRole('button', { name: 'Lijst' }).click()
+  await page.waitForTimeout(300) // de laatste keuze is dan bewaard
+  await shot('5-gevuld')
 }
 
 async function checkSaved(page) {
+  await page.locator('html[data-theme=dark][data-accent=green]').waitFor()
+  await page.locator('.task.done').waitFor({ state: 'attached' })
   await page.getByText('Verjaardag Noor').waitFor()
   await page.getByRole('button', { name: /Tandarts/ }).click()
   await page.getByRole('button', { name: 'Verwijderen' }).click()
   await page.getByRole('button', { name: /Tandarts/ }).waitFor({ state: 'detached' })
+  await page.getByRole('button', { name: 'Ongedaan maken' }).click()
+  await page.getByRole('button', { name: /Tandarts/ }).waitFor()
 
   // Verwijderde afspraak terughalen uit een back-up
   const backup = { type: 'mijn-dashboard', events: [{ id: 'b', title: 'Uit back-up', date: todayKey, start: '', end: '' }], calendars: [], feeds: [] }
   await page.getByRole('button', { name: 'Instellingen' }).click()
+  await page.getByRole('button', { name: 'Back-up', exact: true }).click()
   await page.locator('input[type=file]').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) })
   await page.getByText('Back-up teruggezet.').waitFor()
+  await page.getByRole('button', { name: 'Terug', exact: true }).click()
   await page.getByRole('button', { name: 'Sluiten' }).click()
   await page.getByRole('button', { name: /Uit back-up/ }).waitFor()
 }

@@ -77,3 +77,28 @@ test('een back-up verhuist afspraken en bronnen, zonder wachtwoord en zonder dub
   assert.throws(() => service.importData({ foo: 1 }), /geen back-up/)
   assert.throws(() => service.importData({ ...backup, feeds: [{ url: 'file:///etc/passwd' }] }), /https/)
 })
+
+test('taken en voorkeuren worden bewaard en verhuizen mee in de back-up', async t => {
+  const service = makeService(tempFolder(t))
+  const [task] = service.saveTasks([{ title: ' Melk ', date: '2026-12-21' }])
+  assert.equal(task.title, 'Melk')
+  service.saveTasks([{ ...task, done: '2026-12-21' }])
+  assert.deepEqual(service.tasks().map(x => x.done), ['2026-12-21'])
+  assert.throws(() => service.saveTasks([{ title: '' }]), /naam/)
+
+  service.savePrefs({ theme: 'dark', accent: 'onzin', sections: [{ id: 'mail', on: true }, { id: 'news', on: false }] })
+  const { prefs } = service.savePrefs({ name: 'Thijs' })
+  assert.deepEqual([prefs.theme, prefs.accent, prefs.name], ['dark', 'blue', 'Thijs'])
+  assert.deepEqual(prefs.sections.map(s => `${s.id}:${s.on}`), ['mail:true', 'news:false', 'agenda:true', 'tasks:true'])
+
+  const other = makeService(tempFolder(t))
+  other.importData(JSON.parse(JSON.stringify(service.exportData())))
+  assert.equal(other.tasks().length, 1)
+  assert.equal(other.settings().prefs.theme, 'dark')
+  service.deleteTasks([task.id])
+  assert.equal(service.tasks().length, 0)
+
+  service.saveEvent({ title: 'Les', date: '2026-12-01', start: '09:00', end: '10:00', repeat: 'week' })
+  const { events } = await service.agenda({ fromDay: '2026-12-14', toDay: '2026-12-28' })
+  assert.deepEqual(events.map(e => e.on), ['2026-12-15', '2026-12-22'])
+})

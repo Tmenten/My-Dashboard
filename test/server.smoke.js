@@ -47,6 +47,7 @@ async function main() {
     await checkSaved(phone)
 
     await phone.getByRole('button', { name: 'Instellingen' }).click()
+    await phone.getByRole('button', { name: 'Back-up', exact: true }).click()
     const download = phone.waitForEvent('download')
     await phone.getByRole('button', { name: 'Back-up opslaan' }).click()
     assert.match((await download).suggestedFilename(), /^mijn-dashboard-.*\.json$/)

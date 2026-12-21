@@ -15,8 +15,9 @@ function explain(error, host) {
   return new UserError('Geen verbinding met je mail. Controleer je internet en probeer het opnieuw.')
 }
 
-// Opent de inbox alleen-lezen: het dashboard verandert nooit iets aan je mail.
-async function withInbox(account, work) {
+// Opent de inbox alleen-lezen, behalve als een bericht gelezen of ongelezen moet worden.
+// Verder verandert het dashboard niets aan je mail.
+async function withInbox(account, work, { write = false } = {}) {
   const client = new ImapFlow({
     host: account.host,
     port: account.port,
@@ -30,7 +31,7 @@ async function withInbox(account, work) {
   client.on('error', () => {}) // de fout komt ook uit de lopende opdracht hieronder
   try {
     await client.connect()
-    const lock = await client.getMailboxLock('INBOX', { readOnly: true })
+    const lock = await client.getMailboxLock('INBOX', { readOnly: !write })
     try {
       return await work(client)
     } finally {
@@ -67,7 +68,22 @@ function getMail(account, limit = 25) {
   })
 }
 
-function getMessage(account, uid) {
+const SEEN = ['\\Seen']
+const flag = (client, uid, read) =>
+  client[read ? 'messageFlagsAdd' : 'messageFlagsRemove'](String(Number(uid)), SEEN, { uid: true })
+
+function markMessage(account, uid, read) {
+  return withInbox(
+    account,
+    async client => {
+      if (!(await flag(client, uid, read))) throw new UserError('Dit kon niet worden aangepast in je mailbox.')
+    },
+    { write: true }
+  )
+}
+
+// Met `markRead` staat het bericht daarna op gelezen, ook in je andere mailapps.
+function getMessage(account, uid, { markRead } = {}) {
   return withInbox(account, async client => {
     const found = await client.fetchOne(
       String(Number(uid)),
@@ -75,9 +91,12 @@ function getMessage(account, uid) {
       { uid: true }
     )
     if (!found) throw new UserError('Deze e-mail staat niet meer in je inbox.')
+    // Lukt markeren niet, dan is lezen nog steeds nuttig.
+    const read = markRead ? Boolean(await flag(client, uid, true).catch(() => false)) : false
     const mail = await simpleParser(found.source, { skipImageLinks: true })
     const id = found.envelope.messageId?.replace(/^<|>$/g, '')
     return {
+      read,
       subject: found.envelope.subject || 'Geen onderwerp',
       from: person(found.envelope.from?.[0]),
       address: found.envelope.from?.[0]?.address || '',
@@ -89,7 +108,7 @@ function getMessage(account, uid) {
           ? `https://mail.google.com/mail/?authuser=${encodeURIComponent(account.user)}#search/${encodeURIComponent(`rfc822msgid:${id}`)}`
           : null
     }
-  })
+  }, { write: markRead })
 }
 
-module.exports = { getMail, getMessage }
+module.exports = { getMail, getMessage, markMessage }
