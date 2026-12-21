@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { call, isDesktop, openLink } from '../api'
 import { dayKey } from '../../shared/dates'
+import { CHOICES } from '../../shared/prefs'
 import Dialog from './Dialog.jsx'
+import Icon from './Icon.jsx'
+import Swatches from './Swatches.jsx'
 
 const PROVIDERS = {
   gmail: { label: 'Gmail', host: 'imap.gmail.com', help: 'https://myaccount.google.com/apppasswords' },
@@ -254,7 +257,7 @@ function Backup({ onChange }) {
         </label>
       </div>
       <p className="hint">
-        Een back-up bevat je afspraken, gekoppelde agenda's en nieuwssites. Gebruik hem ook om te verhuizen naar een
+        Een back-up bevat je afspraken, taken, instellingen, gekoppelde agenda's en nieuwssites. Gebruik hem ook om te verhuizen naar een
         andere computer of je server. Je e-mail koppel je daar opnieuw. Deel het bestand niet: je geheime
         agenda-adressen staan erin.
       </p>
@@ -264,36 +267,265 @@ function Backup({ onChange }) {
   )
 }
 
-export default function Settings({ settings, onChange, onClose }) {
+const SECTIONS = { agenda: 'Agenda', tasks: 'Taken', news: 'Nieuws', mail: 'E-mail' }
+const THEMES = { auto: 'Zoals je toestel', light: 'Licht', dark: 'Donker' }
+const BACKGROUNDS = { color: 'Kleurrijk', sunset: 'Zonsondergang', ocean: 'Oceaan', forest: 'Bos', calm: 'Rustig' }
+const SIZES = { small: 'Klein', normal: 'Normaal', large: 'Groot' }
+const VIEWS = { list: 'Lijst', hours: 'Uren', week: 'Week' }
+const options = (values, label) => values.map(value => [value, label(value)])
+const ascending = values => [...values].sort((a, b) => a - b)
+
+function Select({ label, value, values, onChange }) {
+  const entries = Array.isArray(values) ? values : Object.entries(values)
   return (
-    <Dialog title="Instellingen" onClose={onClose} wide>
-      <div className="settings">
-        <Sources
-          title="Agenda"
-          items={settings.calendars}
-          label="Adres van je agenda"
-          placeholder="iCal-adres"
-          add="addCalendar"
-          remove="removeCalendar"
-          onChange={next => onChange(next, 'agenda')}
-        >
-          <p className="hint">
-            Google Agenda koppelen: open <Outside href="https://calendar.google.com/">Google Agenda</Outside>, ga naar
-            Instellingen en kies links je agenda. Kopieer onder "Agenda integreren" het "Geheim adres in iCal-indeling"
-            en plak dat hier. Afspraken uit Google wijzig je in Google zelf.
-          </p>
-        </Sources>
-        <MailSettings mail={settings.mail} onChange={next => onChange(next, 'mail')} />
-        <Sources
-          title="Nieuws"
-          items={settings.feeds}
-          label="Adres van een nieuwssite of RSS-feed"
-          placeholder="Site of RSS-adres"
-          add="addFeed"
-          remove="removeFeed"
-          onChange={next => onChange(next, 'news')}
+    <label>
+      {label}
+      <select
+        value={value}
+        onChange={event => onChange(entries.find(([key]) => String(key) === event.target.value)[0])}
+      >
+        {entries.map(([key, text]) => (
+          <option key={key} value={key}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+const Switch = ({ label, checked, onChange }) => (
+  <label>
+    {label}
+    <input type="checkbox" role="switch" checked={checked} onChange={event => onChange(event.target.checked)} />
+  </label>
+)
+
+// Bewaart tekst pas als je klaar bent met typen.
+function TextRow({ label, value, placeholder, maxLength, onSave }) {
+  const [text, setText] = useState(value)
+  const save = () => text.trim() !== value && onSave(text.trim())
+  return (
+    <label>
+      {label}
+      <input
+        value={text}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        onChange={event => setText(event.target.value)}
+        onBlur={save}
+        onKeyDown={event => event.key === 'Enter' && save()}
+      />
+    </label>
+  )
+}
+
+function Look({ prefs, onPrefs }) {
+  return (
+    <>
+      <div className="group">
+        <Select label="Licht of donker" value={prefs.theme} values={THEMES} onChange={theme => onPrefs({ theme })} />
+        <div className="row">
+          Kleur
+          <Swatches values={CHOICES.accent} value={prefs.accent} onChange={accent => onPrefs({ accent })} />
+        </div>
+        <Select label="Achtergrond" value={prefs.background} values={BACKGROUNDS} onChange={background => onPrefs({ background })} />
+        <Select label="Tekstgrootte" value={prefs.textSize} values={SIZES} onChange={textSize => onPrefs({ textSize })} />
+        <Switch label="Minder doorzichtig" checked={prefs.solid} onChange={solid => onPrefs({ solid })} />
+      </div>
+      <div className="group">
+        <TextRow label="Je naam" value={prefs.name} placeholder="Voor de begroeting" maxLength={40} onSave={name => onPrefs({ name })} />
+        <Select
+          label="Verversen"
+          value={prefs.refresh}
+          values={options(ascending(CHOICES.refresh), n => `Elke ${n} minuten`)}
+          onChange={refresh => onPrefs({ refresh })}
         />
-        <Backup onChange={next => onChange(next, 'all')} />
+      </div>
+    </>
+  )
+}
+
+function Layout({ prefs, onPrefs }) {
+  const { sections } = prefs
+  const swap = (a, b) => {
+    const next = [...sections]
+    ;[next[a], next[b]] = [next[b], next[a]]
+    onPrefs({ sections: next })
+  }
+  const visible = sections.filter(s => s.on)
+  return (
+    <>
+      <div className="group">
+        {sections.map((section, i) => {
+          const name = SECTIONS[section.id]
+          return (
+            <div className="row" key={section.id}>
+              <span className="grow">{name}</span>
+              <button className="move" aria-label={`${name} omhoog`} disabled={i === 0} onClick={() => swap(i, i - 1)}>
+                <Icon name="up" />
+              </button>
+              <button className="move" aria-label={`${name} omlaag`} disabled={i === sections.length - 1} onClick={() => swap(i, i + 1)}>
+                <Icon name="down" />
+              </button>
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label={`${name} tonen`}
+                checked={section.on}
+                disabled={section.on && visible.length === 1}
+                onChange={() => onPrefs({ sections: sections.map(s => (s === section ? { ...s, on: !s.on } : s)) })}
+              />
+            </div>
+          )
+        })}
+      </div>
+      <p className="hint">Het bovenste onderdeel opent als eerste op je telefoon.</p>
+      <div className="group">
+        <Select
+          label="Breedste kolom op je computer"
+          value={prefs.wide}
+          values={options(sections.map(s => s.id), id => SECTIONS[id])}
+          onChange={wide => onPrefs({ wide })}
+        />
+      </div>
+    </>
+  )
+}
+
+function AgendaPage({ settings, onPrefs, onChange }) {
+  const { prefs, calendars } = settings
+  const { error, run } = useAction()
+  const update = changes => run(async () => onChange(await call('updateCalendar', changes), 'agenda'))
+  return (
+    <>
+      <div className="group">
+        <Select label="Weergave" value={prefs.agendaView} values={VIEWS} onChange={agendaView => onPrefs({ agendaView })} />
+        <Select
+          label="Nieuwe afspraak duurt"
+          value={prefs.duration}
+          values={options(ascending(CHOICES.duration), n => `${n} minuten`)}
+          onChange={duration => onPrefs({ duration })}
+        />
+        <Select
+          label="Uren vanaf"
+          value={prefs.dayStart}
+          values={options(ascending(CHOICES.dayStart), n => `${n} uur`)}
+          onChange={dayStart => onPrefs({ dayStart })}
+        />
+        <Select
+          label="Uren tot"
+          value={prefs.dayEnd}
+          values={options(ascending(CHOICES.dayEnd), n => `${n} uur`)}
+          onChange={dayEnd => onPrefs({ dayEnd })}
+        />
+      </div>
+      <Sources
+        title="Gekoppelde agenda's"
+        items={calendars}
+        label="Adres van je agenda"
+        placeholder="iCal-adres"
+        add="addCalendar"
+        remove="removeCalendar"
+        onChange={next => onChange(next, 'agenda')}
+      >
+        <p className="hint">
+          Google Agenda koppelen: open <Outside href="https://calendar.google.com/">Google Agenda</Outside>, ga naar
+          Instellingen en kies links je agenda. Kopieer onder "Agenda integreren" het "Geheim adres in iCal-indeling"
+          en plak dat hier. Afspraken uit Google wijzig je in Google zelf.
+        </p>
+      </Sources>
+      {calendars.map(calendar => (
+        <section key={calendar.id}>
+          <h3>{calendar.name}</h3>
+          <div className="group">
+            <div className="row">
+              Kleur
+              <Swatches
+                label={`Kleur van ${calendar.name}`}
+                value={calendar.color}
+                onChange={color => update({ ...calendar, color })}
+              />
+            </div>
+            <Switch label="Tonen in je agenda" checked={!calendar.hidden} onChange={on => update({ ...calendar, hidden: !on })} />
+          </div>
+        </section>
+      ))}
+      <Failure error={error} />
+    </>
+  )
+}
+
+function MailPage({ settings, onPrefs, onChange }) {
+  const { prefs, mail } = settings
+  return (
+    <>
+      <MailSettings mail={mail} onChange={next => onChange(next, 'mail')} />
+      <div className="group">
+        <Switch label="Op gelezen zetten bij openen" checked={prefs.markRead} onChange={markRead => onPrefs({ markRead })} />
+        <Select
+          label="Toon de laatste"
+          value={prefs.mailCount}
+          values={options(ascending(CHOICES.mailCount), n => `${n} e-mails`)}
+          onChange={mailCount => onPrefs({ mailCount })}
+        />
+      </div>
+      <p className="hint">Gelezen geldt voor je echte mailbox, dus ook in de mailapp op je telefoon.</p>
+    </>
+  )
+}
+
+function NewsPage({ settings, onPrefs, onChange }) {
+  const { prefs, feeds } = settings
+  return (
+    <>
+      <Sources
+        title="Nieuwssites"
+        items={feeds}
+        label="Adres van een nieuwssite of RSS-feed"
+        placeholder="Site of RSS-adres"
+        add="addFeed"
+        remove="removeFeed"
+        onChange={next => onChange(next, 'news')}
+      />
+      <div className="group">
+        <Switch label="Foto's tonen" checked={prefs.newsImages} onChange={newsImages => onPrefs({ newsImages })} />
+        <Switch label="Korte inhoud tonen" checked={prefs.newsSummaries} onChange={newsSummaries => onPrefs({ newsSummaries })} />
+        <TextRow label="Verberg nieuws over" value={prefs.newsHide} placeholder="voetbal, royals" maxLength={300} onSave={newsHide => onPrefs({ newsHide })} />
+      </div>
+      <p className="hint">Zet komma's tussen de woorden. Berichten met zo'n woord zie je dan niet.</p>
+    </>
+  )
+}
+
+const PAGES = {
+  look: { title: 'Uiterlijk', icon: 'look', Page: Look },
+  layout: { title: 'Indeling', icon: 'layout', Page: Layout },
+  agenda: { title: 'Agenda', icon: 'calendar', Page: AgendaPage },
+  mail: { title: 'E-mail', icon: 'mail', Page: MailPage },
+  news: { title: 'Nieuws', icon: 'news', Page: NewsPage },
+  backup: { title: 'Back-up', icon: 'backup', Page: ({ onChange }) => <Backup onChange={next => onChange(next, 'all')} /> }
+}
+
+export default function Settings({ settings, start, onPrefs, onChange, onClose }) {
+  const [page, setPage] = useState(start)
+  const { title, Page } = PAGES[page] || {}
+  return (
+    <Dialog title={title || 'Instellingen'} onClose={onClose} onBack={page && (() => setPage(null))} wide>
+      <div className="settings">
+        {Page ? (
+          <Page key={page} settings={settings} prefs={settings.prefs} onPrefs={onPrefs} onChange={onChange} />
+        ) : (
+          <nav className="group">
+            {Object.entries(PAGES).map(([key, item]) => (
+              <button key={key} className="link" onClick={() => setPage(key)}>
+                <Icon name={item.icon} />
+                <span className="grow">{item.title}</span>
+                <Icon name="right" />
+              </button>
+            ))}
+          </nav>
+        )}
       </div>
     </Dialog>
   )

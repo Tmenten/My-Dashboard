@@ -34,3 +34,15 @@ test('eigen afspraken en hele dagen verschuiven niet in een andere tijdzone', t 
     assert.equal(new Date(events[0].start).getHours(), 0)
   }
 })
+
+test('herhalende afspraken', () => {
+  const { occursOn } = require('../src/shared/dates')
+  const on = (form, ...keys) => keys.map(key => occursOn({ date: '2026-01-31', ...form }, key))
+  assert.deepEqual(on({}, '2026-01-31', '2026-02-01'), [true, false])
+  assert.deepEqual(on({ repeat: 'week' }, '2026-01-24', '2026-02-07', '2026-02-08', '2026-04-04'), [false, true, false, true])
+  assert.deepEqual(on({ repeat: 'twoweeks' }, '2026-02-07', '2026-02-14'), [false, true])
+  assert.deepEqual(on({ repeat: 'month' }, '2026-02-28', '2026-03-28', '2026-03-31'), [true, false, true])
+  assert.deepEqual(on({ repeat: 'year' }, '2027-01-31', '2026-07-31'), [true, false])
+  assert.deepEqual(on({ repeat: 'workday' }, '2026-02-01', '2026-02-02'), [false, true])
+  assert.deepEqual(on({ repeat: 'day', until: '2026-02-02', skip: ['2026-02-01'] }, '2026-02-01', '2026-02-02', '2026-02-03'), [false, true, false])
+})

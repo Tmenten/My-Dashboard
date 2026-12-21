@@ -47,9 +47,12 @@ open internet en is ook niet te openen vanaf je gewone thuisnetwerk zonder Tails
 
 ## Wat kan het
 
-- **Agenda**: voeg zelf afspraken toe, of koppel je Google Agenda via het geheime iCal-adres. Een gekoppelde agenda is alleen-lezen.
+- **Snel plannen**: typ "tandarts morgen 14u30" en het staat in je agenda. Zonder uur wordt het een taak. "Van 9 tot 10u", "vrijdag", "24 december" en "24/12" werken ook.
+- **Agenda**: bekijk je dag als lijst of per uur, of zie de hele week. Tik op de maand voor een maandoverzicht. Afspraken kunnen herhalen en een kleur, locatie en notitie hebben. Je kunt ook je Google Agenda koppelen via het geheime iCal-adres. Een gekoppelde agenda is alleen-lezen.
+- **Taken**: vink af, schuif door naar morgen of plan ze in op een uur. Wat je niet afkrijgt, staat de volgende dag vanzelf weer bij vandaag.
+- **Aanpassen**: licht of donker, kleur, achtergrond, tekstgrootte, en welke onderdelen je ziet en in welke volgorde. De instellingen gelden op al je toestellen die dezelfde server gebruiken.
 - **Nieuws**: koppen van VRT NWS, HLN en De Morgen. Bij Instellingen voeg je andere sites toe of haal je ze weg.
-- **E-mail**: lees je inbox van Gmail, iCloud of een andere dienst met IMAP. Het dashboard leest alleen mee: het verstuurt en verwijdert niets, en markeert niets als gelezen. Outlook.com en Hotmail werken niet, omdat Microsoft inloggen met een wachtwoord heeft uitgezet.
+- **E-mail**: lees je inbox van Gmail, iCloud of een andere dienst met IMAP. Open je een bericht, dan staat het daarna op gelezen, ook in je andere mailapps. Dat kun je per bericht terugdraaien of bij Instellingen uitzetten. Het dashboard verstuurt en verwijdert niets. Outlook.com en Hotmail werken niet, omdat Microsoft inloggen met een wachtwoord heeft uitgezet.
 
 Alles wordt elke 10 minuten ververst.
 

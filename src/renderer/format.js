@@ -33,4 +33,15 @@ export function dayName(key, now) {
   return capitalize(weekday(fromKey(key)))
 }
 
+// "vandaag", "morgen" of "do 24 dec", voor midden in een zin.
+export function shortDay(key, now) {
+  const today = dayKey(now)
+  if (key === today) return 'vandaag'
+  if (key === addDays(today, 1)) return 'morgen'
+  if (key === addDays(today, -1)) return 'gisteren'
+  return `${shortWeekday(fromKey(key))} ${shortDate(fromKey(key))}`
+}
+
+export const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
+
 export const fullDay = key => capitalize(`${weekday(fromKey(key))} ${dayAndMonth(fromKey(key))}`)

@@ -28,11 +28,32 @@ function overlaps(event, from, to) {
   return event.start < to && event.end > from
 }
 
+// Valt een eigen afspraak op deze dag? Een herhaling op de 31e valt in korte maanden op de laatste dag.
+function occursOn(form, key) {
+  if (!form.repeat) return key === form.date
+  if (key < form.date || (form.until && key > form.until) || form.skip?.includes(key)) return false
+  const first = fromKey(form.date)
+  const date = fromKey(key)
+  const days = Math.round((date - first) / 86400000)
+  const last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+  const sameDay = date.getDate() === Math.min(first.getDate(), last)
+  switch (form.repeat) {
+    case 'day': return true
+    case 'workday': return date.getDay() % 6 !== 0
+    case 'week': return days % 7 === 0
+    case 'twoweeks': return days % 14 === 0
+    case 'month': return sameDay
+    case 'year': return sameDay && date.getMonth() === first.getMonth()
+    default: return false
+  }
+}
+
 // Hele dagen en eigen afspraken horen bij een datum en kloktijd, niet bij een tijdstip.
 // Bereken ze daarom op het toestel dat ze toont: 9 uur blijft 9 uur, ook op reis.
 function placeInZone(event) {
   if (event.form) {
-    const { date, start, end } = event.form
+    const { start, end } = event.form
+    const date = event.on || event.form.date
     return {
       ...event,
       start: fromKey(date, start || '00:00').getTime(),
@@ -54,4 +75,4 @@ function eventsOnDay(events, key) {
     .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start || a.title.localeCompare(b.title))
 }
 
-module.exports = { dayKey, fromKey, addDays, mondayOf, overlaps, placeInZone, eventsOnDay }
+module.exports = { dayKey, fromKey, addDays, mondayOf, overlaps, occursOn, placeInZone, eventsOnDay }

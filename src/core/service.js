@@ -1,10 +1,11 @@
 const { randomUUID } = require('node:crypto')
 const { UserError } = require('./errors')
-const { cleanEvent } = require('./events')
+const { cleanEvent, cleanTask, cleanColor } = require('./events')
 const { parseUrl } = require('./fetch-text')
 const { getAgenda, findCalendar } = require('./calendar')
 const { getNews, findFeed } = require('./news')
-const { getMail, getMessage } = require('./mail')
+const { getMail, getMessage, markMessage } = require('./mail')
+const { cleanPrefs } = require('../shared/prefs')
 
 const BACKUP_TYPE = 'mijn-dashboard'
 
@@ -21,12 +22,16 @@ function createService({ store, fetchImpl, secrets }) {
     }
   }
 
+  // Elke agenda heeft een kleur: zelf gekozen, of de volgende uit de rij.
+  const coloured = calendars => calendars.map((c, i) => ({ ...c, color: c.color ?? 1 + (i % 5) }))
+
   // Wat het venster mag weten: geen wachtwoord en geen geheime agenda-adressen.
   function settings() {
-    const { feeds, calendars, mail } = store.data
+    const { feeds, calendars, mail, prefs } = store.data
     return {
+      prefs: cleanPrefs(prefs),
       feeds,
-      calendars: calendars.map(({ id, name }) => ({ id, name })),
+      calendars: coloured(calendars).map(({ id, name, color, hidden }) => ({ id, name, color, hidden: hidden === true })),
       mail: mail && { user: mail.user, host: mail.host }
     }
   }
@@ -48,18 +53,27 @@ function createService({ store, fetchImpl, secrets }) {
       (Array.isArray(input[list]) ? input[list] : []).map(item => ({
         id: randomUUID(),
         name: String(item.name || '').slice(0, 200) || 'Zonder naam',
-        url: parseUrl(item.url)
+        url: parseUrl(item.url),
+        ...(cleanColor(item.color) !== null && { color: item.color }),
+        ...(item.hidden === true && { hidden: true })
       }))
     const events = (Array.isArray(input.events) ? input.events : []).map(e => ({
       id: String(e.id || randomUUID()),
       ...cleanEvent(e)
     }))
+    const tasks = (Array.isArray(input.tasks) ? input.tasks : []).map(t => ({
+      id: String(t.id || randomUUID()),
+      ...cleanTask(t)
+    }))
+    const restoredTasks = new Set(tasks.map(t => t.id))
     const restored = new Set(events.map(e => e.id))
     const known = new Set(store.data.calendars.map(c => c.url))
     store.update({
       events: [...store.data.events.filter(e => !restored.has(e.id)), ...events],
       calendars: [...store.data.calendars, ...sources('calendars').filter(c => !known.has(c.url))],
-      feeds: sources('feeds')
+      feeds: sources('feeds'),
+      tasks: [...store.data.tasks.filter(t => !restoredTasks.has(t.id)), ...tasks],
+      ...(input.prefs && { prefs: cleanPrefs(input.prefs) })
     })
     return settings()
   }
@@ -69,22 +83,51 @@ function createService({ store, fetchImpl, secrets }) {
     agenda: ({ fromDay, toDay, force }) => {
       if (![fromDay, toDay].every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new UserError('Kies een geldige dag.')
       const { events, calendars } = store.data
-      return getAgenda({ localEvents: events, calendars, fromDay, toDay, force }, fetchImpl)
+      return getAgenda({ localEvents: events, calendars: coloured(calendars).filter(c => !c.hidden), fromDay, toDay, force }, fetchImpl)
     },
     news: () => getNews(store.data.feeds, fetchImpl),
-    mail: async () => (store.data.mail ? getMail(await mailAccount()) : null),
-    message: async uid => getMessage(await mailAccount(), uid),
+    mail: async () => (store.data.mail ? getMail(await mailAccount(), cleanPrefs(store.data.prefs).mailCount) : null),
+    message: async uid =>
+      getMessage(await mailAccount(), uid, { markRead: cleanPrefs(store.data.prefs).markRead }),
+    markMessage: async ({ uid, read }) => markMessage(await mailAccount(), uid, read === true),
+
+    savePrefs: changes => {
+      store.update({ prefs: cleanPrefs({ ...store.data.prefs, ...changes }) })
+      return settings()
+    },
 
     saveEvent: input => {
       const event = { id: String(input.id || randomUUID()), ...cleanEvent(input) }
       store.update({ events: [...store.data.events.filter(e => e.id !== event.id), event] })
+      return event
     },
     deleteEvent: id => store.update({ events: store.data.events.filter(e => e.id !== id) }),
+
+    tasks: () => store.data.tasks,
+    saveTasks: list => {
+      const saved = list.map(t => ({ id: String(t.id || randomUUID()), ...cleanTask(t) }))
+      const ids = new Set(saved.map(t => t.id))
+      store.update({ tasks: [...store.data.tasks.filter(t => !ids.has(t.id)), ...saved] })
+      return store.data.tasks
+    },
+    deleteTasks: ids => {
+      store.update({ tasks: store.data.tasks.filter(t => !ids.includes(t.id)) })
+      return store.data.tasks
+    },
 
     addFeed: async url => addTo('feeds', await findFeed(url, fetchImpl)),
     removeFeed: id => removeFrom('feeds', id),
     addCalendar: async url => addTo('calendars', await findCalendar(url, fetchImpl)),
     removeCalendar: id => removeFrom('calendars', id),
+
+    updateCalendar: ({ id, color, hidden }) => {
+      store.update({
+        calendars: store.data.calendars.map(c =>
+          c.id === id ? { ...c, color: cleanColor(color) ?? c.color, hidden: hidden === true } : c
+        )
+      })
+      return settings()
+    },
 
     connectMail: async ({ host, user, password }) => {
       const account = { host: String(host || '').trim(), port: 993, user: String(user || '').trim() }
@@ -105,8 +148,8 @@ function createService({ store, fetchImpl, secrets }) {
     },
 
     exportData: () => {
-      const { events, calendars, feeds } = store.data
-      return { type: BACKUP_TYPE, version: 1, events, calendars, feeds }
+      const { events, tasks, calendars, feeds, prefs } = store.data
+      return { type: BACKUP_TYPE, version: 2, events, tasks, calendars, feeds, prefs: cleanPrefs(prefs) }
     },
     importData
   }

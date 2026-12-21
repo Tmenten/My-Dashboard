@@ -23,5 +23,11 @@ export function useLoader(load) {
     reload()
   }, [reload])
 
-  return { ...state, reload }
+  // Past de getoonde gegevens meteen aan. Een antwoord dat nog onderweg was, telt dan niet meer.
+  const mutate = useCallback(change => {
+    latest.current++
+    setState(s => ({ ...s, data: s.data && change(s.data), loading: false }))
+  }, [])
+
+  return { ...state, reload, mutate }
 }
