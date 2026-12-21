@@ -9,6 +9,7 @@ export const time = format({ hour: '2-digit', minute: '2-digit' })
 export const weekday = format({ weekday: 'long' })
 export const shortWeekday = format({ weekday: 'short' })
 export const dayAndMonth = format({ day: 'numeric', month: 'long' })
+export const monthAndYear = format({ month: 'long', year: 'numeric' })
 export const shortDate = format({ day: 'numeric', month: 'short' })
 export const fullDate = format({ weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
@@ -31,3 +32,5 @@ export function dayName(key, now) {
   if (key === addDays(today, -1)) return 'Gisteren'
   return capitalize(weekday(fromKey(key)))
 }
+
+export const fullDay = key => capitalize(`${weekday(fromKey(key))} ${dayAndMonth(fromKey(key))}`)

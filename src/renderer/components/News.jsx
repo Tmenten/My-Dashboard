@@ -9,10 +9,10 @@ export default function News({ data, error, loading, reload, now, feeds = [], on
   const items = (data?.items || []).filter(item => !active || item.source === active)
 
   return (
-    <section className="news" aria-labelledby="news-title">
+    <section className="panel news" aria-labelledby="news-title">
       <h2 id="news-title">Nieuws</h2>
       {feeds.length > 1 && (
-        <div className="sources" role="group" aria-label="Kies een nieuwsbron">
+        <div className="segments" role="group" aria-label="Kies een nieuwsbron">
           <button aria-pressed={!active} onClick={() => setSource(null)}>
             Alles
           </button>
@@ -27,8 +27,8 @@ export default function News({ data, error, loading, reload, now, feeds = [], on
 
       {items.length > 0 ? (
         <ul className="stories">
-          {items.map(item => (
-            <li key={item.link}>
+          {items.map((item, index) => (
+            <li key={item.link} className={index === 0 && item.image ? 'lead' : undefined}>
               <a
                 href={item.link}
                 onClick={event => {
@@ -37,11 +37,13 @@ export default function News({ data, error, loading, reload, now, feeds = [], on
                 }}
               >
                 {item.image && <img src={item.image} alt="" loading="lazy" onError={e => e.currentTarget.remove()} />}
-                <h3>{item.title}</h3>
-                {item.summary && <p>{item.summary}</p>}
-                <small>
-                  {item.source} <time>{when(item.date, now)}</time>
-                </small>
+                <div>
+                  <small>
+                    {item.source} <time>{when(item.date, now)}</time>
+                  </small>
+                  <h3>{item.title}</h3>
+                  {item.summary && <p>{item.summary}</p>}
+                </div>
               </a>
             </li>
           ))}
@@ -51,7 +53,7 @@ export default function News({ data, error, loading, reload, now, feeds = [], on
       ) : feeds.length === 0 ? (
         <div className="empty">
           <p>Voeg een nieuwssite toe om hier koppen te zien.</p>
-          <button onClick={onSettings}>Nieuwssite toevoegen</button>
+          <button className="filled" onClick={onSettings}>Nieuwssite toevoegen</button>
         </div>
       ) : (
         !error && !data?.errors.length && <p className="quiet">Geen nieuws van deze bron.</p>

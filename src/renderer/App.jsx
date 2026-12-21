@@ -1,21 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { addDays, dayKey, mondayOf, placeInZone } from '../shared/dates'
 import { call } from './api'
+import { dayName, fullDay } from './format'
+import { useCompact } from './useCompact'
 import { useLoader } from './useLoader'
 import Agenda from './components/Agenda.jsx'
 import EventDialog from './components/EventDialog.jsx'
+import Icon from './components/Icon.jsx'
 import Mail from './components/Mail.jsx'
 import MessageDialog from './components/MessageDialog.jsx'
 import News from './components/News.jsx'
 import Settings from './components/Settings.jsx'
 
 const REFRESH_MS = 10 * 60 * 1000
+const TABS = [
+  { id: 'agenda', label: 'Agenda', icon: 'calendar' },
+  { id: 'news', label: 'Nieuws', icon: 'news' },
+  { id: 'mail', label: 'E-mail', icon: 'mail' }
+]
 
 export default function App() {
   const [now, setNow] = useState(() => new Date())
   const [day, setDay] = useState(() => dayKey(new Date()))
   const [settings, setSettings] = useState(null)
   const [dialog, setDialog] = useState(null)
+  const [tab, setTab] = useState('agenda')
+  const compact = useCompact()
   const refreshedAt = useRef(Date.now())
   const today = useRef(dayKey(new Date()))
 
@@ -76,35 +86,76 @@ export default function App() {
 
   const busy = agenda.loading || news.loading || mail.loading
   const close = () => setDialog(null)
+  const openSettings = () => setDialog({ type: 'settings' })
+  const selectTab = next => {
+    setTab(next)
+    window.scrollTo(0, 0)
+  }
+  const shows = name => !compact || tab === name
 
   return (
     <div className="app">
-      <Agenda
-        {...agenda}
-        now={now}
-        day={day}
-        onDay={setDay}
-        onNew={() => setDialog({ type: 'event', event: { date: day } })}
-        onEdit={event => setDialog({ type: 'event', event })}
-      />
-
-      <main className="reading">
-        <div className="toolbar">
-          <button onClick={() => reloadAll.current()} disabled={busy}>
-            {busy ? 'Bezig met verversen' : 'Verversen'}
+      <header className="top">
+        {shows('agenda') ? (
+          <h1>
+            {dayName(day, now)} <span>{fullDay(day)}</span>
+          </h1>
+        ) : (
+          <h1>{TABS.find(t => t.id === tab).label}</h1>
+        )}
+        <div className="toolbar glass">
+          <button
+            className={busy ? 'round busy' : 'round'}
+            aria-label="Verversen"
+            title="Verversen"
+            onClick={() => reloadAll.current()}
+            disabled={busy}
+          >
+            <Icon name="refresh" />
           </button>
-          <button onClick={() => setDialog({ type: 'settings' })} disabled={!settings}>
-            Instellingen
+          <button className="round" aria-label="Instellingen" title="Instellingen" onClick={openSettings} disabled={!settings}>
+            <Icon name="settings" />
           </button>
         </div>
-        <News {...news} now={now} feeds={settings?.feeds} onSettings={() => setDialog({ type: 'settings' })} />
-        <Mail
-          {...mail}
-          now={now}
-          onOpen={message => setDialog({ type: 'message', message })}
-          onSettings={() => setDialog({ type: 'settings' })}
-        />
+      </header>
+
+      <main>
+        {shows('agenda') && (
+          <Agenda
+            {...agenda}
+            now={now}
+            day={day}
+            onDay={setDay}
+            onNew={() => setDialog({ type: 'event', event: { date: day } })}
+            onEdit={event => setDialog({ type: 'event', event })}
+          />
+        )}
+        {shows('news') && <News {...news} now={now} feeds={settings?.feeds} onSettings={openSettings} />}
+        {shows('mail') && (
+          <Mail
+            {...mail}
+            now={now}
+            onOpen={message => setDialog({ type: 'message', message })}
+            onSettings={openSettings}
+          />
+        )}
       </main>
+
+      {compact && (
+        <nav className="tabbar glass" aria-label="Onderdelen">
+          {TABS.map(({ id, label, icon }) => (
+            <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => selectTab(id)}>
+              <Icon name={icon} />
+              {label}
+              {id === 'mail' && mail.data?.unread > 0 && (
+                <b className="badge" aria-label={`${mail.data.unread} ongelezen`}>
+                  {mail.data.unread > 99 ? '99+' : mail.data.unread}
+                </b>
+              )}
+            </button>
+          ))}
+        </nav>
+      )}
 
       {dialog?.type === 'event' && (
         <EventDialog

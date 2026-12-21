@@ -54,37 +54,44 @@ function Sources({ title, items, label, placeholder, add, remove, onChange, chil
   return (
     <section>
       <h3>{title}</h3>
-      {items.length > 0 && (
-        <ul className="connected">
-          {items.map(item => (
-            <li key={item.id}>
-              {item.name}
-              <button
-                aria-label={`${item.name} verwijderen`}
-                disabled={busy}
-                onClick={() => run(async () => onChange(await call(remove, item.id)))}
-              >
-                Verwijderen
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {children}
-      <form
-        className="add"
-        onSubmit={async event => {
-          event.preventDefault()
-          if (await run(async () => onChange(await call(add, url)))) setUrl('')
-        }}
-      >
-        <label>
-          {label}
-          <input value={url} onChange={e => setUrl(e.target.value)} placeholder={placeholder} required />
-        </label>
-        <button disabled={busy}>{busy ? 'Bezig' : 'Toevoegen'}</button>
-      </form>
+      <div className="group">
+        {items.map(item => (
+          <div className="row" key={item.id}>
+            {item.name}
+            <button
+              className="danger"
+              aria-label={`${item.name} verwijderen`}
+              disabled={busy}
+              onClick={() => run(async () => onChange(await call(remove, item.id)))}
+            >
+              Verwijder
+            </button>
+          </div>
+        ))}
+        <form
+          className="row"
+          onSubmit={async event => {
+            event.preventDefault()
+            if (await run(async () => onChange(await call(add, url)))) setUrl('')
+          }}
+        >
+          <input
+            aria-label={label}
+            value={url}
+            onChange={e => setUrl(e.target.value)}
+            placeholder={placeholder}
+            autoCapitalize="none"
+            autoCorrect="off"
+            inputMode="url"
+            required
+          />
+          <button className="text" disabled={busy}>
+            {busy ? 'Bezig' : 'Toevoegen'}
+          </button>
+        </form>
+      </div>
       <Failure error={error} />
+      {children}
     </section>
   )
 }
@@ -100,14 +107,18 @@ function MailSettings({ mail, onChange }) {
     return (
       <section>
         <h3>E-mail</h3>
-        <ul className="connected">
-          <li>
+        <div className="group">
+          <div className="row">
             {mail.user}
-            <button disabled={busy} onClick={() => run(async () => onChange(await call('disconnectMail')))}>
+            <button
+              className="danger"
+              disabled={busy}
+              onClick={() => run(async () => onChange(await call('disconnectMail')))}
+            >
               Ontkoppelen
             </button>
-          </li>
-        </ul>
+          </div>
+        </div>
         <Failure error={error} />
       </section>
     )
@@ -117,7 +128,7 @@ function MailSettings({ mail, onChange }) {
   return (
     <section>
       <h3>E-mail</h3>
-      <div className="sources" role="group" aria-label="Kies je e-maildienst">
+      <div className="segments" role="group" aria-label="Kies je e-maildienst">
         {Object.entries(PROVIDERS).map(([key, p]) => (
           <button key={key} type="button" aria-pressed={provider === key} onClick={() => setProvider(key)}>
             {p.label}
@@ -148,22 +159,45 @@ function MailSettings({ mail, onChange }) {
           run(async () => onChange(await call('connectMail', { host: knownHost || host, user, password })))
         }}
       >
-        {!knownHost && (
+        <div className="group">
+          {!knownHost && (
+            <label>
+              IMAP-server
+              <input
+                value={host}
+                onChange={e => setHost(e.target.value)}
+                placeholder="imap.voorbeeld.be"
+                autoCapitalize="none"
+                required
+              />
+            </label>
+          )}
           <label>
-            IMAP-server
-            <input value={host} onChange={e => setHost(e.target.value)} placeholder="imap.voorbeeld.be" required />
+            E-mailadres
+            <input
+              type={knownHost ? 'email' : 'text'}
+              value={user}
+              onChange={e => setUser(e.target.value)}
+              placeholder="naam@voorbeeld.be"
+              autoCapitalize="none"
+              required
+            />
           </label>
-        )}
-        <label>
-          E-mailadres
-          <input type={knownHost ? 'email' : 'text'} value={user} onChange={e => setUser(e.target.value)} required />
-        </label>
-        <label>
-          {knownHost ? 'App-wachtwoord' : 'Wachtwoord'}
-          <input type="password" value={password} onChange={e => setPassword(e.target.value)} required />
-        </label>
-        <p className="hint">Je wachtwoord wordt versleuteld bewaard, alleen {isDesktop ? 'op deze computer' : 'op je eigen server'}.</p>
-        <button className="primary" disabled={busy}>
+          <label>
+            {knownHost ? 'App-wachtwoord' : 'Wachtwoord'}
+            <input
+              type="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              placeholder="Vereist"
+              required
+            />
+          </label>
+        </div>
+        <p className="hint">
+          Je wachtwoord wordt versleuteld bewaard, alleen {isDesktop ? 'op deze computer' : 'op je eigen server'}.
+        </p>
+        <button className="filled wide" disabled={busy}>
           {busy ? 'Verbinding controleren' : 'E-mail koppelen'}
         </button>
       </form>
@@ -200,13 +234,8 @@ function Backup({ onChange }) {
   return (
     <section>
       <h3>Back-up</h3>
-      <p className="hint">
-        Een back-up bevat je afspraken, gekoppelde agenda's en nieuwssites. Gebruik hem ook om te verhuizen naar een
-        andere computer of je server. Je e-mail koppel je daar opnieuw. Deel het bestand niet: je geheime
-        agenda-adressen staan erin.
-      </p>
-      <div className="backup">
-        <button disabled={busy} onClick={() => run(save)}>
+      <div className="group">
+        <button className="text" disabled={busy} onClick={() => run(save)}>
           Back-up opslaan
         </button>
         <label className="file">
@@ -224,7 +253,12 @@ function Backup({ onChange }) {
           />
         </label>
       </div>
-      {done && <p role="status">{done}</p>}
+      <p className="hint">
+        Een back-up bevat je afspraken, gekoppelde agenda's en nieuwssites. Gebruik hem ook om te verhuizen naar een
+        andere computer of je server. Je e-mail koppel je daar opnieuw. Deel het bestand niet: je geheime
+        agenda-adressen staan erin.
+      </p>
+      {done && <p className="hint" role="status">{done}</p>}
       <Failure error={error} />
     </section>
   )
@@ -238,7 +272,7 @@ export default function Settings({ settings, onChange, onClose }) {
           title="Agenda"
           items={settings.calendars}
           label="Adres van je agenda"
-          placeholder="https://calendar.google.com/calendar/ical/…"
+          placeholder="iCal-adres"
           add="addCalendar"
           remove="removeCalendar"
           onChange={next => onChange(next, 'agenda')}
@@ -254,7 +288,7 @@ export default function Settings({ settings, onChange, onClose }) {
           title="Nieuws"
           items={settings.feeds}
           label="Adres van een nieuwssite of RSS-feed"
-          placeholder="https://"
+          placeholder="Site of RSS-adres"
           add="addFeed"
           remove="removeFeed"
           onChange={next => onChange(next, 'news')}

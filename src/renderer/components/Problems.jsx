@@ -9,7 +9,7 @@ export default function Problems({ error, errors = [], onRetry }) {
           <strong>{e.name}:</strong> {e.message}
         </p>
       ))}
-      <button onClick={onRetry}>Opnieuw proberen</button>
+      <button className="text" onClick={onRetry}>Opnieuw proberen</button>
     </div>
   )
 }

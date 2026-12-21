@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
+import Icon from './Icon.jsx'
 
-export default function Dialog({ title, onClose, wide, children }) {
+// Een iOS-blad: schuift op een telefoon van onderen in beeld, staat op een groot scherm in het midden.
+// Met `form` komt er een vinkje bij dat dat formulier opslaat.
+export default function Dialog({ title, onClose, wide, form, busy, children }) {
   const ref = useRef(null)
   useEffect(() => {
     const element = ref.current
@@ -10,20 +13,28 @@ export default function Dialog({ title, onClose, wide, children }) {
   return (
     <dialog
       ref={ref}
-      className={wide ? 'dialog wide' : 'dialog'}
+      className={wide ? 'sheet wide' : 'sheet'}
       aria-labelledby="dialog-title"
       onCancel={event => {
         event.preventDefault()
         onClose()
       }}
+      onClick={event => event.target === ref.current && !form && onClose()}
     >
-      <header className="dialog-head">
-        <h2 id="dialog-title">{title}</h2>
-        <button type="button" onClick={onClose}>
-          Sluiten
-        </button>
-      </header>
-      {children}
+      <div className="sheet-body">
+        <header className="sheet-head">
+          <button type="button" className="round glass" aria-label="Sluiten" title="Sluiten" onClick={onClose}>
+            <Icon name="close" />
+          </button>
+          <h2 id="dialog-title">{title}</h2>
+          {form && (
+            <button form={form} className="round glass tinted" aria-label="Opslaan" title="Opslaan" disabled={busy}>
+              <Icon name="check" />
+            </button>
+          )}
+        </header>
+        {children}
+      </div>
     </dialog>
   )
 }

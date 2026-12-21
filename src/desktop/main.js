@@ -1,5 +1,5 @@
 const path = require('node:path')
-const { app, BrowserWindow, ipcMain, net, safeStorage, shell } = require('electron')
+const { app, BrowserWindow, ipcMain, nativeTheme, net, safeStorage, shell } = require('electron')
 const { Store } = require('../core/store')
 const { createService, answer } = require('../core/service')
 
@@ -34,7 +34,7 @@ function createWindow() {
     minWidth: 420,
     minHeight: 480,
     title: 'Mijn Dashboard',
-    backgroundColor: '#e8eef1',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#101529' : '#d5e4fa',
     show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true }
   })
