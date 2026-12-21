@@ -1,18 +1,22 @@
 import { useState } from 'react'
 import { addMinutes } from '../../shared/quick'
+import { REPEATS } from '../../shared/repeat'
 import { call } from '../api'
 import Dialog from './Dialog.jsx'
 import Swatches from './Swatches.jsx'
 
-const REPEATS = {
-  '': 'Nooit',
-  day: 'Elke dag',
-  workday: 'Elke werkdag',
-  week: 'Elke week',
-  twoweeks: 'Om de twee weken',
-  month: 'Elke maand',
-  year: 'Elk jaar'
-}
+// Voor afspraken en taken: hoe vaak iets terugkomt.
+export const RepeatOptions = () => (
+  <>
+    <option value="">Nooit</option>
+    {Object.entries(REPEATS).map(([value, label]) => (
+      <option key={value} value={value}>
+        {label}
+      </option>
+    ))}
+  </>
+)
+
 const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
 
 export default function EventDialog({ event, on, duration, onClose, onSaved, onDelete }) {
@@ -83,11 +87,7 @@ export default function EventDialog({ event, on, duration, onClose, onSaved, onD
           <label>
             Herhalen
             <select {...field('repeat')}>
-              {Object.entries(REPEATS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
+              <RepeatOptions />
             </select>
           </label>
           {form.repeat && (

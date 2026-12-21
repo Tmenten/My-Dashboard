@@ -5,6 +5,7 @@ const path = require('node:path')
 const { spawn } = require('node:child_process')
 const { setup, fill, checkSaved } = require('./scenario')
 const { checkMail } = require('./mail-scenario')
+const { checkOffline } = require('./offline-scenario')
 const { checkWidgets } = require('./widget-scenario')
 const load = name => { try { return require(name) } catch { return null } }
 const core = load('playwright-core')
@@ -80,12 +81,13 @@ async function main() {
     await desk.locator('.page').getByRole('button', { name: 'Nieuwssite toevoegen' }).waitFor() // de back-up had geen nieuws
     await goTo('Home')
 
-    // Laadscherm: staat er meteen in de gekozen kleuren, en verdwijnt zodra de instellingen er zijn.
+    // Laadscherm op een toestel dat nog niets onthield: staat er meteen in de gekozen kleuren, en verdwijnt zodra de instellingen er zijn.
     let release
     await desk.route('**/api/settings', async route => {
       await new Promise(done => (release = done))
       await route.continue()
     })
+    await desk.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('laatst:')).forEach(key => localStorage.removeItem(key)))
     await desk.reload()
     await desk.locator('html[data-theme=dark][data-accent=green] #splash svg').waitFor()
     assert.equal(await desk.locator('#splash:not(.done)').count(), 1)
@@ -103,7 +105,8 @@ async function main() {
       computer: await open({ viewport: { width: 1280, height: 820 } })
     }
     await Promise.all(Object.entries(mailPages).map(([name, page]) => checkMail(page, shot(name))))
-    console.log('De serverversie werkt: toegang, afspraken, agenda, nieuws, e-mail, widgets, bewaren, back-up en telefoonformaat.')
+    await checkOffline(browser, url, owner)
+    console.log('De serverversie werkt: toegang, afspraken, agenda, nieuws, e-mail, widgets, zoeken, bewaren, back-up, telefoonformaat en openen zonder verbinding.')
   } finally {
     await browser.close()
     await stop(child)

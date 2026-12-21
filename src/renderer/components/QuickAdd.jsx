@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { parseQuick } from '../../shared/quick'
+import { REPEATS } from '../../shared/repeat'
 import { shortDay } from '../format'
 import Icon from './Icon.jsx'
 
@@ -11,10 +12,11 @@ export default function QuickAdd({ label, placeholder, day, today, now, duration
     action(item)
     setText('')
   }
+  const often = item?.repeat ? `${REPEATS[item.repeat].toLowerCase()} vanaf ` : ''
   const summary =
     item?.kind === 'event'
-      ? `Afspraak ${shortDay(item.date, now)}, ${item.start} tot ${item.end}`
-      : item && (item.date ? `Taak voor ${shortDay(item.date, now)}` : 'Taak zonder datum')
+      ? `Afspraak ${often}${shortDay(item.date, now)}, ${item.start} tot ${item.end}`
+      : item && (item.date ? `Taak ${often || 'voor '}${shortDay(item.date, now)}` : 'Taak zonder datum')
 
   return (
     <div className="quick">

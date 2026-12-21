@@ -1,5 +1,17 @@
+import { forget, recall as fromDevice, remember } from './remember'
+
 // In de Mac-app praat het venster met de app zelf, in de browser met de server.
 export const isDesktop = Boolean(window.dashboard)
+
+// Weg of terug: het venster toont dan één melding in plaats van een fout per onderdeel.
+let listener = () => {}
+export const onConnection = next => {
+  listener = next
+}
+export class Offline extends Error {}
+
+// Deze komen direct uit het geheugen van de server. Duurt dat zo lang, dan is er geen verbinding.
+const QUICK = { settings: 8000, tasks: 8000 }
 
 async function askServer(name, input) {
   let response
@@ -7,13 +19,20 @@ async function askServer(name, input) {
     response = await fetch(`api/${name}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Dashboard': '1' },
-      body: input === undefined ? undefined : JSON.stringify(input)
+      body: input === undefined ? undefined : JSON.stringify(input),
+      signal: QUICK[name] && AbortSignal.timeout(QUICK[name])
     })
   } catch {
-    throw new Error('Geen verbinding met je dashboard. Controleer of Tailscale aanstaat.')
+    listener(false)
+    throw new Offline('Geen verbinding met je dashboard. Controleer of Tailscale aanstaat.')
   }
+  // Geen toegang meer: dan hoort er ook niets op dit toestel te blijven staan.
+  if (response.status === 403) forget()
   if (!response.ok) throw new Error(`Je dashboard geeft een fout (code ${response.status}). Laad de pagina opnieuw.`)
-  return response.json()
+  const result = await response.json()
+  listener(true)
+  if (result.ok) remember(name, input, result.data)
+  return result
 }
 
 export async function call(name, input) {
@@ -21,6 +40,9 @@ export async function call(name, input) {
   if (!result.ok) throw new Error(result.error)
   return result.data
 }
+
+// Het vorige antwoord op dezelfde vraag, als dit toestel dat nog heeft.
+export const recall = (name, input) => (isDesktop ? undefined : fromDevice(name, input))
 
 export function openLink(url) {
   if (isDesktop) window.dashboard.open(url)

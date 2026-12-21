@@ -30,6 +30,7 @@ function eventsFromIcs(text, from, to) {
     const end = Math.max(start, endTime.toJSDate().getTime())
     const item = {
       id: `${event.uid}-${start}`,
+      uid: event.uid,
       title: event.summary || 'Zonder titel',
       location: event.location || '',
       start,
@@ -140,4 +141,25 @@ async function getAgenda({ localEvents, calendars, fromDay, toDay, force }, fetc
   return { events: [...local, ...remote.flat()], errors }
 }
 
-module.exports = { getAgenda, findCalendar, eventsFromIcs }
+const MAX_FOUND = 40
+
+// Van elke reeks de eerstvolgende keer, of anders de laatste. Wat komt staat voorop, daarna wat voorbij is.
+function pickEvents(events, matches, now) {
+  const found = new Map()
+  for (const event of events) {
+    if (!matches(event.title, event.location, event.form?.note)) continue
+    const series = event.form ? event.form.id : `${event.calendar}|${event.uid}`
+    const best = found.get(series)
+    const [ahead, bestAhead] = [event.end >= now, best && best.end >= now]
+    const better = !best || (ahead === bestAhead ? (ahead ? event.start < best.start : event.start > best.start) : ahead)
+    if (better) found.set(series, event)
+  }
+  return [...found.values()]
+    .sort((a, b) => {
+      const [x, y] = [a.end >= now, b.end >= now]
+      return x === y ? (x ? a.start - b.start : b.start - a.start) : Number(y) - Number(x)
+    })
+    .slice(0, MAX_FOUND)
+}
+
+module.exports = { pickEvents, getAgenda, findCalendar, eventsFromIcs }

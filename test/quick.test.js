@@ -33,3 +33,18 @@ test('gewone getallen blijven in de titel', () => {
   assert.equal(read('band 25:99'), 'Band 25:99|2026-12-21')
   assert.equal(read('morgen 14u'), null)
 })
+
+test('wat terugkomt, wordt een reeks', () => {
+  const repeat = text => {
+    const r = parseQuick(text, { day: '', today, duration: 60 })
+    return [r.kind, r.title, r.date, r.repeat].join('|')
+  }
+  assert.equal(repeat('vuilnis buiten elke maandag'), 'task|Vuilnis buiten|2026-12-21|week')
+  assert.equal(repeat('elke vrijdag yoga om 19u'), 'event|Yoga|2026-12-25|week')
+  assert.equal(repeat('elke werkdag medicatie'), 'task|Medicatie|2026-12-21|workday')
+  assert.equal(repeat('planten water geven om de twee weken'), 'task|Planten water geven|2026-12-21|twoweeks')
+  assert.equal(repeat('huur betalen elke maand 1 januari'), 'task|Huur betalen|2027-01-01|month')
+  assert.equal(repeat('wekelijks overleg woensdag 10u'), 'event|Overleg|2026-12-23|week')
+  assert.equal(repeat('wekelijkse boodschappen'), 'task|Wekelijkse boodschappen||')
+  assert.equal(repeat('elke deur schilderen'), 'task|Elke deur schilderen||')
+})

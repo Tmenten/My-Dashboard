@@ -1,5 +1,6 @@
 // Bundelt de app naar build/. Alles zit daarna in een paar losse bestanden,
 // zodat de verpakte app geen node_modules nodig heeft.
+const { createHash } = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 const esbuild = require('esbuild')
@@ -51,6 +52,13 @@ async function build() {
       icons: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }]
     })
   )
+  // Een andere inhoud geeft een ander nummer, zodat browsers een nieuwe versie zelf ophalen.
+  const hash = createHash('sha256')
+  for (const file of ['index.html', 'renderer.js', 'renderer.css', 'look.js', 'manifest.webmanifest']) {
+    hash.update(fs.readFileSync(path.join(out, file)))
+  }
+  const worker = fs.readFileSync(path.join(root, 'src/renderer/sw.js'), 'utf8')
+  fs.writeFileSync(path.join(out, 'sw.js'), worker.replace('VERSIE', hash.digest('hex').slice(0, 16)))
   const { name, productName, version, description, author, license } = pkg
   fs.writeFileSync(
     path.join(out, 'package.json'),

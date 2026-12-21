@@ -1,3 +1,5 @@
+const { nextDay } = require('./repeat')
+
 // Taken van een dag. Wat bleef liggen, schuift vanzelf mee naar vandaag.
 const order = (a, b) =>
   Number(Boolean(a.done)) - Number(Boolean(b.done)) ||
@@ -23,4 +25,28 @@ function groupTasks(tasks, today) {
   }
 }
 
-module.exports = { isLate, tasksOnDay, groupTasks }
+// De volgende keer van een taak die terugkomt. Het nummer ligt vast, zodat dezelfde keer nooit dubbel verschijnt.
+function nextTask(task, doneOn) {
+  if (!task.repeat || !task.date) return null
+  const date = nextDay(task.repeat, task.since || task.date, doneOn > task.date ? doneOn : task.date)
+  if (!date) return null
+  return {
+    ...task,
+    id: `${task.id.split('@')[0]}@${date}`,
+    date,
+    done: '',
+    ...(task.steps && { steps: task.steps.map(step => ({ ...step, done: false })) })
+  }
+}
+
+// Wat er verandert als je een taak afvinkt of weer opent: { save, remove }.
+function toggleTask(task, tasks, today) {
+  const next = nextTask(task, task.done || today)
+  const known = next && tasks.find(t => t.id === next.id)
+  if (task.done) return { save: [{ ...task, done: '' }], remove: known && !known.done ? [known] : [] }
+  return { save: [{ ...task, done: today }, ...(next && !known ? [next] : [])], remove: [] }
+}
+
+const stepsDone = task => (task.steps ? `${task.steps.filter(s => s.done).length} van ${task.steps.length}` : '')
+
+module.exports = { isLate, tasksOnDay, groupTasks, nextTask, toggleTask, stepsDone }
