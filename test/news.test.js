@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { getNews, findFeed, parseFeed } = require('../src/main/news')
+const { getNews, findFeed, parseFeed } = require('../src/core/news')
 
 const rss = `<?xml version="1.0"?><rss version="2.0"><channel><title>Krant</title>
 <item><title>A &amp; B &#8211; caf&eacute;</title><link>https://k.nl/1</link>

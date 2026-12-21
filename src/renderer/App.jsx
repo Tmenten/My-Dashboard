@@ -53,15 +53,18 @@ export default function App() {
     }
     const timer = setInterval(tick, 15000)
     window.addEventListener('focus', tick)
+    document.addEventListener('visibilitychange', tick) // telefoon: app komt weer in beeld
     return () => {
       clearInterval(timer)
       window.removeEventListener('focus', tick)
+      document.removeEventListener('visibilitychange', tick)
     }
   }, [])
 
   const settingsChanged = (next, part) => {
     setSettings(next)
-    ;({ agenda, news, mail })[part].reload()
+    if (part === 'all') reloadAll.current()
+    else ({ agenda, news, mail })[part].reload()
   }
 
   const busy = agenda.loading || news.loading || mail.loading

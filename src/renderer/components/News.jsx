@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { call } from '../api'
+import { openLink } from '../api'
 import { when } from '../format'
 import Problems from './Problems.jsx'
 
@@ -33,7 +33,7 @@ export default function News({ data, error, loading, reload, now, feeds = [], on
                 href={item.link}
                 onClick={event => {
                   event.preventDefault()
-                  call('open', item.link)
+                  openLink(item.link)
                 }}
               >
                 {item.image && <img src={item.image} alt="" loading="lazy" onError={e => e.currentTarget.remove()} />}

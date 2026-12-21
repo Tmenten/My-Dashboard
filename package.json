@@ -11,9 +11,12 @@
   "scripts": {
     "start": "node scripts/build.js && electron .",
     "build": "node scripts/build.js",
+    "build:server": "node scripts/build.js --server",
+    "server": "npm run build:server && node build-server/server.js --local",
     "app": "node scripts/make-app.js",
     "test": "node --test test/*.test.js",
-    "test:app": "node scripts/build.js && node test/app.smoke.js"
+    "test:app": "node scripts/build.js && node test/app.smoke.js",
+    "test:server": "npm run build:server && node test/server.smoke.js"
   },
   "author": "Tmenten",
   "license": "MIT",

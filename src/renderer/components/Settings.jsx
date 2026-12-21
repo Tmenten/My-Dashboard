@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { call } from '../api'
+import { call, isDesktop, openLink } from '../api'
+import { dayKey } from '../../shared/dates'
 import Dialog from './Dialog.jsx'
 
 const PROVIDERS = {
@@ -40,7 +41,7 @@ const Outside = ({ href, children }) => (
     href={href}
     onClick={event => {
       event.preventDefault()
-      call('open', href)
+      openLink(href)
     }}
   >
     {children}
@@ -161,11 +162,69 @@ function MailSettings({ mail, onChange }) {
           {knownHost ? 'App-wachtwoord' : 'Wachtwoord'}
           <input type="password" value={password} onChange={e => setPassword(e.target.value)} required />
         </label>
-        <p className="hint">Je wachtwoord wordt versleuteld bewaard, alleen op deze computer.</p>
+        <p className="hint">Je wachtwoord wordt versleuteld bewaard, alleen {isDesktop ? 'op deze computer' : 'op je eigen server'}.</p>
         <button className="primary" disabled={busy}>
           {busy ? 'Verbinding controleren' : 'E-mail koppelen'}
         </button>
       </form>
+      <Failure error={error} />
+    </section>
+  )
+}
+
+function Backup({ onChange }) {
+  const { busy, error, run } = useAction()
+  const [done, setDone] = useState(null)
+
+  const save = async () => {
+    const data = await call('exportData')
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `mijn-dashboard-${dayKey(new Date())}.json`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
+  }
+
+  const restore = async file => {
+    let data
+    try {
+      data = JSON.parse(await file.text())
+    } catch {
+      throw new Error('Dit is geen back-up van Mijn Dashboard.')
+    }
+    onChange(await call('importData', data))
+    setDone('Back-up teruggezet.')
+  }
+
+  return (
+    <section>
+      <h3>Back-up</h3>
+      <p className="hint">
+        Een back-up bevat je afspraken, gekoppelde agenda's en nieuwssites. Gebruik hem ook om te verhuizen naar een
+        andere computer of je server. Je e-mail koppel je daar opnieuw. Deel het bestand niet: je geheime
+        agenda-adressen staan erin.
+      </p>
+      <div className="backup">
+        <button disabled={busy} onClick={() => run(save)}>
+          Back-up opslaan
+        </button>
+        <label className="file">
+          Back-up terugzetten
+          <input
+            type="file"
+            accept="application/json,.json"
+            disabled={busy}
+            onChange={event => {
+              const [file] = event.target.files
+              event.target.value = ''
+              setDone(null)
+              if (file) run(() => restore(file))
+            }}
+          />
+        </label>
+      </div>
+      {done && <p role="status">{done}</p>}
       <Failure error={error} />
     </section>
   )
@@ -200,6 +259,7 @@ export default function Settings({ settings, onChange, onClose }) {
           remove="removeFeed"
           onChange={next => onChange(next, 'news')}
         />
+        <Backup onChange={next => onChange(next, 'all')} />
       </div>
     </Dialog>
   )

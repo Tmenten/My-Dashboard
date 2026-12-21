@@ -16,7 +16,7 @@ async function build() {
   await Promise.all([
     esbuild.build({
       ...common,
-      entryPoints: { main: 'src/main/main.js', preload: 'src/main/preload.js' },
+      entryPoints: { main: 'src/desktop/main.js', preload: 'src/desktop/preload.js' },
       outdir: out,
       platform: 'node',
       target: 'node22',
@@ -35,6 +35,22 @@ async function build() {
   ])
 
   fs.copyFileSync(path.join(root, 'src/renderer/index.html'), path.join(out, 'index.html'))
+  for (const file of ['icon-180.png', 'icon-512.png']) {
+    fs.copyFileSync(path.join(root, 'assets', file), path.join(out, file))
+  }
+  fs.writeFileSync(
+    path.join(out, 'manifest.webmanifest'),
+    JSON.stringify({
+      name: pkg.productName,
+      short_name: 'Dashboard',
+      lang: 'nl',
+      start_url: '/',
+      display: 'standalone',
+      background_color: '#e8eef1',
+      theme_color: '#12304a',
+      icons: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }]
+    })
+  )
   const { name, productName, version, description, author, license } = pkg
   fs.writeFileSync(
     path.join(out, 'package.json'),
@@ -42,8 +58,31 @@ async function build() {
   )
 }
 
+// De serverversie: één bestand plus dezelfde vensterbestanden, in build-server/.
+async function buildServer() {
+  await build()
+  const server = path.join(root, 'build-server')
+  fs.rmSync(server, { recursive: true, force: true })
+  await esbuild.build({
+    bundle: true,
+    absWorkingDir: root,
+    logLevel: 'warning',
+    entryPoints: ['src/server/server.js'],
+    outdir: server,
+    platform: 'node',
+    target: 'node22'
+  })
+  fs.mkdirSync(path.join(server, 'public'))
+  for (const file of fs.readdirSync(out)) {
+    if (!['main.js', 'preload.js', 'package.json'].includes(file)) {
+      fs.copyFileSync(path.join(out, file), path.join(server, 'public', file))
+    }
+  }
+}
+
 module.exports = { build }
 
 if (require.main === module) {
-  build().catch(() => process.exit(1))
+  const task = process.argv.includes('--server') ? buildServer : build
+  task().catch(() => process.exit(1))
 }

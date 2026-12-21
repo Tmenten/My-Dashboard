@@ -1,7 +1,7 @@
 process.env.TZ = 'Europe/Amsterdam'
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { eventsFromIcs, getAgenda, findCalendar } = require('../src/main/calendar')
+const { eventsFromIcs, getAgenda, findCalendar } = require('../src/core/calendar')
 const { fromKey } = require('../src/shared/dates')
 
 const ics = (...events) =>

@@ -3,8 +3,8 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { Store } = require('../src/main/store')
-const { cleanEvent } = require('../src/main/events')
+const { Store } = require('../src/core/store')
+const { cleanEvent } = require('../src/core/events')
 
 test('gegevens blijven bewaard en een beschadigd bestand wordt apart gezet', t => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dashboard-test-'))

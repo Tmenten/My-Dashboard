@@ -32,9 +32,32 @@ jobs:
         continue-on-error: true
         run: |
           node -e "
-          const { getNews } = require('./src/main/news')
-          const { Store } = require('./src/main/store')
+          const { getNews } = require('./src/core/news')
+          const { Store } = require('./src/core/store')
           getNews(new Store(require('os').tmpdir() + '/leeg').data.feeds, fetch).then(({ items, errors }) => {
             console.log(items.length + ' berichten uit', [...new Set(items.map(i => i.source))].join(', '))
             if (errors.length) { console.log(errors); process.exit(1) }
           })"
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DASHBOARD_OWNER: thijs@voorbeeld.be
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: shellcheck server/*.sh
+      - run: npm ci
+      - run: npm install --no-save playwright-core
+      - run: npm run test:server
+      - name: Installeren zoals op een echte server
+        run: sudo env BRON="$PWD" ZONDER_TAILSCALE=1 DASHBOARD_OWNER="$DASHBOARD_OWNER" bash server/installeer.sh
+      - run: SMOKE_URL=http://127.0.0.1:3000/ node test/server.smoke.js
+      - name: Bijwerken bewaart de gegevens
+        run: |
+          sudo env BRON="$PWD" ZONDER_TAILSCALE=1 DASHBOARD_OWNER="$DASHBOARD_OWNER" bash server/installeer.sh
+          sudo grep -q 'Uit back-up' /var/lib/mijn-dashboard/dashboard.json
+          sudo systemctl is-active mijn-dashboard
