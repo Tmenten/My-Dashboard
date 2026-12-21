@@ -13,8 +13,8 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
       # Nieuwe npm-versies voeren installatiescripts niet meer vanzelf uit; daar moet de app tegen kunnen.
@@ -45,8 +45,8 @@ jobs:
     env:
       DASHBOARD_OWNER: thijs@voorbeeld.be
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
       - run: shellcheck server/*.sh

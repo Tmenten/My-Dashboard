@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { addDays, dayKey, mondayOf } from '../shared/dates'
+import { addDays, dayKey, mondayOf, placeInZone } from '../shared/dates'
 import { call } from './api'
 import { useLoader } from './useLoader'
 import Agenda from './components/Agenda.jsx'
@@ -22,7 +22,14 @@ export default function App() {
   const monday = mondayOf(day)
   const agenda = useLoader(
     useCallback(
-      options => call('agenda', { fromDay: monday, toDay: addDays(monday, 7), force: options?.force }),
+      async options => {
+        const { events, errors } = await call('agenda', {
+          fromDay: monday,
+          toDay: addDays(monday, 7),
+          force: options?.force
+        })
+        return { events: events.map(placeInZone), errors }
+      },
       [monday]
     )
   )

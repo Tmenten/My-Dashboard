@@ -1,7 +1,7 @@
 const ICAL = require('ical.js').default || require('ical.js')
 const { UserError } = require('./errors')
 const { fetchText, parseUrl } = require('./fetch-text')
-const { fromKey, overlaps } = require('../shared/dates')
+const { addDays, dayKey, fromKey, overlaps, placeInZone } = require('../shared/dates')
 
 const MAX_OCCURRENCES = 20000
 
@@ -36,6 +36,7 @@ function eventsFromIcs(text, from, to) {
       end,
       allDay: startTime.isDate
     }
+    if (item.allDay) item.days = [dayKey(new Date(start)), dayKey(new Date(end))]
     if (overlaps(item, from, to)) events.push(item)
   }
 
@@ -94,17 +95,13 @@ async function calendarText(url, fetchImpl, force) {
   return text
 }
 
-function localToEvent(item) {
-  const start = fromKey(item.date, item.start || '00:00').getTime()
-  const end = item.start
-    ? fromKey(item.date, item.end || item.start).getTime()
-    : start + 24 * 3600 * 1000 - 1
-  return { ...item, key: item.id, start, end, allDay: !item.start, form: item }
-}
+const localToEvent = item =>
+  placeInZone({ title: item.title, location: item.location, key: item.id, allDay: !item.start, form: item })
 
 async function getAgenda({ localEvents, calendars, fromDay, toDay, force }, fetchImpl) {
-  const from = fromKey(fromDay).getTime()
-  const to = fromKey(toDay).getTime()
+  // Een dag extra aan beide kanten: het toestel kan in een andere tijdzone staan dan de server.
+  const from = fromKey(addDays(fromDay, -1)).getTime()
+  const to = fromKey(addDays(toDay, 1)).getTime()
   const errors = []
   const local = localEvents.map(localToEvent).filter(e => overlaps(e, from, to))
   const remote = await Promise.all(

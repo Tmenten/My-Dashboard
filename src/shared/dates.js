@@ -28,6 +28,24 @@ function overlaps(event, from, to) {
   return event.start < to && event.end > from
 }
 
+// Hele dagen en eigen afspraken horen bij een datum en kloktijd, niet bij een tijdstip.
+// Bereken ze daarom op het toestel dat ze toont: 9 uur blijft 9 uur, ook op reis.
+function placeInZone(event) {
+  if (event.form) {
+    const { date, start, end } = event.form
+    return {
+      ...event,
+      start: fromKey(date, start || '00:00').getTime(),
+      end: (start ? fromKey(date, end || start) : fromKey(addDays(date, 1))).getTime()
+    }
+  }
+  if (event.days) {
+    const [first, last] = event.days
+    return { ...event, start: fromKey(first).getTime(), end: fromKey(last).getTime() }
+  }
+  return event
+}
+
 function eventsOnDay(events, key) {
   const from = fromKey(key).getTime()
   const to = fromKey(addDays(key, 1)).getTime()
@@ -36,4 +54,4 @@ function eventsOnDay(events, key) {
     .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start || a.title.localeCompare(b.title))
 }
 
-module.exports = { dayKey, fromKey, addDays, mondayOf, overlaps, eventsOnDay }
+module.exports = { dayKey, fromKey, addDays, mondayOf, overlaps, placeInZone, eventsOnDay }
