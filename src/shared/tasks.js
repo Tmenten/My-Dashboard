@@ -1,3 +1,4 @@
+const { tr } = require('./i18n')
 const { nextDay } = require('./repeat')
 
 // Taken van een dag. Wat bleef liggen, schuift vanzelf mee naar vandaag.
@@ -47,6 +48,6 @@ function toggleTask(task, tasks, today) {
   return { save: [{ ...task, done: today }, ...(next && !known ? [next] : [])], remove: [] }
 }
 
-const stepsDone = task => (task.steps ? `${task.steps.filter(s => s.done).length} van ${task.steps.length}` : '')
+const stepsDone = task => (task.steps ? tr('{0} van {1}', task.steps.filter(s => s.done).length, task.steps.length) : '')
 
 module.exports = { isLate, tasksOnDay, groupTasks, nextTask, toggleTask, stepsDone }

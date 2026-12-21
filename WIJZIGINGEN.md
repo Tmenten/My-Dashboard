@@ -1,5 +1,12 @@
 # Wat er nieuw is
 
+## 2.4
+
+- Het dashboard spreekt nu ook Engels: kies de taal bij Instellingen, Uiterlijk.
+- Open je de app op je telefoon terwijl een focussessie loopt, dan ben je meteen terug op het focusscherm.
+- Rustiger: taken van gisteren zijn niet meer rood, en je dagdoel verschijnt pas na je eerste sessie.
+- De maandkalender kapt namen van afspraken minder af.
+
 ## 2.3
 
 - Focus: sessies met pauzes, een scherm zonder afleiding, achtergrondgeluid en een plek om gedachten te parkeren.

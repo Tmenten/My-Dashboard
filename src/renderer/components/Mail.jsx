@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useState } from 'react'
 import { when } from '../format'
 import Icon from './Icon.jsx'
@@ -9,22 +10,22 @@ export default function Mail({ data, error, loading, reload, now, onOpen, onSett
   return (
     <section className="panel mail" aria-labelledby="mail-title">
       <h2 id="mail-title">
-        E-mail
-        {data?.unread > 0 && <span className="unread-count">{data.unread} ongelezen</span>}
+        {tr('E-mail')}
+        {data?.unread > 0 && <span className="unread-count">{tr('{0} ongelezen', data.unread)}</span>}
       </h2>
       <Problems error={error} onRetry={reload} />
 
       {data?.messages.length > 0 && (
-        <div className="segments" role="group" aria-label="Welke e-mail">
+        <div className="segments" role="group" aria-label={tr('Welke e-mail')}>
           <button aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>
-            Alles
+            {tr('Alles')}
           </button>
           <button aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>
-            Ongelezen
+            {tr('Ongelezen')}
           </button>
         </div>
       )}
-      {data?.messages.length > 0 && messages.length === 0 && <p className="quiet">Je hebt alles gelezen.</p>}
+      {data?.messages.length > 0 && messages.length === 0 && <p className="quiet">{tr('Je hebt alles gelezen.')}</p>}
       {messages.length > 0 && (
         <ul className="messages">
           {messages.map(message => (
@@ -36,14 +37,14 @@ export default function Mail({ data, error, loading, reload, now, onOpen, onSett
               >
                 <span className="message-from">
                   {message.from}
-                  {message.unread && <span className="visually-hidden"> (ongelezen)</span>}
+                  {message.unread && <span className="visually-hidden"> {tr('(ongelezen)')}</span>}
                 </span>
                 <time>{when(message.date, now)}</time>
                 <span className="message-subject">{message.subject}</span>
                 {!message.unread && (
                   <span className="message-read">
                     <Icon name="check" />
-                    Gelezen
+                    {tr('Gelezen')}
                   </span>
                 )}
               </button>
@@ -51,13 +52,13 @@ export default function Mail({ data, error, loading, reload, now, onOpen, onSett
           ))}
         </ul>
       )}
-      {data?.messages.length === 0 && <p className="quiet">Je inbox is leeg.</p>}
-      {data === undefined && loading && <p className="quiet">E-mail laden</p>}
+      {data?.messages.length === 0 && <p className="quiet">{tr('Je inbox is leeg.')}</p>}
+      {data === undefined && loading && <p className="quiet">{tr('E-mail laden')}</p>}
       {data === null && !error && (
         <div className="empty">
-          <p>Koppel je e-mail om je inbox hier te lezen. Een geopende e-mail komt op gelezen te staan. Verder verandert het dashboard niets.</p>
+          <p>{tr('Koppel je e-mail om je inbox hier te lezen. Een geopende e-mail komt op gelezen te staan. Verder verandert het dashboard niets.')}</p>
           <button className="filled" onClick={onSettings}>
-            E-mail koppelen
+            {tr('E-mail koppelen')}
           </button>
         </div>
       )}

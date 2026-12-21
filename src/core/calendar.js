@@ -1,3 +1,4 @@
+const { tr } = require('../shared/i18n')
 const ICAL = require('ical.js').default || require('ical.js')
 const { UserError } = require('./errors')
 const { fetchText, parseUrl } = require('./fetch-text')
@@ -13,7 +14,7 @@ function parseCalendar(text) {
     root = null
   }
   if (Array.isArray(root)) root = root[0]
-  if (!root || root.name !== 'vcalendar') throw new UserError('Op dit adres staat geen agenda.')
+  if (!root || root.name !== 'vcalendar') throw new UserError(tr('Op dit adres staat geen agenda.'))
   return root
 }
 
@@ -31,7 +32,7 @@ function eventsFromIcs(text, from, to) {
     const item = {
       id: `${event.uid}-${start}`,
       uid: event.uid,
-      title: event.summary || 'Zonder titel',
+      title: event.summary || tr('Zonder titel'),
       location: event.location || '',
       start,
       end,

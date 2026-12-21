@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useState } from 'react'
 import { openLink } from '../api'
 import { when } from '../format'
@@ -16,11 +17,11 @@ export default function News({ data, error, loading, reload, now, feeds = [], pr
 
   return (
     <section className="panel news" aria-labelledby="news-title">
-      <h2 id="news-title">Nieuws</h2>
+      <h2 id="news-title">{tr('Nieuws')}</h2>
       {feeds.length > 1 && (
-        <div className="segments" role="group" aria-label="Kies een nieuwsbron">
+        <div className="segments" role="group" aria-label={tr('Kies een nieuwsbron')}>
           <button aria-pressed={!active} onClick={() => setSource(null)}>
-            Alles
+            {tr('Alles')}
           </button>
           {feeds.map(feed => (
             <button key={feed.id} aria-pressed={active === feed.name} onClick={() => setSource(feed.name)}>
@@ -55,14 +56,14 @@ export default function News({ data, error, loading, reload, now, feeds = [], pr
           ))}
         </ul>
       ) : loading ? (
-        <p className="quiet">Nieuws laden</p>
+        <p className="quiet">{tr('Nieuws laden')}</p>
       ) : feeds.length === 0 ? (
         <div className="empty">
-          <p>Voeg een nieuwssite toe om hier koppen te zien.</p>
-          <button className="filled" onClick={onSettings}>Nieuwssite toevoegen</button>
+          <p>{tr('Voeg een nieuwssite toe om hier koppen te zien.')}</p>
+          <button className="filled" onClick={onSettings}>{tr('Nieuwssite toevoegen')}</button>
         </div>
       ) : (
-        !error && !data?.errors.length && <p className="quiet">Geen nieuws van deze bron.</p>
+        !error && !data?.errors.length && <p className="quiet">{tr('Geen nieuws van deze bron.')}</p>
       )}
     </section>
   )

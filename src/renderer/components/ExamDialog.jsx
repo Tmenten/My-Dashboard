@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useMemo, useState } from 'react'
 import { addDays, fromKey } from '../../shared/dates'
 import { duration } from '../../shared/focus'
@@ -15,7 +16,7 @@ const MONDAY = '2026-12-21'
 export function readParts(text) {
   const lines = text.split(/[\n;]/).map(line => line.trim()).filter(Boolean)
   const amount = lines.length === 1 && /^\d{1,2}$/.test(lines[0]) ? Number(lines[0]) : 0
-  return (amount ? Array.from({ length: amount }, (_, i) => `Hoofdstuk ${i + 1}`) : lines).slice(0, MAX_PARTS)
+  return (amount ? Array.from({ length: amount }, (_, i) => tr('Hoofdstuk {0}', i + 1)) : lines).slice(0, MAX_PARTS)
 }
 
 // Nieuw examen met studieplan. Je ziet het plan voor je het bewaart.
@@ -33,7 +34,7 @@ export function NewExam({ today, now, busyOn, onSave, onNewSubject, onClose }) {
   const shown = all ? blocks : blocks.slice(0, FIRST)
 
   return (
-    <Dialog title="Examen of deadline" onClose={onClose} form="exam-form" busy={saving} wide>
+    <Dialog title={tr('Examen of deadline')} onClose={onClose} form="exam-form" busy={saving} wide>
       <form
         id="exam-form"
         onSubmit={async event => {
@@ -44,18 +45,18 @@ export function NewExam({ today, now, busyOn, onSave, onNewSubject, onClose }) {
         }}
       >
         <div className="group">
-          <input aria-label="Naam" placeholder="Bv. Examen biologie" value={form.title} onChange={e => set({ title: e.target.value })} required autoFocus maxLength={100} />
+          <input aria-label={tr('Naam')} placeholder={tr('Bv. Examen biologie')} value={form.title} onChange={e => set({ title: e.target.value })} required autoFocus maxLength={100} />
           <SubjectSelect value={form.subject} onChange={subject => set({ subject })} onNew={onNewSubject} />
           <label>
-            Wanneer
+            {tr('Wanneer')}
             <input type="date" value={form.date} min={addDays(today, 1)} onChange={e => set({ date: e.target.value })} required />
           </label>
         </div>
-        <h3>Wat moet je kennen?</h3>
+        <h3>{tr('Wat moet je kennen?')}</h3>
         <div className="group">
           <textarea
-            aria-label="Onderdelen"
-            placeholder={'Eén onderdeel per regel, of gewoon het aantal hoofdstukken.\nLaat leeg als je geen studieplan wilt.'}
+            aria-label={tr('Onderdelen')}
+            placeholder={tr('Eén onderdeel per regel, of gewoon het aantal hoofdstukken.\nLaat leeg als je geen studieplan wilt.')}
             rows={4}
             value={form.parts}
             onChange={e => set({ parts: e.target.value })}
@@ -65,16 +66,16 @@ export function NewExam({ today, now, busyOn, onSave, onNewSubject, onClose }) {
           <>
             <div className="group">
               <label>
-                Eén blok duurt
+                {tr('Eén blok duurt')}
                 <select value={form.minutes} onChange={e => set({ minutes: Number(e.target.value) })}>
                   {LENGTHS.map(n => (
                     <option key={n} value={n}>
-                      {n} minuten
+                      {tr('{0} minuten', n)}
                     </option>
                   ))}
                 </select>
               </label>
-              <div className="row weekdays" role="group" aria-label="Op welke dagen studeer je?">
+              <div className="row weekdays" role="group" aria-label={tr('Op welke dagen studeer je?')}>
                 {[0, 1, 2, 3, 4, 5, 6].map(day => {
                   const on = form.weekdays.includes(day)
                   return (
@@ -90,17 +91,16 @@ export function NewExam({ today, now, busyOn, onSave, onNewSubject, onClose }) {
                 })}
               </div>
             </div>
-            {plan && blocks.length === 0 && <p className="problem" role="alert">Er is geen studiedag voor je examen. Kies meer dagen of een latere datum.</p>}
+            {plan && blocks.length === 0 && <p className="problem" role="alert">{tr('Er is geen studiedag voor je examen. Kies meer dagen of een latere datum.')}</p>}
             {blocks.length > 0 && (
-              <section className="plan" aria-label="Je studieplan">
-                <h3>Je studieplan</h3>
+              <section className="plan" aria-label={tr('Je studieplan')}>
+                <h3>{tr('Je studieplan')}</h3>
                 <p className="hint">
-                  {count(blocks.length, 'blok', 'blokken')}, samen {duration(blocks.length * form.minutes)}. Elk onderdeel komt terug met een paar dagen ertussen,
-                  want zo onthoud je het langer.
+                  {tr('{0}, samen {1}. Elk onderdeel komt terug met een paar dagen ertussen, want zo onthoud je het langer.', count(blocks.length, 'blok', 'blokken'), duration(blocks.length * form.minutes))}
                 </p>
                 {plan.most > HARD_DAY && (
                   <p className="problem">
-                    Op sommige dagen staan {plan.most} blokken. Dat is veel. Voeg onderdelen samen of studeer op meer dagen.
+                    {tr('Op sommige dagen staan {0} blokken. Dat is veel. Voeg onderdelen samen of studeer op meer dagen.', plan.most)}
                   </p>
                 )}
                 <ol className="group">
@@ -116,7 +116,7 @@ export function NewExam({ today, now, busyOn, onSave, onNewSubject, onClose }) {
                   {blocks.length > FIRST && (
                     <li>
                       <button type="button" className="text" onClick={() => setAll(!all)}>
-                        {all ? 'Minder tonen' : `Toon alle ${blocks.length}`}
+                        {all ? tr('Minder tonen') : tr('Toon alle {0}', blocks.length)}
                       </button>
                     </li>
                   )}
@@ -126,7 +126,7 @@ export function NewExam({ today, now, busyOn, onSave, onNewSubject, onClose }) {
           </>
         )}
         <button className="filled wide" disabled={saving}>
-          {blocks.length > 0 ? 'Plan bewaren' : 'Bewaren'}
+          {blocks.length > 0 ? tr('Plan bewaren') : tr('Bewaren')}
         </button>
       </form>
     </Dialog>
@@ -150,31 +150,31 @@ export function ExamDetails({ exam, tasks, today, now, onTask, onReplan, onDelet
         }}
       >
         <div className="group">
-          <input aria-label="Naam" value={form.title} onChange={e => set({ title: e.target.value })} required maxLength={100} />
+          <input aria-label={tr('Naam')} value={form.title} onChange={e => set({ title: e.target.value })} required maxLength={100} />
           <SubjectSelect value={form.subject} onChange={subject => set({ subject })} onNew={onNewSubject} />
           <label>
-            Wanneer
+            {tr('Wanneer')}
             <input type="date" value={form.date} onChange={e => set({ date: e.target.value })} required />
           </label>
         </div>
         {own.length > 0 && (
           <section className="plan">
             <h3>
-              {own.length - open.length} van {own.length} blokken klaar
+              {tr('{0} van {1} blokken klaar', own.length - open.length, own.length)}
             </h3>
             {late > 0 && exam.date > today && (
-              <p className="hint">{count(late, 'blok is', 'blokken zijn')} blijven liggen. Verdeel ze opnieuw, dan klopt je plan weer.</p>
+              <p className="hint">{tr('{0} blijven liggen. Verdeel ze opnieuw, dan klopt je plan weer.', count(late, 'blok is', 'blokken zijn'))}</p>
             )}
             <div className="group">
               {open.length > 0 && exam.date > today && (
                 <button type="button" className="text" onClick={() => onReplan(exam, own)}>
-                  Open blokken opnieuw verdelen
+                  {tr('Open blokken opnieuw verdelen')}
                 </button>
               )}
               {own.map(task => (
                 <button type="button" key={task.id} className={task.done ? 'is-done' : undefined} onClick={() => onTask(task)}>
                   <span className="grow">{task.title}</span>
-                  <small>{task.done ? 'klaar' : shortDay(task.date, now)}</small>
+                  <small>{task.done ? tr('klaar') : shortDay(task.date, now)}</small>
                 </button>
               ))}
             </div>
@@ -182,7 +182,7 @@ export function ExamDetails({ exam, tasks, today, now, onTask, onReplan, onDelet
         )}
         <div className="group">
           <button type="button" className="danger" onClick={() => onDelete(exam, open)}>
-            {open.length > 0 ? 'Examen en open blokken verwijderen' : 'Verwijderen'}
+            {open.length > 0 ? tr('Examen en open blokken verwijderen') : tr('Verwijderen')}
           </button>
         </div>
       </form>

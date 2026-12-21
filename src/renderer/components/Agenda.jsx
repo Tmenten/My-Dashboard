@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useState } from 'react'
 import { addDays, dayKey, eventsOnDay, fromKey, mondayOf } from '../../shared/dates'
 import { tasksOnDay } from '../../shared/tasks'
@@ -8,14 +9,14 @@ import Problems from './Problems.jsx'
 import QuickAdd from './QuickAdd.jsx'
 import TaskRow from './TaskRow.jsx'
 
-const VIEWS = { list: 'Lijst', hours: 'Uren', week: 'Week' }
+const VIEWS = { list: tr('Lijst'), hours: tr('Uren'), week: tr('Week') }
 
 function hours(event, day) {
-  if (event.allDay) return ['hele dag']
+  if (event.allDay) return [tr('hele dag')]
   const from = dayKey(new Date(event.start)) === day ? time(event.start) : null
   const to = event.end > event.start && dayKey(new Date(event.end)) === day ? time(event.end) : null
   if (from) return to ? [from, to] : [from]
-  return to ? [`tot ${to}`] : ['hele dag']
+  return to ? [tr('tot {0}', to)] : [tr('hele dag')]
 }
 
 function Event({ event, day, past, onEdit }) {
@@ -39,7 +40,7 @@ function Event({ event, day, past, onEdit }) {
   return (
     <li className={past ? 'event past' : 'event'} data-color={event.color}>
       {event.form ? (
-        <button onClick={() => onEdit(event)} title="Afspraak wijzigen">
+        <button onClick={() => onEdit(event)} title={tr('Afspraak wijzigen')}>
           {content}
         </button>
       ) : (
@@ -71,7 +72,7 @@ export default function Agenda({
   const weeks = month ? Math.ceil((fromKey(move(firstOfMonth, 1)) - fromKey(start)) / 604800000 - 0.01) : 1
   const days = Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i))
   const step = direction => onDay(month ? move(day, direction) : addDays(day, 7 * direction))
-  const unit = month ? 'maand' : 'week'
+  const unit = month ? tr('maand') : tr('week')
 
   const list = (key, items) => {
     const rows = items.map(e => (
@@ -88,7 +89,7 @@ export default function Agenda({
       rows.splice(
         next === -1 ? rows.length : next,
         0,
-        <li className="now" key="now" aria-label={`Het is nu ${time(now)}`}>
+        <li className="now" key="now" aria-label={tr('Het is nu {0}', time(now))}>
           {time(now)}
         </li>
       )
@@ -110,35 +111,35 @@ export default function Agenda({
         ))}
       </ul>
     )
-  const quiet = loading && !data ? 'Agenda laden' : 'Geen afspraken op deze dag.'
+  const quiet = loading && !data ? tr('Agenda laden') : tr('Geen afspraken op deze dag.')
 
   return (
-    <section className="panel agenda" aria-label="Agenda">
+    <section className="panel agenda" aria-label={tr('Agenda')}>
       {beside ? (
         <h2>{dayName(day, now)}</h2>
       ) : (
         <>
           <div className="month">
             <h2>
-              <button aria-expanded={month} title={month ? 'Toon één week' : 'Toon de hele maand'} onClick={() => setMonth(!month)}>
+              <button aria-expanded={month} title={month ? tr('Toon één week') : tr('Toon de hele maand')} onClick={() => setMonth(!month)}>
                 {capitalize(monthAndYear(fromKey(day)))}
                 <Icon name="chevron" />
               </button>
             </h2>
             {day !== today && (
               <button className="text" onClick={() => onDay(today)}>
-                Vandaag
+                {tr('Vandaag')}
               </button>
             )}
-            <button className="round" onClick={() => step(-1)} aria-label={`Vorige ${unit}`}>
+            <button className="round" onClick={() => step(-1)} aria-label={tr('Vorige {0}', unit)}>
               <Icon name="left" />
             </button>
-            <button className="round" onClick={() => step(1)} aria-label={`Volgende ${unit}`}>
+            <button className="round" onClick={() => step(1)} aria-label={tr('Volgende {0}', unit)}>
               <Icon name="right" />
             </button>
           </div>
 
-          <nav className="week" aria-label="Kies een dag">
+          <nav className="week" aria-label={tr('Kies een dag')}>
             {days.map((key, index) => {
               const n = eventsOnDay(all, key).length
               const open = tasksOnDay(tasks, key, today).filter(t => !t.done).length
@@ -165,8 +166,8 @@ export default function Agenda({
       )}
 
       <QuickAdd
-        label="Afspraak toevoegen"
-        placeholder="Bv. tandarts morgen 14u30"
+        label={tr('Afspraak toevoegen')}
+        placeholder={tr('Bv. tandarts morgen 14u30')}
         day={day}
         today={today}
         now={now}
@@ -175,7 +176,7 @@ export default function Agenda({
         onDetails={onDetails}
       />
 
-      <div className="segments" role="group" aria-label="Weergave">
+      <div className="segments" role="group" aria-label={tr('Weergave')}>
         {Object.entries(VIEWS).filter(([key]) => !beside || key !== 'week').map(([key, label]) => (
           <button key={key} aria-pressed={view === key} onClick={() => onView(key)}>
             {label}
@@ -188,7 +189,7 @@ export default function Agenda({
       {view === 'list' && (
         <>
           {events.length > 0 ? list(day, events) : <p className="quiet">{quiet}</p>}
-          {showTasks && dayTasks.length > 0 && <h3>Te doen</h3>}
+          {showTasks && dayTasks.length > 0 && <h3>{tr('Te doen')}</h3>}
           {taskList(dayTasks)}
         </>
       )}
@@ -227,7 +228,7 @@ export default function Agenda({
               </h3>
               {dayEvents.length > 0 && list(key, dayEvents)}
               {taskList(openTasks)}
-              {dayEvents.length + openTasks.length === 0 && <p className="free">Vrij</p>}
+              {dayEvents.length + openTasks.length === 0 && <p className="free">{tr('Vrij')}</p>}
             </section>
           )
         })}

@@ -1,3 +1,4 @@
+const { tr } = require('../shared/i18n')
 const { randomUUID } = require('node:crypto')
 const { UserError } = require('./errors')
 const { cleanExam, cleanSession, cleanSubject } = require('./events')
@@ -55,7 +56,7 @@ function focusMethods(store, clock = Date.now) {
       const { timer, now } = state()
       const phase = input.phase === 'break' ? 'break' : 'focus'
       const { minutes } = input
-      if (!Number.isInteger(minutes) || minutes < (phase === 'break' ? 1 : 0) || minutes > 240) throw new UserError('Kies een duur tot vier uur.')
+      if (!Number.isInteger(minutes) || minutes < (phase === 'break' ? 1 : 0) || minutes > 240) throw new UserError(tr('Kies een duur tot vier uur.'))
       const next = startTimer(
         {
           phase,
@@ -80,7 +81,7 @@ function focusMethods(store, clock = Date.now) {
       else if (action === 'extend' && [5, 10].includes(minutes)) save(extend(timer, minutes))
       else if (action === 'stop') save(null, logOf(timer, now))
       else if (action === 'discard') save(null)
-      else throw new UserError('Dit kan de timer niet.')
+      else throw new UserError(tr('Dit kan de timer niet.'))
       return state()
     },
 

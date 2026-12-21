@@ -1,13 +1,14 @@
+const { tr } = require('./i18n')
 const { addDays, occursOn } = require('./dates')
 
 // Hoe een afspraak of taak kan terugkomen.
 const REPEATS = {
-  day: 'Elke dag',
-  workday: 'Elke werkdag',
-  week: 'Elke week',
-  twoweeks: 'Om de twee weken',
-  month: 'Elke maand',
-  year: 'Elk jaar'
+  day: tr('Elke dag'),
+  workday: tr('Elke werkdag'),
+  week: tr('Elke week'),
+  twoweeks: tr('Om de twee weken'),
+  month: tr('Elke maand'),
+  year: tr('Elk jaar')
 }
 const LONGEST = 366 * 4 + 1
 

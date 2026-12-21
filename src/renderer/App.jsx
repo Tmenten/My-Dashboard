@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { addDays, dayKey, eventsOnDay, mondayOf, placeInZone } from '../shared/dates'
 import { addMinutes } from '../shared/quick'
@@ -14,6 +15,7 @@ import { unlock } from './sound'
 import { Subjects } from './subjects.jsx'
 import { useCompact } from './useCompact'
 import { useFocus } from './useFocus'
+import { speak } from './language'
 import { lastSeen } from './remember'
 import { useLoader } from './useLoader'
 import Agenda, { move } from './components/Agenda.jsx'
@@ -37,11 +39,11 @@ import TaskDialog from './components/TaskDialog.jsx'
 import Tasks from './components/Tasks.jsx'
 
 const TABS = {
-  agenda: { label: 'Agenda', icon: 'calendar' },
-  tasks: { label: 'Taken', icon: 'tasks' },
-  focus: { label: 'Focus', icon: 'focus' },
-  news: { label: 'Nieuws', icon: 'news' },
-  mail: { label: 'E-mail', icon: 'mail' }
+  agenda: { label: tr('Agenda'), icon: 'calendar' },
+  tasks: { label: tr('Taken'), icon: 'tasks' },
+  focus: { label: tr('Focus'), icon: 'focus' },
+  news: { label: tr('Nieuws'), icon: 'news' },
+  mail: { label: tr('E-mail'), icon: 'mail' }
 }
 const DEFAULTS = cleanPrefs({})
 const NO_STUDY = { subjects: [], exams: [], sessions: [] }
@@ -95,6 +97,14 @@ export default function App() {
   const study = useLoader(useCallback(() => call('study'), []), () => recall('study'))
   const focus = useFocus({ sound: prefs.focusChime, onLogged: study.reload })
   const { subjects, exams, sessions } = study.data || NO_STUDY
+
+  // Open je de app op je telefoon terwijl een sessie loopt, dan ben je meteen terug op het focusscherm.
+  const returned = useRef(false)
+  useEffect(() => {
+    if (returned.current || !focus.timer) return
+    returned.current = true
+    if (compact && isRunning(focus.timer)) setFocusOpen(true)
+  }, [focus.timer, compact])
 
   const edits = useRef(0) // een antwoord van voor je laatste wijziging telt niet meer
   const loadSettings = () => {
@@ -168,7 +178,9 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (settings) applyLook(settings.prefs)
+    if (!settings) return
+    applyLook(settings.prefs)
+    speak(settings)
   }, [settings])
   useEffect(followDevice, [])
 
@@ -252,7 +264,7 @@ export default function App() {
     return changeTasks('deleteTasks', ids, all => all.filter(t => !ids.includes(t.id)))
   }
   const removeWithUndo = list =>
-    act(() => deleteTasks(list), list.length === 1 ? 'Taak verwijderd' : `${list.length} taken gewist`, () => saveTasks(list))
+    act(() => deleteTasks(list), list.length === 1 ? tr('Taak verwijderd') : tr('{0} taken gewist', list.length), () => saveTasks(list))
   // Een taak die terugkomt, zet bij het afvinken meteen de volgende keer klaar.
   const toggle = async (task, all) => {
     const { save, remove } = toggleTask(task, all, today)
@@ -267,7 +279,7 @@ export default function App() {
       const next = toggleTask(task, all, today).save[1]
       return act(
         () => toggle(task, all),
-        next ? `Taak klaar, volgende keer ${shortDay(next.date, now)}` : 'Taak klaar',
+        next ? tr('Taak klaar, volgende keer {0}', shortDay(next.date, now)) : tr('Taak klaar'),
         async () => {
           await saveTasks([task])
           if (next) await deleteTasks([next])
@@ -276,7 +288,7 @@ export default function App() {
     },
     onEdit: task => setDialog({ type: 'task', task }),
     onPostpone: task =>
-      act(() => saveTasks([{ ...task, date: addDays(today, 1) }]), 'Verplaatst naar morgen', () => saveTasks([task])),
+      act(() => saveTasks([{ ...task, date: addDays(today, 1) }]), tr('Verplaatst naar morgen'), () => saveTasks([task])),
     onDelete: removeWithUndo,
     onFocus: task => startFocus(task)
   }
@@ -290,10 +302,10 @@ export default function App() {
     agenda.reload()
     return saved
   }
-  const often = item => (item.repeat ? `${REPEATS[item.repeat].toLowerCase()} vanaf ` : '')
+  const often = item => (item.repeat ? tr('{0} vanaf ', REPEATS[item.repeat].toLowerCase()) : '')
   const quickAdd = item =>
     item.kind === 'event'
-      ? act(() => saveEvent(item), `Afspraak ${often(item)}${shortDay(item.date, now)} om ${item.start}`, deleteEvents)
+      ? act(() => saveEvent(item), tr('Afspraak {0}{1} om {2}', often(item), shortDay(item.date, now), item.start), deleteEvents)
       : act(
           async () => {
             const known = new Set((tasks.data || []).map(t => t.id))
@@ -301,7 +313,7 @@ export default function App() {
             tasks.reload()
             return all.filter(t => !known.has(t.id) && t.title === item.title)
           },
-          item.date ? `Taak ${often(item) || 'voor '}${shortDay(item.date, now)}` : 'Taak toegevoegd',
+          item.date ? tr('Taak {0}{1}', often(item) || tr('voor '), shortDay(item.date, now)) : tr('Taak toegevoegd'),
           deleteTasks
         )
 
@@ -340,7 +352,7 @@ export default function App() {
     })
   const finishTask = (task, { done, note }) =>
     act(async () => {
-      const noted = note ? { ...task, note: `${task.note ? `${task.note}\n` : ''}Gebleven bij: ${note}` } : task
+      const noted = note ? { ...task, note: tr('{0}Gebleven bij: {1}', task.note ? `${task.note}\n` : '', note) } : task
       if (done) await toggle(noted, tasks.data || [])
       else await saveTasks([noted])
     })
@@ -352,7 +364,7 @@ export default function App() {
         setFocusOpen(false)
         return before
       },
-      timer?.phase === 'focus' && spent(timer, Date.now() + focus.offset) >= MINUTE ? 'Sessie gestopt. Je tijd telt mee.' : undefined
+      timer?.phase === 'focus' && spent(timer, Date.now() + focus.offset) >= MINUTE ? tr('Sessie gestopt. Je tijd telt mee.') : undefined
     )
   const working = timer?.phase === 'focus' && isRunning(timer)
   const calm = prefs.calmFocus && working && peek !== timer.startedAt ? { until: endsAt(timer) } : null
@@ -377,7 +389,7 @@ export default function App() {
       }
       onDelete={subject => {
         setNewSubject(null)
-        act(() => change('deleteSubject', subject.id), `${subject.name} verwijderd`, () => change('saveSubject', subject))
+        act(() => change('deleteSubject', subject.id), tr('{0} verwijderd', subject.name), () => change('saveSubject', subject))
       }}
     />
   )
@@ -388,12 +400,12 @@ export default function App() {
         if (plan.length > 0) await saveTasks(plan.map(task => ({ ...task, exam: saved.id })))
         setDialog(null)
       },
-      plan.length > 0 ? `Plan bewaard: ${plan.length} blokken staan bij je taken` : 'Bewaard'
+      plan.length > 0 ? tr('Plan bewaard: {0} blokken staan bij je taken', plan.length) : tr('Bewaard')
     )
   const replanExam = (exam, own) => {
     const moved = replan(own, { today, examDay: exam.date, weekdays: exam.weekdays })
-    if (moved.length === 0) return setToast({ text: 'Er is geen studiedag meer voor je examen.' })
-    return act(() => saveTasks(moved), 'Open blokken opnieuw verdeeld', () => saveTasks(own.filter(t => !t.done)))
+    if (moved.length === 0) return setToast({ text: tr('Er is geen studiedag meer voor je examen.') })
+    return act(() => saveTasks(moved), tr('Open blokken opnieuw verdeeld'), () => saveTasks(own.filter(t => !t.done)))
   }
   const deleteExam = (exam, open) => {
     setDialog(null)
@@ -402,7 +414,7 @@ export default function App() {
         await change('deleteExam', exam.id)
         if (open.length > 0) await deleteTasks(open)
       },
-      `${exam.title} verwijderd`,
+      tr('{0} verwijderd', exam.title),
       async () => {
         await change('saveExam', exam)
         if (open.length > 0) await saveTasks(open)
@@ -452,7 +464,7 @@ export default function App() {
         }
         items={prefs.homes[device]}
         onChange={saveHome}
-        onRemoved={before => act(() => {}, 'Widget verwijderd', () => saveHome(before))}
+        onRemoved={before => act(() => {}, tr('Widget verwijderd'), () => saveHome(before))}
         agenda={agenda}
         tasks={tasks}
         news={news}
@@ -524,7 +536,7 @@ export default function App() {
         onSubject={({ id, name, color }) => setNewSubject({ subject: { id, name, color } })}
         onNewSubject={askSubject}
         onDeleteSession={session =>
-          act(() => change('deleteSession', session.start).then(focus.reload), 'Sessie verwijderd', () => change('saveSession', session).then(focus.reload))
+          act(() => change('deleteSession', session.start).then(focus.reload), tr('Sessie verwijderd'), () => change('saveSession', session).then(focus.reload))
         }
       />
     ),
@@ -543,7 +555,7 @@ export default function App() {
     )
   }
   const taskFromMail = message =>
-    setDialog({ type: 'task', task: { title: message.subject, note: `E-mail van ${message.from}`, date: today } })
+    setDialog({ type: 'task', task: { title: message.subject, note: tr('E-mail van {0}', message.from), date: today } })
 
   // Wat er op een groot scherm naast een onderdeel staat als dat de hele pagina krijgt.
   const beside = {
@@ -564,7 +576,7 @@ export default function App() {
       />
     ),
     mail: () => (
-      <section className="panel reader" key="reader" aria-label="Geopende e-mail">
+      <section className="panel reader" key="reader" aria-label={tr('Geopende e-mail')}>
         {reading ? (
           <>
             <h2>{reading.subject}</h2>
@@ -578,7 +590,7 @@ export default function App() {
             />
           </>
         ) : (
-          <p className="quiet">Kies links een e-mail om hem hier te lezen.</p>
+          <p className="quiet">{tr('Kies links een e-mail om hem hier te lezen.')}</p>
         )}
       </section>
     )
@@ -594,7 +606,7 @@ export default function App() {
         <Icon name={TABS[id].icon} />
         {TABS[id].label}
         {n > 0 && (
-          <b className="badge" aria-label={`${n} ongelezen`}>
+          <b className="badge" aria-label={tr('{0} ongelezen', n)}>
             {n > 99 ? '99+' : n}
           </b>
         )}
@@ -633,22 +645,22 @@ export default function App() {
             )}
           </div>
           {!compact && settings && (
-            <nav className="topnav glass" aria-label="Onderdelen">
+            <nav className="topnav glass" aria-label={tr('Onderdelen')}>
               <button aria-current={tab === 'home' ? 'page' : undefined} onClick={() => selectTab('home')}>
                 <Icon name="home" />
-                Home
+                {tr('Home')}
               </button>
               {sections.map(tabButton)}
             </nav>
           )}
           <div className="toolbar glass">
-            <button className="round" aria-label="Zoeken" title="Zoeken" onClick={() => setDialog({ type: 'search' })} disabled={!settings}>
+            <button className="round" aria-label={tr('Zoeken')} title={tr('Zoeken')} onClick={() => setDialog({ type: 'search' })} disabled={!settings}>
               <Icon name="search" />
             </button>
             <button
               className={busy ? 'round busy' : 'round'}
-              aria-label="Verversen"
-              title="Verversen"
+              aria-label={tr('Verversen')}
+              title={tr('Verversen')}
               onClick={() => reloadAll.current()}
               disabled={busy}
             >
@@ -656,8 +668,8 @@ export default function App() {
             </button>
             <button
               className="round"
-              aria-label="Instellingen"
-              title="Instellingen"
+              aria-label={tr('Instellingen')}
+              title={tr('Instellingen')}
               onClick={() => openSettings()}
               disabled={!settings}
             >
@@ -670,10 +682,10 @@ export default function App() {
         {!online && !settingsError && (
           <p className="offline" role="status">
             <span>
-              Geen verbinding. {lastSeen() ? `Je ziet je gegevens van ${when(lastSeen(), now)}.` : ''} Staat Tailscale aan?
+              {tr('Geen verbinding. Staat Tailscale aan?')} {lastSeen() && tr('Je ziet je gegevens van {0}.', when(lastSeen(), now))}
             </span>
             <button className="text" onClick={() => reloadAll.current()}>
-              Opnieuw
+              {tr('Opnieuw')}
             </button>
           </p>
         )}
@@ -681,15 +693,15 @@ export default function App() {
         <main className={compact ? undefined : 'page'} data-page={tab}>
           {settings && calm && (tab === 'mail' || tab === 'news') ? (
             <section className="panel calm">
-              <h2>{timer.title || 'Je bent aan het focussen'}</h2>
+              <h2>{timer.title || tr('Je bent aan het focussen')}</h2>
               <p>
-                {TABS[tab].label} wacht tot je klaar bent{calm.until ? `, om ${when(calm.until, now)}` : ''}.
+                {calm.until ? tr('{0} wacht tot je klaar bent, om {1}.', TABS[tab].label, when(calm.until, now)) : tr('{0} wacht tot je klaar bent.', TABS[tab].label)}
               </p>
               <button className="filled" onClick={() => setFocusOpen(true)}>
-                Terug naar je sessie
+                {tr('Terug naar je sessie')}
               </button>
               <button className="text" onClick={() => setPeek(timer.startedAt)}>
-                Toch openen
+                {tr('Toch openen')}
               </button>
             </section>
           ) : (
@@ -713,16 +725,16 @@ export default function App() {
                   toast.undo()
                 }}
               >
-                Ongedaan maken
+                {tr('Ongedaan maken')}
               </button>
             )}
           </div>
         )}
 
         {compact && settings && (
-          <nav className="tabbar glass" aria-label="Onderdelen">
+          <nav className="tabbar glass" aria-label={tr('Onderdelen')}>
             <div>{inBar.slice(0, half).map(tabButton)}</div>
-            <button className="home" aria-label="Home" title="Home" aria-current={tab === 'home' ? 'page' : undefined} onClick={() => selectTab('home')}>
+            <button className="home" aria-label={tr('Home')} title={tr('Home')} aria-current={tab === 'home' ? 'page' : undefined} onClick={() => selectTab('home')}>
               <Icon name="home" />
             </button>
             <div>{inBar.slice(half).map(tabButton)}</div>
@@ -743,7 +755,7 @@ export default function App() {
             }}
             onDelete={event => {
               close()
-              act(() => deleteEvents(event), 'Afspraak verwijderd', () => saveEvent(event))
+              act(() => deleteEvents(event), tr('Afspraak verwijderd'), () => saveEvent(event))
             }}
           />
         )}
@@ -753,7 +765,7 @@ export default function App() {
             today={today}
             onClose={close}
             onSave={async task => {
-              if (await act(() => saveTasks([task]), !task.id && 'Taak toegevoegd')) close()
+              if (await act(() => saveTasks([task]), !task.id && tr('Taak toegevoegd'))) close()
             }}
             onDelete={list => {
               close()

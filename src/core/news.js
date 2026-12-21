@@ -1,3 +1,4 @@
+const { tr } = require('../shared/i18n')
 const { XMLParser } = require('fast-xml-parser')
 const { decodeHTML } = require('entities')
 const { UserError } = require('./errors')
@@ -63,7 +64,7 @@ function parseFeed(xml) {
   const rdf = doc['rdf:RDF']
   const channel = doc.rss?.channel || rdf?.channel
   const atom = doc.feed
-  if (!channel && !atom) throw new UserError('Op dit adres staat geen nieuwsfeed.')
+  if (!channel && !atom) throw new UserError(tr('Op dit adres staat geen nieuwsfeed.'))
 
   const entries = atom ? list(atom.entry) : list(rdf ? rdf.item : channel.item)
   const items = entries.map(entry => {
@@ -100,7 +101,7 @@ async function findFeed(input, fetchImpl) {
   } catch (error) {
     const link = findFeedLink(text, url)
     if (!link) {
-      throw new UserError('Op dit adres staat geen nieuwsfeed. Zoek op de website naar "RSS" en plak dat adres.')
+      throw new UserError(tr('Op dit adres staat geen nieuwsfeed. Zoek op de website naar "RSS" en plak dat adres.'))
     }
     const feed = parseFeed(await fetchText(link, fetchImpl))
     return { url: link, name: feed.title || new URL(link).hostname }

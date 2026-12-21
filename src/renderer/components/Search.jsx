@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useEffect, useState } from 'react'
 import { dayKey, placeInZone } from '../../shared/dates'
 import { finder } from '../../shared/search'
@@ -88,7 +89,7 @@ export default function Search({ now, news, prefs, hasMail, onEvent, onDay, onTa
     .map(task => ({
       key: task.id,
       title: task.title,
-      detail: [task.done ? `klaar ${shortDay(task.done, now)}` : task.date && shortDay(task.date, now), stepsDone(task)].filter(Boolean).join(' · '),
+      detail: [task.done ? tr('klaar {0}', shortDay(task.done, now)) : task.date && shortDay(task.date, now), stepsDone(task)].filter(Boolean).join(' · '),
       onOpen: () => onTask(task)
     }))
   const stories = query.length > 1
@@ -107,14 +108,14 @@ export default function Search({ now, news, prefs, hasMail, onEvent, onDay, onTa
     query.length > 1 && !own.busy && !mail.busy && !own.error && !mail.error && !events.length && !tasks.length && !stories.length && !messages.length
 
   return (
-    <Dialog title="Zoeken" onClose={onClose} wide>
+    <Dialog title={tr('Zoeken')} onClose={onClose} wide>
       <div className="search">
         <label className="search-field">
           <Icon name="search" />
           <input
             type="search"
-            aria-label="Zoek in alles"
-            placeholder="Afspraak, taak, e-mail of nieuws"
+            aria-label={tr('Zoek in alles')}
+            placeholder={tr('Afspraak, taak, e-mail of nieuws')}
             value={text}
             onChange={event => setText(event.target.value)}
             autoFocus
@@ -127,21 +128,21 @@ export default function Search({ now, news, prefs, hasMail, onEvent, onDay, onTa
         {own.error && <p className="problem" role="alert">{own.error}</p>}
         {query.length > 1 && (
           <>
-            <Group title="Agenda" icon="calendar" items={events} />
-            <Group title="Taken" icon="tasks" items={tasks} />
-            <Group title="E-mail" icon="mail" items={messages}>
+            <Group title={tr('Agenda')} icon="calendar" items={events} />
+            <Group title={tr('Taken')} icon="tasks" items={tasks} />
+            <Group title={tr('E-mail')} icon="mail" items={messages}>
               {mail.error ? (
                 <p className="problem" role="alert">{mail.error}</p>
               ) : (
-                mail.busy && <p className="quiet">Zoeken in je e-mail</p>
+                mail.busy && <p className="quiet">{tr('Zoeken in je e-mail')}</p>
               )}
             </Group>
-            <Group title="Nieuws" icon="news" items={stories} />
+            <Group title={tr('Nieuws')} icon="news" items={stories} />
           </>
         )}
         <p className="quiet" role="status">
-          {nothing && `Niets gevonden voor "${query}".`}
-          {query.length < 2 && 'Je zoekt in je afspraken van een jaar terug tot een jaar vooruit, je taken, je inbox en het nieuws van nu.'}
+          {nothing && tr('Niets gevonden voor "{0}".', query)}
+          {query.length < 2 && tr('Je zoekt in je afspraken van een jaar terug tot een jaar vooruit, je taken, je inbox en het nieuws van nu.')}
         </p>
       </div>
     </Dialog>

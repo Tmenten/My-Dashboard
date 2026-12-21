@@ -1,5 +1,6 @@
+import { tr } from '../../shared/i18n'
 import { addDays, dayKey, eventsOnDay, fromKey, mondayOf } from '../../shared/dates'
-import { groupTasks, isLate } from '../../shared/tasks'
+import { groupTasks } from '../../shared/tasks'
 import { openLink } from '../api'
 import { capitalize, dayAndMonth, monthAndYear, shortDay, shortWeekday, time, when } from '../format'
 import Icon from '../components/Icon.jsx'
@@ -14,20 +15,20 @@ const DAYS_AHEAD = 5 // zo ver vooruit is de agenda zeker geladen
 
 // Wat elk soort widget heet en wat erin staat. `section`: het onderdeel dat opent als je op de titel tikt.
 export const KINDS = {
-  agenda: { title: 'Agenda', icon: 'calendar', about: 'Je volgende afspraken', section: 'agenda', Body: AgendaWidget },
-  tasks: { title: 'Taken', icon: 'tasks', about: 'Je open taken, meteen af te vinken', section: 'tasks', Body: TasksWidget },
-  mail: { title: 'E-mail', icon: 'mail', about: 'Je nieuwste mails, ongelezen eerst', section: 'mail', Body: MailWidget },
-  news: { title: 'Nieuws', icon: 'news', about: 'De laatste koppen', section: 'news', Body: NewsWidget },
-  weather: { title: 'Weer', icon: 'partly', about: 'Het weer in een plaats die je kiest', Body: WeatherWidget },
-  smc: { title: 'SMC Terminal', icon: 'chart', about: 'Kansen van de scanner en je eigen totalen', Body: SmcWidget },
-  link: { title: 'Link', icon: 'link', about: 'Open een site of app met één tik', Body: LinkWidget },
-  plan: { title: 'Snel plannen', icon: 'plus', about: 'Typ een afspraak of taak', Body: PlanWidget },
-  month: { title: 'Maand', icon: 'calendar', about: 'De hele maand in het klein', section: 'agenda', Body: MonthWidget },
-  note: { title: 'Notitie', icon: 'note', about: 'Iets wat je niet wilt vergeten', Body: NoteWidget }
+  agenda: { title: tr('Agenda'), icon: 'calendar', about: tr('Je volgende afspraken'), section: 'agenda', Body: AgendaWidget },
+  tasks: { title: tr('Taken'), icon: 'tasks', about: tr('Je open taken, meteen af te vinken'), section: 'tasks', Body: TasksWidget },
+  mail: { title: tr('E-mail'), icon: 'mail', about: tr('Je nieuwste mails, ongelezen eerst'), section: 'mail', Body: MailWidget },
+  news: { title: tr('Nieuws'), icon: 'news', about: tr('De laatste koppen'), section: 'news', Body: NewsWidget },
+  weather: { title: tr('Weer'), icon: 'partly', about: tr('Het weer in een plaats die je kiest'), Body: WeatherWidget },
+  smc: { title: 'SMC Terminal', icon: 'chart', about: tr('Kansen van de scanner en je eigen totalen'), Body: SmcWidget },
+  link: { title: tr('Link'), icon: 'link', about: tr('Open een site of app met één tik'), Body: LinkWidget },
+  plan: { title: tr('Snel plannen'), icon: 'plus', about: tr('Typ een afspraak of taak'), Body: PlanWidget },
+  month: { title: tr('Maand'), icon: 'calendar', about: tr('De hele maand in het klein'), section: 'agenda', Body: MonthWidget },
+  note: { title: tr('Notitie'), icon: 'note', about: tr('Iets wat je niet wilt vergeten'), Body: NoteWidget }
 }
 
 const state = (loader, empty) =>
-  loader.data === undefined && !loader.error ? <Loading /> : <p>{loader.error ? 'Laden is niet gelukt.' : empty}</p>
+  loader.data === undefined && !loader.error ? <Loading /> : <p>{loader.error ? tr('Laden is niet gelukt.') : empty}</p>
 
 // Wat er nu bezig is en wat er komt, vandaag eerst.
 function upcoming(events, now, max) {
@@ -39,7 +40,7 @@ function upcoming(events, now, max) {
     for (const event of eventsOnDay(events, day)) {
       if (seen.has(event.key) || (!event.allDay && Math.max(event.end, event.start) <= now.getTime())) continue
       seen.add(event.key)
-      const hour = event.allDay ? (i === 0 ? 'hele dag' : '') : event.start < now.getTime() ? 'nu' : time(event.start)
+      const hour = event.allDay ? (i === 0 ? tr('hele dag') : '') : event.start < now.getTime() ? tr('nu') : time(event.start)
       rows.push({ event, label: [i > 0 && shortDay(day, now), hour].filter(Boolean).join(' ') })
     }
   }
@@ -48,7 +49,7 @@ function upcoming(events, now, max) {
 
 function AgendaWidget({ widget, home }) {
   const rows = upcoming(home.agenda.data?.events || [], home.now, ROWS[widget.size])
-  if (rows.length === 0) return state(home.agenda, 'Geen afspraken de komende dagen.')
+  if (rows.length === 0) return state(home.agenda, tr('Geen afspraken de komende dagen.'))
   return (
     <ul>
       {rows.map(({ event, label }) => (
@@ -71,12 +72,12 @@ function TasksWidget({ widget, home }) {
   const today = dayKey(home.now)
   const groups = groupTasks(home.tasks.data || [], today)
   const open = [...groups.today, ...groups.soon, ...groups.someday]
-  if (open.length === 0) return state(home.tasks, 'Alles is gedaan.')
+  if (open.length === 0) return state(home.tasks, tr('Alles is gedaan.'))
   return (
     <ul>
       {open.slice(0, ROWS[widget.size]).map(task => (
-        <li key={task.id} className={isLate(task, today) ? 'late' : undefined}>
-          <button className="tick" role="checkbox" aria-checked={false} aria-label={`${task.title} klaar`} onClick={() => home.onToggle(task)}>
+        <li key={task.id}>
+          <button className="tick" role="checkbox" aria-checked={false} aria-label={tr('{0} klaar', task.title)} onClick={() => home.onToggle(task)}>
             <i />
           </button>
           <button onClick={() => home.onTask(task)}>
@@ -91,7 +92,7 @@ function TasksWidget({ widget, home }) {
   )
 }
 
-const Calm = ({ home }) => <p>Stil tot je sessie klaar is{home.calm.until && ` om ${time(home.calm.until)}`}.</p>
+const Calm = ({ home }) => <p>{home.calm.until ? tr('Stil tot je sessie klaar is om {0}.', time(home.calm.until)) : tr('Stil tot je sessie klaar is.')}</p>
 
 function MailWidget({ widget, home }) {
   const { mail } = home
@@ -102,12 +103,12 @@ function MailWidget({ widget, home }) {
     return (
       <p>
         <button className="text" onClick={() => home.onSettings('mail')}>
-          E-mail koppelen
+          {tr('E-mail koppelen')}
         </button>
       </p>
     )
   }
-  if (messages.length === 0) return state(mail, 'Je inbox is leeg.')
+  if (messages.length === 0) return state(mail, tr('Je inbox is leeg.'))
   return (
     <ul>
       {messages.map(message => (
@@ -133,12 +134,12 @@ function NewsWidget({ widget, home }) {
     return (
       <p>
         <button className="text" onClick={() => home.onSettings('news')}>
-          Nieuwssite toevoegen
+          {tr('Nieuwssite toevoegen')}
         </button>
       </p>
     )
   }
-  if (items.length === 0) return state(news, 'Geen nieuws.')
+  if (items.length === 0) return state(news, tr('Geen nieuws.'))
   return (
     <ul>
       {items.map(item => (
@@ -191,8 +192,8 @@ function PlanWidget({ home }) {
   const today = dayKey(home.now)
   return (
     <QuickAdd
-      label="Afspraak of taak toevoegen"
-      placeholder="Bv. tandarts morgen 14u30"
+      label={tr('Afspraak of taak toevoegen')}
+      placeholder={tr('Bv. tandarts morgen 14u30')}
       day={today}
       today={today}
       now={home.now}
@@ -231,7 +232,7 @@ function MonthWidget({ home }) {
 function NoteWidget({ widget, home }) {
   return (
     <button className="note" onClick={() => home.onConfigure(widget)}>
-      {widget.text || <span>Tik om iets te schrijven.</span>}
+      {widget.text || <span>{tr('Tik om iets te schrijven.')}</span>}
     </button>
   )
 }
@@ -241,15 +242,15 @@ export function heading(widget, home) {
   const today = dayKey(home.now)
   switch (widget.type) {
     case 'agenda':
-      return { onAdd: () => home.onNewEvent(), addLabel: 'Nieuwe afspraak' }
+      return { onAdd: () => home.onNewEvent(), addLabel: tr('Nieuwe afspraak') }
     case 'tasks':
-      return { info: (home.tasks.data || []).filter(t => !t.done).length, onAdd: () => home.onTask({ date: today }), addLabel: 'Nieuwe taak' }
+      return { info: (home.tasks.data || []).filter(t => !t.done).length, onAdd: () => home.onTask({ date: today }), addLabel: tr('Nieuwe taak') }
     case 'mail':
       return { info: home.calm ? 0 : home.mail.data?.unread }
     case 'month':
       return { title: capitalize(monthAndYear(home.now)) }
     case 'weather':
-      return { title: widget.place || 'Weer', onOpen: () => (widget.lat === undefined ? home.onConfigure(widget) : home.onWeather(widget)) }
+      return { title: widget.place || tr('Weer'), onOpen: () => (widget.lat === undefined ? home.onConfigure(widget) : home.onWeather(widget)) }
     case 'smc':
       return { onOpen: () => openLink(widget.url) }
     case 'note':

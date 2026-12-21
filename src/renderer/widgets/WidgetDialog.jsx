@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useState } from 'react'
 import { TYPES, webAddress } from '../../shared/widgets'
 import { call } from '../api'
@@ -6,14 +7,14 @@ import Icon from '../components/Icon.jsx'
 import { KINDS } from './content.jsx'
 import { SmcHelp } from './smc.jsx'
 
-const SIZES = { s: 'Klein', m: 'Breed', l: 'Groot' }
+const SIZES = { s: tr('Klein'), m: tr('Breed'), l: tr('Groot') }
 
 function PlacePicker({ widget, onPick }) {
   const [name, setName] = useState('')
   const [places, setPlaces] = useState([])
   const [status, setStatus] = useState(null)
   const search = async () => {
-    setStatus({ text: 'Zoeken' })
+    setStatus({ text: tr('Zoeken') })
     try {
       setPlaces(await call('findPlace', name))
       setStatus(null)
@@ -27,8 +28,8 @@ function PlacePicker({ widget, onPick }) {
       <div className="group">
         <div className="row">
           <input
-            aria-label="Plaats"
-            placeholder={widget.place ? `Nu: ${widget.place}` : 'Zoek je gemeente'}
+            aria-label={tr('Plaats')}
+            placeholder={widget.place ? tr('Nu: {0}', widget.place) : tr('Zoek je gemeente')}
             value={name}
             onChange={e => setName(e.target.value)}
             onKeyDown={e => {
@@ -38,7 +39,7 @@ function PlacePicker({ widget, onPick }) {
             }}
           />
           <button type="button" className="text" onClick={search}>
-            Zoeken
+            {tr('Zoeken')}
           </button>
         </div>
         {places.map(p => (
@@ -50,7 +51,7 @@ function PlacePicker({ widget, onPick }) {
         ))}
       </div>
       {status && <p className={status.failed ? 'problem' : 'hint'} role="status">{status.text}</p>}
-      <p className="hint">De plaats gaat naar Open-Meteo om het weer op te halen. Verder niets.</p>
+      <p className="hint">{tr('De plaats gaat naar Open-Meteo om het weer op te halen. Verder niets.')}</p>
     </>
   )
 }
@@ -63,7 +64,7 @@ export default function WidgetDialog({ widget: start, isNew, onSave, onMove, onR
 
   if (!widget) {
     return (
-      <Dialog title="Widget toevoegen" onClose={onClose}>
+      <Dialog title={tr('Widget toevoegen')} onClose={onClose}>
         <div className="group">
           {Object.entries(KINDS).map(([type, kind]) => (
             <button
@@ -95,8 +96,8 @@ export default function WidgetDialog({ widget: start, isNew, onSave, onMove, onR
         id="widget-form"
         onSubmit={event => {
           event.preventDefault()
-          if ((type === 'link' || type === 'smc') && !webAddress(widget.url)) return setError('Dit is geen geldig webadres.')
-          if (type === 'weather' && widget.lat === undefined) return setError('Zoek eerst een plaats en tik erop.')
+          if ((type === 'link' || type === 'smc') && !webAddress(widget.url)) return setError(tr('Dit is geen geldig webadres.'))
+          if (type === 'weather' && widget.lat === undefined) return setError(tr('Zoek eerst een plaats en tik erop.'))
           onSave(widget.url ? { ...widget, url: webAddress(widget.url) } : widget)
         }}
       >
@@ -107,10 +108,10 @@ export default function WidgetDialog({ widget: start, isNew, onSave, onMove, onR
         )}
         {type === 'link' && (
           <div className="group">
-            <input aria-label="Naam" placeholder="Naam" value={widget.name || ''} maxLength={60} onChange={e => set({ name: e.target.value })} />
+            <input aria-label={tr('Naam')} placeholder={tr('Naam')} value={widget.name || ''} maxLength={60} onChange={e => set({ name: e.target.value })} />
             <input
-              aria-label="Webadres"
-              placeholder="Adres, bv. www.vrt.be"
+              aria-label={tr('Webadres')}
+              placeholder={tr('Adres, bv. www.vrt.be')}
               value={widget.url || ''}
               onChange={e => set({ url: e.target.value })}
               autoCapitalize="none"
@@ -124,8 +125,8 @@ export default function WidgetDialog({ widget: start, isNew, onSave, onMove, onR
           <>
             <div className="group">
               <input
-                aria-label="Webadres"
-                placeholder="Adres van SMC Terminal"
+                aria-label={tr('Webadres')}
+                placeholder={tr('Adres van SMC Terminal')}
                 value={widget.url || ''}
                 onChange={e => set({ url: e.target.value })}
                 autoCapitalize="none"
@@ -145,18 +146,18 @@ export default function WidgetDialog({ widget: start, isNew, onSave, onMove, onR
               <div className="row">
                 {widget.place}
                 <button type="button" className="text" onClick={() => set({ lat: undefined, lon: undefined })}>
-                  Andere plaats
+                  {tr('Andere plaats')}
                 </button>
               </div>
             </div>
           ))}
         {type === 'note' && (
           <div className="group">
-            <textarea aria-label="Notitie" placeholder="Schrijf iets" rows={6} maxLength={2000} value={widget.text || ''} onChange={e => set({ text: e.target.value })} />
+            <textarea aria-label={tr('Notitie')} placeholder={tr('Schrijf iets')} rows={6} maxLength={2000} value={widget.text || ''} onChange={e => set({ text: e.target.value })} />
           </div>
         )}
         {TYPES[type].length > 1 && (
-          <div className="segments" role="group" aria-label="Formaat">
+          <div className="segments" role="group" aria-label={tr('Formaat')}>
             {Object.entries(SIZES)
               .filter(([size]) => TYPES[type].includes(size))
               .map(([size, name]) => (
@@ -169,16 +170,16 @@ export default function WidgetDialog({ widget: start, isNew, onSave, onMove, onR
         {!isNew && (
           <div className="group">
             <div className="row">
-              <span className="grow">Verplaatsen</span>
-              <button type="button" className="move" aria-label="Naar voren" onClick={() => onMove(widget.id, -1)}>
+              <span className="grow">{tr('Verplaatsen')}</span>
+              <button type="button" className="move" aria-label={tr('Naar voren')} onClick={() => onMove(widget.id, -1)}>
                 <Icon name="up" />
               </button>
-              <button type="button" className="move" aria-label="Naar achteren" onClick={() => onMove(widget.id, 1)}>
+              <button type="button" className="move" aria-label={tr('Naar achteren')} onClick={() => onMove(widget.id, 1)}>
                 <Icon name="down" />
               </button>
             </div>
             <button type="button" className="danger" onClick={() => onRemove(widget.id)}>
-              Widget verwijderen
+              {tr('Widget verwijderen')}
             </button>
           </div>
         )}

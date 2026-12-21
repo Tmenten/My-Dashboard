@@ -1,3 +1,4 @@
+const { tr } = require('../shared/i18n')
 const { UserError } = require('./errors')
 const { REPEATS } = require('../shared/repeat')
 
@@ -13,23 +14,23 @@ function cleanEvent(input) {
   const time = value => (/^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : '')
   const start = time(input.start)
   const end = start ? time(input.end) : ''
-  if (!title) throw new UserError('Geef de afspraak een naam.')
-  if (!isDay(input.date)) throw new UserError('Kies een datum.')
-  if (end && end < start) throw new UserError('De eindtijd ligt voor de begintijd.')
+  if (!title) throw new UserError(tr('Geef de afspraak een naam.'))
+  if (!isDay(input.date)) throw new UserError(tr('Kies een datum.'))
+  if (end && end < start) throw new UserError(tr('De eindtijd ligt voor de begintijd.'))
   const event = { title, date: input.date, start, end, location: text(input.location, 200), note: text(input.note, 5000) }
   if (color(input.color) !== null) event.color = input.color
   if (Object.hasOwn(REPEATS, input.repeat)) {
     event.repeat = input.repeat
     event.until = isDay(input.until) ? input.until : ''
     event.skip = (Array.isArray(input.skip) ? input.skip : []).filter(isDay)
-    if (event.until && event.until < event.date) throw new UserError('De herhaling stopt voor de eerste keer.')
+    if (event.until && event.until < event.date) throw new UserError(tr('De herhaling stopt voor de eerste keer.'))
   }
   return event
 }
 
 function cleanTask(input) {
   const title = text(input.title, 200)
-  if (!title) throw new UserError('Geef de taak een naam.')
+  if (!title) throw new UserError(tr('Geef de taak een naam.'))
   const task = {
     title,
     note: text(input.note, 5000),
@@ -55,15 +56,15 @@ function cleanTask(input) {
 // Een vak of project, om taken en focustijd bij elkaar te houden.
 function cleanSubject(input) {
   const name = text(input.name, 60)
-  if (!name) throw new UserError('Geef het vak of project een naam.')
+  if (!name) throw new UserError(tr('Geef het vak of project een naam.'))
   return { name, color: color(input.color) ?? 0 }
 }
 
 // Een examen of deadline. Het studieplan zelf bestaat uit gewone taken met dit nummer erbij.
 function cleanExam(input) {
   const title = text(input.title, 100)
-  if (!title) throw new UserError('Geef het examen of de deadline een naam.')
-  if (!isDay(input.date)) throw new UserError('Kies de dag van het examen.')
+  if (!title) throw new UserError(tr('Geef het examen of de deadline een naam.'))
+  if (!isDay(input.date)) throw new UserError(tr('Kies de dag van het examen.'))
   const weekdays = [0, 1, 2, 3, 4, 5, 6].filter(day => !Array.isArray(input.weekdays) || input.weekdays.includes(day))
   return { title, date: input.date, subject: text(input.subject, 60), weekdays }
 }

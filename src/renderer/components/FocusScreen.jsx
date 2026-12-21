@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { breakAfter, clock, duration, isRunning, left, spent } from '../../shared/focus'
 import { time } from '../format'
@@ -16,7 +17,7 @@ const REST = [
   [0, '#0c3b3d', '#2f7566', '#082626'],
   [1, '#114a4b', '#3c7a5e', '#0a2d2b']
 ]
-const SOUNDS = { off: 'Stil', noise: 'Ruis', rain: 'Regen', waves: 'Golven' }
+const SOUNDS = { off: tr('Stil'), noise: tr('Ruis'), rain: tr('Regen'), waves: tr('Golven') }
 const OPEN_ARC = 90 * 60 * 1000 // een sessie zonder einde loopt in anderhalf uur langs de hemel
 
 const channels = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
@@ -93,8 +94,8 @@ function Park({ onPark }) {
       }}
     >
       <input
-        aria-label="Gedachte parkeren"
-        placeholder={parked ? `${parked} geparkeerd bij je taken` : 'Schiet je iets te binnen? Zet het hier.'}
+        aria-label={tr('Gedachte parkeren')}
+        placeholder={parked ? tr('{0} geparkeerd bij je taken', parked) : tr('Schiet je iets te binnen? Zet het hier.')}
         value={text}
         maxLength={200}
         enterKeyHint="done"
@@ -102,7 +103,7 @@ function Park({ onPark }) {
         onChange={event => setText(event.target.value)}
       />
       {text.trim() && (
-        <button className="round" aria-label="Parkeren">
+        <button className="round" aria-label={tr('Parkeren')}>
           <Icon name="check" />
         </button>
       )}
@@ -124,20 +125,20 @@ function Finished({ timer, task, prefs, onNext, onFinishTask }) {
   }
   return (
     <div className="finished">
-      <h2>{worked ? `${duration(Math.round(timer.ran / 60000))} gewerkt` : 'De pauze is voorbij'}</h2>
-      <p>{worked ? 'Mooi. Sta even op, drink iets en kijk in de verte.' : `Klaar voor ronde ${timer.round + 1}?`}</p>
+      <h2>{worked ? tr('{0} gewerkt', duration(Math.round(timer.ran / 60000))) : tr('De pauze is voorbij')}</h2>
+      <p>{worked ? tr('Mooi. Sta even op, drink iets en kijk in de verte.') : tr('Klaar voor ronde {0}?', timer.round + 1)}</p>
       {worked && task && (
         <div className="finished-task">
-          <button type="button" className="tick" role="checkbox" aria-checked={done} aria-label={`${task.title} klaar`} onClick={() => setDone(!done)}>
+          <button type="button" className="tick" role="checkbox" aria-checked={done} aria-label={tr('{0} klaar', task.title)} onClick={() => setDone(!done)}>
             <i>{done && <Icon name="check" />}</i>
           </button>
-          <span>{task.title} is klaar</span>
+          <span>{tr('{0} is klaar', task.title)}</span>
         </div>
       )}
       {worked && task && !done && (
         <input
-          aria-label="Waar ben je gebleven?"
-          placeholder="Waar ben je gebleven? (hoeft niet)"
+          aria-label={tr('Waar ben je gebleven?')}
+          placeholder={tr('Waar ben je gebleven? (hoeft niet)')}
           value={note}
           maxLength={200}
           onChange={event => setNote(event.target.value)}
@@ -147,19 +148,19 @@ function Finished({ timer, task, prefs, onNext, onFinishTask }) {
         {worked ? (
           <>
             <button className="light" disabled={busy} onClick={() => choose('break')}>
-              Pauze van {rest} min
+              {tr('Pauze van {0} min', rest)}
             </button>
             <button disabled={busy} onClick={() => choose('focus')}>
-              {done ? 'Volgende taak' : 'Nog een ronde'}
+              {done ? tr('Volgende taak') : tr('Nog een ronde')}
             </button>
           </>
         ) : (
           <button className="light" disabled={busy} onClick={() => choose('focus')}>
-            Start ronde {timer.round + 1}
+            {tr('Start ronde {0}', timer.round + 1)}
           </button>
         )}
         <button disabled={busy} onClick={() => choose('stop')}>
-          Klaar
+          {tr('Klaar')}
         </button>
       </div>
     </div>
@@ -192,7 +193,7 @@ export default function FocusScreen({ focus, task, prefs, notice, onClose, onPre
     <dialog
       ref={ref}
       className="focus-screen"
-      aria-label={phase === 'break' ? 'Pauze' : 'Focus'}
+      aria-label={phase === 'break' ? tr('Pauze') : tr('Focus')}
       style={{ '--sky': sky, '--horizon': horizon, '--ground': ground }}
       onCancel={event => {
         event.preventDefault()
@@ -205,13 +206,13 @@ export default function FocusScreen({ focus, task, prefs, notice, onClose, onPre
       }}
     >
       <header>
-        <button className="round" aria-label="Focusscherm verkleinen" title="Verkleinen" onClick={onClose}>
+        <button className="round" aria-label={tr('Focusscherm verkleinen')} title={tr('Verkleinen')} onClick={onClose}>
           <Icon name="chevron" />
         </button>
         <label className="focus-sound">
           <Icon name={prefs.focusSound === 'off' ? 'mute' : 'sound'} />
           <select
-            aria-label="Achtergrondgeluid"
+            aria-label={tr('Achtergrondgeluid')}
             value={prefs.focusSound}
             onChange={event => {
               unlock()
@@ -237,11 +238,11 @@ export default function FocusScreen({ focus, task, prefs, notice, onClose, onPre
         <div className="digits" data-long={(timer.length ? rest : spent(timer, now)) >= 3600000}>
           {timer.phase !== 'done' && (
             <>
-              <strong role="timer" aria-label={timer.length ? 'Resterende tijd' : 'Gewerkte tijd'}>
+              <strong role="timer" aria-label={timer.length ? tr('Resterende tijd') : tr('Gewerkte tijd')}>
                 {timer.length ? clock(rest, false) : clock(spent(timer, now), true)}
               </strong>
               <span>
-                {!running ? 'Gepauzeerd' : timer.length ? `tot ${time(now + rest)}` : `gestart om ${time(timer.startedAt)}`}
+                {!running ? tr('Gepauzeerd') : timer.length ? tr('tot {0}', time(now + rest)) : tr('gestart om {0}', time(timer.startedAt))}
               </span>
             </>
           )}
@@ -253,13 +254,13 @@ export default function FocusScreen({ focus, task, prefs, notice, onClose, onPre
           <Finished timer={timer} task={task} prefs={prefs} onNext={onNext} onFinishTask={onFinishTask} />
         ) : (
           <>
-            <h2>{timer.phase === 'break' ? 'Pauze' : timer.title || 'Focus'}</h2>
-            {timer.phase === 'break' && <p>Laat je scherm even los. Je telefoon ook.</p>}
+            <h2>{timer.phase === 'break' ? tr('Pauze') : timer.title || tr('Focus')}</h2>
+            {timer.phase === 'break' && <p>{tr('Laat je scherm even los. Je telefoon ook.')}</p>}
             {timer.phase === 'focus' && task?.steps?.length > 0 && (
               <ul className="focus-steps">
                 {task.steps.map((step, index) => (
                   <li key={index}>
-                    <button className="tick" role="checkbox" aria-checked={step.done} aria-label={`${step.title} klaar`} onClick={() => onStep(task, index)}>
+                    <button className="tick" role="checkbox" aria-checked={step.done} aria-label={tr('{0} klaar', step.title)} onClick={() => onStep(task, index)}>
                       <i>{step.done && <Icon name="check" />}</i>
                     </button>
                     <span className={step.done ? 'is-done' : undefined}>{step.title}</span>
@@ -269,10 +270,10 @@ export default function FocusScreen({ focus, task, prefs, notice, onClose, onPre
             )}
             <div className="focus-buttons">
               <button className="light" onClick={toggle}>
-                {running ? 'Pauzeren' : 'Verder'}
+                {running ? tr('Pauzeren') : tr('Verder')}
               </button>
-              {timer.length > 0 && timer.phase === 'focus' && <button onClick={() => onAction('extend', 5)}>+5 min</button>}
-              <button onClick={onStop}>{timer.phase === 'break' ? 'Pauze overslaan' : 'Stoppen'}</button>
+              {timer.length > 0 && timer.phase === 'focus' && <button onClick={() => onAction('extend', 5)}>{tr('+5 min')}</button>}
+              <button onClick={onStop}>{timer.phase === 'break' ? tr('Pauze overslaan') : tr('Stoppen')}</button>
             </div>
             {timer.phase === 'focus' && <Park onPark={onPark} />}
           </>
@@ -287,19 +288,19 @@ export function FocusPill({ focus, onOpen }) {
   const { timer } = focus
   const now = useClock(focus)
   const done = timer.phase === 'done'
-  const text = done ? 'Klaar' : timer.length ? clock(left(timer, now), false) : clock(spent(timer, now), true)
-  const name = (done ? timer.was : timer.phase) === 'break' ? 'Pauze' : timer.title || 'Focus'
+  const text = done ? tr('Klaar') : timer.length ? clock(left(timer, now), false) : clock(spent(timer, now), true)
+  const name = (done ? timer.was : timer.phase) === 'break' ? tr('Pauze') : timer.title || tr('Focus')
   useEffect(() => {
     document.title = `${text} ${name}`
     return () => {
-      document.title = 'Mijn Dashboard'
+      document.title = tr('Mijn Dashboard')
     }
   }, [text, name])
   return (
-    <button className="focus-pill glass" aria-label={`Focus openen: ${name}, ${text}`} onClick={onOpen}>
+    <button className="focus-pill glass" aria-label={tr('Focus openen: {0}, {1}', name, text)} onClick={onOpen}>
       <i className={isRunning(timer) ? 'live' : undefined} />
       <b>{text}</b>
-      <span>{!isRunning(timer) && !done ? 'Gepauzeerd' : name}</span>
+      <span>{!isRunning(timer) && !done ? tr('Gepauzeerd') : name}</span>
     </button>
   )
 }

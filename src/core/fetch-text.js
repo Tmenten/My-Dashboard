@@ -1,3 +1,4 @@
+const { tr } = require('../shared/i18n')
 const { UserError } = require('./errors')
 
 const MAX_BYTES = 20 * 1024 * 1024
@@ -9,10 +10,10 @@ function parseUrl(input) {
   try {
     url = new URL(text)
   } catch {
-    throw new UserError('Dit is geen geldig webadres. Kopieer het hele adres en plak het opnieuw.')
+    throw new UserError(tr('Dit is geen geldig webadres. Kopieer het hele adres en plak het opnieuw.'))
   }
   if (!['http:', 'https:'].includes(url.protocol)) {
-    throw new UserError('Gebruik een adres dat begint met https://')
+    throw new UserError(tr('Gebruik een adres dat begint met https://'))
   }
   return url.href
 }
@@ -26,7 +27,7 @@ async function fetchText(url, fetchImpl) {
     })
     if (response.ok) {
       const bytes = Buffer.from(await response.arrayBuffer())
-      if (bytes.length > MAX_BYTES) throw new UserError('Dit bestand is te groot om te openen.')
+      if (bytes.length > MAX_BYTES) throw new UserError(tr('Dit bestand is te groot om te openen.'))
       const type = response.headers.get('content-type') || ''
       const declared =
         /charset=["']?([\w-]+)/i.exec(type)?.[1] ||
@@ -35,12 +36,12 @@ async function fetchText(url, fetchImpl) {
     }
   } catch (error) {
     if (error instanceof UserError) throw error
-    throw new UserError('Geen verbinding. Controleer je internet en probeer het opnieuw.')
+    throw new UserError(tr('Geen verbinding. Controleer je internet en probeer het opnieuw.'))
   }
   if ([401, 403, 404, 410].includes(response.status)) {
-    throw new UserError(`Dit adres werkt niet of is niet toegankelijk (code ${response.status}).`)
+    throw new UserError(tr('Dit adres werkt niet of is niet toegankelijk (code {0}).', response.status))
   }
-  throw new UserError(`De website geeft een fout (code ${response.status}). Probeer het later opnieuw.`)
+  throw new UserError(tr('De website geeft een fout (code {0}). Probeer het later opnieuw.', response.status))
 }
 
 function decode(bytes, charset = 'utf-8') {

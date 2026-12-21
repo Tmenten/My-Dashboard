@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 // Toont wat er misging, met wat je eraan kunt doen.
 export default function Problems({ error, errors = [], onRetry }) {
   if (!error && errors.length === 0) return null
@@ -9,7 +10,7 @@ export default function Problems({ error, errors = [], onRetry }) {
           <strong>{e.name}:</strong> {e.message}
         </p>
       ))}
-      <button className="text" onClick={onRetry}>Opnieuw proberen</button>
+      <button className="text" onClick={onRetry}>{tr('Opnieuw proberen')}</button>
     </div>
   )
 }

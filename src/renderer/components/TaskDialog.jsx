@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useRef, useState } from 'react'
 import { addDays } from '../../shared/dates'
 import { duration } from '../../shared/focus'
@@ -26,16 +27,16 @@ function Steps({ steps, onChange }) {
             className="tick"
             role="checkbox"
             aria-checked={step.done}
-            aria-label={`${step.title} klaar`}
+            aria-label={tr('{0} klaar', step.title)}
             onClick={() => change(index, { done: !step.done })}
           >
             <i>{step.done && <Icon name="check" />}</i>
           </button>
-          <input aria-label={`Stap ${index + 1}`} value={step.title} maxLength={200} onChange={e => change(index, { title: e.target.value })} />
+          <input aria-label={tr('Stap {0}', index + 1)} value={step.title} maxLength={200} onChange={e => change(index, { title: e.target.value })} />
           <button
             type="button"
             className="move"
-            aria-label={`${step.title} verwijderen`}
+            aria-label={tr('{0} verwijderen', step.title)}
             onClick={() => onChange(steps.filter((_, i) => i !== index))}
           >
             <Icon name="close" />
@@ -45,8 +46,8 @@ function Steps({ steps, onChange }) {
       <div className="row">
         <input
           ref={field}
-          aria-label="Stap toevoegen"
-          placeholder="Stap toevoegen"
+          aria-label={tr('Stap toevoegen')}
+          placeholder={tr('Stap toevoegen')}
           value={text}
           maxLength={200}
           enterKeyHint="next"
@@ -70,13 +71,13 @@ export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, 
   // Een andere datum of herhaling begint de reeks opnieuw vanaf die dag.
   const setDate = date => set({ date, since: date, ...(!date && { repeat: '' }) })
   const days = [
-    ['Vandaag', today],
-    ['Morgen', addDays(today, 1)],
-    ['Volgende week', addDays(today, 7)],
-    ['Ooit', '']
+    [tr('Vandaag'), today],
+    [tr('Morgen'), addDays(today, 1)],
+    [tr('Volgende week'), addDays(today, 7)],
+    [tr('Ooit'), '']
   ]
   return (
-    <Dialog title={task.id ? 'Taak wijzigen' : 'Nieuwe taak'} onClose={onClose} form="task-form">
+    <Dialog title={task.id ? tr('Taak wijzigen') : tr('Nieuwe taak')} onClose={onClose} form="task-form">
       <form
         id="task-form"
         onSubmit={event => {
@@ -86,18 +87,18 @@ export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, 
       >
         <div className="group">
           <input
-            aria-label="Taak"
-            placeholder="Wat moet je doen?"
+            aria-label={tr('Taak')}
+            placeholder={tr('Wat moet je doen?')}
             value={form.title}
             onChange={e => set({ title: e.target.value })}
             autoFocus={!task.id}
             required
             maxLength={200}
           />
-          <textarea aria-label="Notitie" placeholder="Notitie" value={form.note} onChange={e => set({ note: e.target.value })} maxLength={5000} />
+          <textarea aria-label={tr('Notitie')} placeholder={tr('Notitie')} value={form.note} onChange={e => set({ note: e.target.value })} maxLength={5000} />
         </div>
         <Steps steps={form.steps} onChange={steps => set({ steps })} />
-        <div className="segments" role="group" aria-label="Wanneer">
+        <div className="segments" role="group" aria-label={tr('Wanneer')}>
           {days.map(([label, date]) => (
             <button key={label} type="button" aria-pressed={form.date === date} onClick={() => setDate(date)}>
               {label}
@@ -106,11 +107,11 @@ export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, 
         </div>
         <div className="group">
           <label>
-            Datum
+            {tr('Datum')}
             <input type="date" value={form.date} onChange={e => setDate(e.target.value)} />
           </label>
           <label>
-            Herhalen
+            {tr('Herhalen')}
             <select
               value={form.repeat}
               onChange={e => set({ repeat: e.target.value, date: form.date || today, since: form.date || today })}
@@ -120,9 +121,9 @@ export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, 
           </label>
           <SubjectSelect value={form.subject} onChange={subject => set({ subject })} onNew={onNewSubject} />
           <label>
-            Duurt ongeveer
+            {tr('Duurt ongeveer')}
             <select value={form.minutes || ''} onChange={e => set({ minutes: Number(e.target.value) || undefined })}>
-              <option value="">Weet ik niet</option>
+              <option value="">{tr('Weet ik niet')}</option>
               {[...new Set([...ESTIMATES, ...(form.minutes ? [form.minutes] : [])])]
                 .sort((a, b) => a - b)
                 .map(n => (
@@ -133,23 +134,23 @@ export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, 
             </select>
           </label>
           <label>
-            Belangrijk
+            {tr('Belangrijk')}
             <input type="checkbox" role="switch" checked={form.important} onChange={e => set({ important: e.target.checked })} />
           </label>
         </div>
-        {form.repeat && <p className="hint">Vink je de taak af, dan staat de volgende keer vanzelf klaar.</p>}
+        {form.repeat && <p className="hint">{tr('Vink je de taak af, dan staat de volgende keer vanzelf klaar.')}</p>}
         <div className="group">
           <button type="button" className="text" disabled={!form.title.trim()} onClick={() => onSchedule(form)}>
-            Inplannen op een vrij moment
+            {tr('Inplannen op een vrij moment')}
           </button>
           {task.id && !task.done && (
             <button type="button" className="text" onClick={() => onFocus(task)}>
-              Start focus
+              {tr('Start focus')}
             </button>
           )}
           {task.id && (
             <button type="button" className="danger" onClick={() => onDelete([task])}>
-              Verwijderen
+              {tr('Verwijderen')}
             </button>
           )}
         </div>

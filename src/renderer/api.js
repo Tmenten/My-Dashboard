@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n'
 import { forget, recall as fromDevice, remember } from './remember'
 
 // In de Mac-app praat het venster met de app zelf, in de browser met de server.
@@ -24,11 +25,11 @@ async function askServer(name, input) {
     })
   } catch {
     listener(false)
-    throw new Offline('Geen verbinding met je dashboard. Controleer of Tailscale aanstaat.')
+    throw new Offline(tr('Geen verbinding met je dashboard. Controleer of Tailscale aanstaat.'))
   }
   // Geen toegang meer: dan hoort er ook niets op dit toestel te blijven staan.
   if (response.status === 403) forget()
-  if (!response.ok) throw new Error(`Je dashboard geeft een fout (code ${response.status}). Laad de pagina opnieuw.`)
+  if (!response.ok) throw new Error(tr('Je dashboard geeft een fout (code {0}). Laad de pagina opnieuw.', response.status))
   const result = await response.json()
   listener(true)
   if (result.ok) remember(name, input, result.data)

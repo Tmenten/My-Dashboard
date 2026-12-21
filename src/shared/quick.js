@@ -1,5 +1,6 @@
 const { addDays, fromKey, dayKey, mondayOf } = require('./dates')
 const { nextDay } = require('./repeat')
+const { lang } = require('./i18n')
 
 const WEEKDAYS = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag']
 const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december']
@@ -77,6 +78,72 @@ const DATES = [
   [/(?<![\d/])(?:op\s+)?(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?(?![\d/])/i, (m, today) => dateFrom(m[1], Number(m[2]), m[3], today)]
 ]
 
+const DAYS_EN = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+const MONTHS_EN = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+const HOUR_EN = String.raw`(\d{1,2})(?:[:.](\d{2})(?!\d))?\s*(am|pm|h)?(?![a-z\d])`
+const MONTH_EN = MONTHS_EN.map(name => `${name}|${name.slice(0, 3)}`).join('|')
+
+// "3pm" is 15 uur. Zonder am of pm is "at 3" in de namiddag, en "at 9" in de voormiddag.
+function clockEn(hour, minute, half) {
+  let h = Number(hour)
+  const mark = String(half || '').toLowerCase()
+  if (mark === 'am' || mark === 'pm') {
+    if (h < 1 || h > 12) return null
+    h = (h % 12) + (mark === 'pm' ? 12 : 0)
+  } else if (!mark && !minute && h > 0 && h < 7) h += 12
+  return clock(h, minute)
+}
+const upcoming = (index, today) => {
+  const key = addDays(mondayOf(today), index)
+  return key > today ? key : addDays(key, 7)
+}
+const monthOf = name => MONTHS_EN.findIndex(full => full.startsWith(name.toLowerCase())) + 1
+
+const ENGLISH = {
+  times: [
+    // from 2 to 3pm, 14:00-15:30, 10am until 11
+    [new RegExp(String.raw`(?<![\d/:])(from\s+)?${HOUR_EN}\s*(?:-|–|to|until|till)\s*${HOUR_EN}(?![/:])`, 'i'), m => {
+      if (!m[1] && ![m[3], m[4], m[6], m[7]].some(Boolean)) return null
+      const end = clockEn(m[5], m[6], m[7])
+      let start = clockEn(m[2], m[3], m[4] || m[7])
+      if (start && end && start >= end) start = clockEn(m[2], m[3], m[4])
+      return start && end && end > start ? { start, end } : null
+    }],
+    [new RegExp(String.raw`(?<![\d/:])(at\s+)?${HOUR_EN}(?![/:])`, 'i'), m => {
+      if (!m[1] && !m[3] && !m[4]) return null
+      if (!m[1] && m[4]?.toLowerCase() === 'h') return null // "2h walk" is een duur
+      const start = clockEn(m[2], m[3], m[4])
+      return start && { start }
+    }]
+  ],
+  every: [
+    [new RegExp(String.raw`\bevery\s+(${DAYS_EN.join('|')})\b`, 'i'), (m, today) => {
+      const key = addDays(mondayOf(today), DAYS_EN.indexOf(m[1].toLowerCase()))
+      return { repeat: 'week', date: key < today ? addDays(key, 7) : key }
+    }],
+    [/\bevery\s+(?:weekday|workday)\b/i, (m, today) => ({ repeat: 'workday', date: nextDay('workday', today, addDays(today, -1)) })],
+    [/\b(?:every\s+(?:other|second|two|2)\s+weeks?|fortnightly)\b/i, () => ({ repeat: 'twoweeks' })],
+    [/\b(?:every\s+day|daily)\b/i, () => ({ repeat: 'day' })],
+    [/\b(?:every\s+week|weekly)\b/i, () => ({ repeat: 'week' })],
+    [/\b(?:every\s+month|monthly)\b/i, () => ({ repeat: 'month' })],
+    [/\b(?:every\s+year|yearly|annually)\b/i, () => ({ repeat: 'year' })]
+  ],
+  dates: [
+    [/\bday after tomorrow\b/i, (m, today) => addDays(today, 2)],
+    [/\btomorrow\b/i, (m, today) => addDays(today, 1)],
+    [/\btoday\b/i, (m, today) => today],
+    [new RegExp(String.raw`\b(?:on\s+)?(next\s+)?(${DAYS_EN.join('|')})\b`, 'i'), (m, today) => {
+      const index = DAYS_EN.indexOf(m[2].toLowerCase())
+      return m[1] ? addDays(mondayOf(today), 7 + index) : upcoming(index, today)
+    }],
+    [/\bnext week\b/i, (m, today) => addDays(today, 7)],
+    [new RegExp(String.raw`\b(?:on\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(${MONTH_EN})\b(?:\s+(20\d{2})\b)?`, 'i'), (m, today) => dateFrom(m[1], monthOf(m[2]), m[3], today)],
+    [new RegExp(String.raw`\b(?:on\s+)?(${MONTH_EN})\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!:)(?:,?\s+(20\d{2})\b)?`, 'i'), (m, today) => dateFrom(m[2], monthOf(m[1]), m[3], today)],
+    [/(?<![\d/])(?:on\s+)?(\d{1,2})\/(\d{1,2})(?:\/(20\d{2}))?(?![\d/])/i, (m, today) => dateFrom(m[1], Number(m[2]), m[3], today)]
+  ]
+}
+const RULES = { nl: { times: TIMES, every: EVERY, dates: DATES }, en: ENGLISH }
+
 function take(text, patterns, today) {
   for (const [pattern, read] of patterns) {
     for (const match of text.matchAll(new RegExp(pattern.source, 'gi'))) {
@@ -90,10 +157,11 @@ function take(text, patterns, today) {
 // Leest "tandarts morgen 14u30" als titel, dag en tijd. Met een tijd is het een afspraak, zonder een taak.
 // Zonder dag in de tekst geldt `day`; die mag leeg zijn voor een taak zonder datum.
 function parseQuick(input, { day, today, duration }) {
-  const [every, without] = take(String(input), EVERY, today)
-  const [named, rest] = take(without, DATES, today)
+  const rules = RULES[lang()]
+  const [every, without] = take(String(input), rules.every, today)
+  const [named, rest] = take(without, rules.dates, today)
   const date = named || every?.date || (every && (day || today))
-  const [times, left] = take(rest, TIMES)
+  const [times, left] = take(rest, rules.times)
   const title = left.replace(/\s+/g, ' ').replace(/^[\s,]+|[\s,]+$/g, '')
   if (!title) return null
   const name = title.charAt(0).toUpperCase() + title.slice(1)

@@ -40,7 +40,7 @@ async function checkOffline(browser, url, owner) {
 
   await page.context().setOffline(true)
   await page.reload()
-  await page.getByText(/Geen verbinding\. Je ziet je gegevens van/).waitFor()
+  await page.getByText(/Geen verbinding\. .*Je ziet je gegevens van/).waitFor()
   await page.locator('.widget').getByText('Verjaardag Noor').waitFor()
   if (process.env.SMOKE_SHOTS) await page.screenshot({ path: path.join(process.env.SMOKE_SHOTS, 'offline.png') })
 

@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { eventsOnDay, dayKey } from '../../shared/dates'
 import { duration } from '../../shared/focus'
 import { currentMoment } from '../../shared/slots'
@@ -42,22 +43,22 @@ export default function NowCard({ agenda, tasks, sessions, focus, prefs, now, on
   let detail
   if (busy) {
     title = busy.title
-    detail = `Nog tot ${time(busy.end)}${next ? `, daarna ${next.title} om ${time(next.start)}` : ''}`
+    detail = tr('Nog tot {0}{1}', time(busy.end), next ? tr(', daarna {0} om {1}', next.title, time(next.start)) : '')
   } else if (next && now.getHours() < 6) {
-    title = `Je dag begint om ${time(next.start)}`
+    title = tr('Je dag begint om {0}', time(next.start))
     detail = next.title
   } else if (next) {
-    title = free < 60 ? `Nog ${free} min vrij` : `${duration(free)} vrij`
-    detail = `Om ${time(next.start)}: ${next.title}`
+    title = free < 60 ? tr('Nog {0} min vrij', free) : tr('{0} vrij', duration(free))
+    detail = tr('Om {0}: {1}', time(next.start), next.title)
   } else {
-    title = 'Geen afspraken meer'
-    detail = 'De rest van de dag is aan jou.'
+    title = tr('Geen afspraken meer')
+    detail = tr('De rest van de dag is aan jou.')
   }
 
   return (
-    <section className="now-card" aria-label="Nu">
+    <section className="now-card" aria-label={tr('Nu')}>
       <div className="now-moment">
-        <h2>{agenda.data ? title : 'Je dag laden'}</h2>
+        <h2>{agenda.data ? title : tr('Je dag laden')}</h2>
         {agenda.data && <p>{detail}</p>}
       </div>
       <DayLine events={events} sessions={sessions.filter(s => s.day === today)} now={now} from={prefs.dayStart} to={prefs.dayEnd} />
@@ -65,17 +66,17 @@ export default function NowCard({ agenda, tasks, sessions, focus, prefs, now, on
         {timer ? (
           <>
             <div>
-              <small>{timer.phase === 'done' ? 'Net afgerond' : timer.phase === 'break' ? 'Je hebt pauze' : 'Je werkt aan'}</small>
-              <strong>{timer.phase === 'break' || (timer.phase === 'done' && timer.was === 'break') ? 'Pauze' : timer.title || 'Focus'}</strong>
+              <small>{timer.phase === 'done' ? tr('Net afgerond') : timer.phase === 'break' ? tr('Je hebt pauze') : tr('Je werkt aan')}</small>
+              <strong>{timer.phase === 'break' || (timer.phase === 'done' && timer.was === 'break') ? tr('Pauze') : timer.title || tr('Focus')}</strong>
             </div>
             <button className="start" onClick={onOpen}>
-              Openen
+              {tr('Openen')}
             </button>
           </>
         ) : task ? (
           <>
-            <button className="now-task" onClick={onChoose} title="Iets anders kiezen">
-              <small>{task.subject ? <SubjectTag id={task.subject} /> : 'Begin met'}</small>
+            <button className="now-task" onClick={onChoose} title={tr('Iets anders kiezen')}>
+              <small>{task.subject ? <SubjectTag id={task.subject} /> : tr('Begin met')}</small>
               <strong>{task.title}</strong>
             </button>
             <button className="start" onClick={() => onStart(task, minutes)}>
@@ -86,20 +87,22 @@ export default function NowCard({ agenda, tasks, sessions, focus, prefs, now, on
         ) : (
           <>
             <div>
-              <small>Vandaag</small>
-              <strong>{tasks.data?.some(t => t.done === today) ? 'Alles is klaar. Goed gedaan.' : 'Wat wil je vandaag af krijgen?'}</strong>
+              <small>{tr('Vandaag')}</small>
+              <strong>{tasks.data?.some(t => t.done === today) ? tr('Alles is klaar. Goed gedaan.') : tr('Wat wil je vandaag af krijgen?')}</strong>
             </div>
             <button className="start" onClick={onNewTask}>
               <Icon name="plus" />
-              Taak
+              {tr('Taak')}
             </button>
           </>
         )}
       </div>
-      <p className="now-goal">
-        <span style={{ '--part': Math.min(1, focus.today / prefs.dailyGoal) }} aria-hidden="true" />
-        {focus.today >= prefs.dailyGoal ? `Dagdoel gehaald: ${duration(focus.today)} gefocust` : `${duration(focus.today)} van ${duration(prefs.dailyGoal)} gefocust`}
-      </p>
+      {sessions.length > 0 && (
+        <p className="now-goal">
+          <span style={{ '--part': Math.min(1, focus.today / prefs.dailyGoal) }} aria-hidden="true" />
+          {focus.today >= prefs.dailyGoal ? tr('Dagdoel gehaald: {0} gefocust', duration(focus.today)) : tr('{0} van {1} gefocust', duration(focus.today), duration(prefs.dailyGoal))}
+        </p>
+      )}
     </section>
   )
 }

@@ -1,3 +1,4 @@
+import { tr } from '../../shared/i18n'
 import { useState } from 'react'
 import { KINDS, heading } from '../widgets/content.jsx'
 import { useArrange } from '../widgets/useArrange'
@@ -34,8 +35,8 @@ function Widget({ widget, home, editing, onRemove }) {
       </div>
       {editing && (
         <>
-          <button className="cover" aria-label={`${name} aanpassen`} onClick={() => home.onConfigure(widget)} />
-          <button className="remove" aria-label={`${name} verwijderen`} onClick={() => onRemove(widget.id)}>
+          <button className="cover" aria-label={tr('{0} aanpassen', name)} onClick={() => home.onConfigure(widget)} />
+          <button className="remove" aria-label={tr('{0} verwijderen', name)} onClick={() => onRemove(widget.id)}>
             <i />
           </button>
         </>
@@ -71,14 +72,14 @@ export default function Home({ items, top, onChange, onRemoved, ...given }) {
         <div className="edit-bar">
           <button className="glass" onClick={() => setOpen({ add: true })}>
             <Icon name="plus" />
-            Widget
+            {tr('Widget')}
           </button>
           <button className="glass tinted" onClick={() => setEditing(false)}>
-            Klaar
+            {tr('Klaar')}
           </button>
         </div>
       )}
-      {editing && <p className="edit-hint">Sleep om te verplaatsen, tik om aan te passen.</p>}
+      {editing && <p className="edit-hint">{tr('Sleep om te verplaatsen, tik om aan te passen.')}</p>}
       <div
         className="widgets"
         ref={grid}
@@ -94,7 +95,7 @@ export default function Home({ items, top, onChange, onRemoved, ...given }) {
       </div>
       {!editing && (
         <button className="edit-home" onClick={() => setEditing(true)}>
-          {items.length > 0 ? 'Home aanpassen' : 'Widgets toevoegen'}
+          {items.length > 0 ? tr('Home aanpassen') : tr('Widgets toevoegen')}
         </button>
       )}
 

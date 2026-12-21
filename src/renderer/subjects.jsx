@@ -1,3 +1,4 @@
+import { tr } from '../shared/i18n'
 import { createContext, useContext } from 'react'
 
 // Vakken en projecten, overal te gebruiken zonder ze door te geven.
@@ -22,15 +23,15 @@ export function SubjectSelect({ value, onChange, onNew }) {
   const subjects = useContext(Subjects)
   return (
     <label>
-      Vak of project
+      {tr('Vak of project')}
       <select value={subjects.some(s => s.id === value) ? value : ''} onChange={event => (event.target.value === '+' ? onNew(onChange) : onChange(event.target.value))}>
-        <option value="">Geen</option>
+        <option value="">{tr('Geen')}</option>
         {subjects.map(s => (
           <option key={s.id} value={s.id}>
             {s.name}
           </option>
         ))}
-        {onNew && <option value="+">Nieuw</option>}
+        {onNew && <option value="+">{tr('Nieuw')}</option>}
       </select>
     </label>
   )
