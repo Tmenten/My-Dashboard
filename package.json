@@ -1,0 +1,49 @@
+{
+  "name": "ai-assistant-dashboard",
+  "version": "1.0.0",
+  "description": "AI Assistant Dashboard for personal management",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "test": "jest"
+  },
+  "dependencies": {
+    "electron": "^30.0.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "axios": "^1.6.0",
+    "electron-store": "^8.1.0"
+  },
+  "devDependencies": {
+    "electron-builder": "^24.0.0",
+    "jest": "^29.0.0",
+    "@types/electron": "^1.4.0"
+  },
+  "build": {
+    "appId": "com.aiassistant.dashboard",
+    "productName": "AI Assistant Dashboard",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "${productName}_${version}_${arch}.${ext}"
+    },
+    "mac": {
+      "target": "dmg",
+      "artifactName": "${productName}_${version}_${arch}.${ext}"
+    },
+    "linux": {
+      "target": "AppImage",
+      "artifactName": "${productName}_${version}_${arch}.${ext}"
+    }
+  },
+  "author": "AI Assistant Dashboard Team",
+  "license": "MIT"
+}
