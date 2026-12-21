@@ -1,7 +1,7 @@
 import { addDays, dayKey, fromKey } from '../shared/dates'
 
 const format = options => {
-  const formatter = new Intl.DateTimeFormat('nl-NL', options)
+  const formatter = new Intl.DateTimeFormat('nl-BE', options)
   return value => formatter.format(value)
 }
 

@@ -5,8 +5,9 @@ const DEFAULTS = {
   events: [],
   calendars: [],
   feeds: [
-    { id: 'nos', name: 'NOS', url: 'https://feeds.nos.nl/nosnieuwsalgemeen' },
-    { id: 'nu', name: 'NU.nl', url: 'https://www.nu.nl/rss/Algemeen' }
+    { id: 'vrt', name: 'VRT NWS', url: 'https://www.vrt.be/vrtnws/nl.rss.articles.xml' },
+    { id: 'hln', name: 'HLN', url: 'https://www.hln.be/home/rss.xml' },
+    { id: 'demorgen', name: 'De Morgen', url: 'https://www.demorgen.be/in-het-nieuws/rss.xml' }
   ],
   mail: null
 }
@@ -20,6 +21,8 @@ class Store {
     if (!fs.existsSync(this.file)) return
     try {
       Object.assign(this.data, JSON.parse(fs.readFileSync(this.file, 'utf8')))
+      // De eerste versie begon met Nederlandse sites. Vervang ze, behalve als de lijst zelf is aangepast.
+      if (this.data.feeds.map(f => f.id).join() === 'nos,nu') this.data.feeds = structuredClone(DEFAULTS.feeds)
     } catch {
       // Beschadigd bestand: apart zetten in plaats van overschrijven.
       fs.renameSync(this.file, `${this.file}.beschadigd-${Date.now()}`)

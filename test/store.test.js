@@ -17,6 +17,18 @@ test('gegevens blijven bewaard en een beschadigd bestand wordt apart gezet', t =
   assert.ok(fs.readdirSync(folder).some(f => f.includes('beschadigd')))
 })
 
+test('de oude Nederlandse beginlijst wordt vervangen, een eigen lijst niet', t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dashboard-test-'))
+  t.after(() => fs.rmSync(folder, { recursive: true }))
+  const feedsAfter = ids => {
+    new Store(folder).update({ feeds: ids.map(id => ({ id })) })
+    return new Store(folder).data.feeds.map(f => f.id)
+  }
+  assert.deepEqual(feedsAfter(['nos', 'nu']), ['vrt', 'hln', 'demorgen'])
+  assert.deepEqual(feedsAfter(['nos']), ['nos'])
+  assert.deepEqual(feedsAfter([]), [])
+})
+
 test('afspraken worden gecontroleerd', () => {
   const ok = { title: ' Tandarts ', date: '2026-12-21', start: '09:00', end: '09:30' }
   assert.equal(cleanEvent(ok).title, 'Tandarts')

@@ -150,7 +150,7 @@ function MailSettings({ mail, onChange }) {
         {!knownHost && (
           <label>
             IMAP-server
-            <input value={host} onChange={e => setHost(e.target.value)} placeholder="imap.voorbeeld.nl" required />
+            <input value={host} onChange={e => setHost(e.target.value)} placeholder="imap.voorbeeld.be" required />
           </label>
         )}
         <label>
