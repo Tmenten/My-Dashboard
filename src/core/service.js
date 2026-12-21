@@ -6,7 +6,7 @@ const { focusMethods, mergeSessions } = require('./focus')
 const { parseUrl } = require('./fetch-text')
 const { getAgenda, findCalendar, pickEvents } = require('./calendar')
 const { getNews, findFeed } = require('./news')
-const { getMail, getMessage, markMessage, searchMail } = require('./mail')
+const { countUnread, getMail, getMessage, markAllRead, markMessage, markUnread, moveMessage, restoreMessage, searchMail, sendMessage } = require('./mail')
 const { findPlace, getWeather } = require('./weather')
 const { getSmc } = require('./smc')
 const { cleanPrefs } = require('../shared/prefs')
@@ -134,6 +134,12 @@ function createService({ store, fetchImpl, secrets, notifier }) {
     message: async uid =>
       getMessage(await mailAccount(), uid, { markRead: cleanPrefs(store.data.prefs).markRead }),
     markMessage: async ({ uid, read }) => markMessage(await mailAccount(), uid, read === true),
+    moveMessage: async ({ uid, to }) => moveMessage(await mailAccount(), uid, to),
+    restoreMessage: async ({ uid, from }) => restoreMessage(await mailAccount(), uid, from),
+    countUnread: async () => countUnread(await mailAccount()),
+    markAllRead: async days => markAllRead(await mailAccount(), days),
+    markUnread: async uids => markUnread(await mailAccount(), Array.isArray(uids) ? uids : []),
+    sendMessage: async input => sendMessage(await mailAccount(), input || {}, cleanPrefs(store.data.prefs).name),
 
     savePrefs: changes => {
       store.update({ prefs: cleanPrefs({ ...store.data.prefs, ...changes }) })

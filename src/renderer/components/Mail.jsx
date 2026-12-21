@@ -4,7 +4,7 @@ import { when } from '../format'
 import Icon from './Icon.jsx'
 import Problems from './Problems.jsx'
 
-export default function Mail({ data, error, loading, reload, now, onOpen, onSettings, openUid }) {
+export default function Mail({ data, error, loading, reload, now, onOpen, onSettings, onCompose, onReadAll, openUid }) {
   const [onlyUnread, setOnlyUnread] = useState(false)
   const messages = (data?.messages || []).filter(m => !onlyUnread || m.unread)
   return (
@@ -16,12 +16,22 @@ export default function Mail({ data, error, loading, reload, now, onOpen, onSett
       <Problems error={error} onRetry={reload} />
 
       {data?.messages.length > 0 && (
-        <div className="segments" role="group" aria-label={tr('Welke e-mail')}>
-          <button aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>
-            {tr('Alles')}
-          </button>
-          <button aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>
-            {tr('Ongelezen')}
+        <div className="mail-head">
+          <div className="segments" role="group" aria-label={tr('Welke e-mail')}>
+            <button aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>
+              {tr('Alles')}
+            </button>
+            <button aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>
+              {tr('Ongelezen')} {data.unread > 0 && data.unread}
+            </button>
+          </div>
+          {data.unread > 0 && (
+            <button className="round" aria-label={tr('Opruimen: veel tegelijk op gelezen')} title={tr('Opruimen: veel tegelijk op gelezen')} onClick={onReadAll}>
+              <Icon name="readAll" />
+            </button>
+          )}
+          <button className="round" aria-label={tr('Nieuwe e-mail')} title={tr('Nieuwe e-mail')} onClick={onCompose}>
+            <Icon name="compose" />
           </button>
         </div>
       )}
@@ -56,7 +66,7 @@ export default function Mail({ data, error, loading, reload, now, onOpen, onSett
       {data === undefined && loading && <p className="quiet">{tr('E-mail laden')}</p>}
       {data === null && !error && (
         <div className="empty">
-          <p>{tr('Koppel je e-mail om je inbox hier te lezen. Een geopende e-mail komt op gelezen te staan. Verder verandert het dashboard niets.')}</p>
+          <p>{tr('Koppel je e-mail om je inbox hier te lezen. Een geopende e-mail komt op gelezen te staan. Beantwoorden, archiveren en verwijderen kan ook.')}</p>
           <button className="filled" onClick={onSettings}>
             {tr('E-mail koppelen')}
           </button>

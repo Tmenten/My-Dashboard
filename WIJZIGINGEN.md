@@ -1,5 +1,11 @@
 # Wat er nieuw is
 
+## 2.6
+
+- E-mail beantwoorden en versturen, ook naar iedereen in het gesprek.
+- Archiveren en verwijderen, met een knop om het terug te draaien. Op een computer opent daarna vanzelf de volgende mail.
+- Een volle inbox opruimen: zet alles, of alles ouder dan een week of een maand, in één keer op gelezen.
+
 ## 2.5
 
 - Meldingen op je telefoon en computer: voor afspraken, aan het einde van een sessie of pauze, 's morgens en 's avonds. Je kiest zelf welke en wanneer, en of de inhoud op je vergrendelde scherm mag.

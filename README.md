@@ -73,7 +73,7 @@ open internet en is ook niet te openen vanaf je gewone thuisnetwerk zonder Tails
 - **Talen**: Nederlands en Engels. Kies de taal bij Instellingen, Uiterlijk. Ook snel plannen verstaat dan Engels, zoals "dentist tomorrow 2:30pm".
 - **Aanpassen**: licht of donker, kleur, achtergrond, tekstgrootte, en welke onderdelen je ziet en in welke volgorde. De instellingen gelden op al je toestellen die dezelfde server gebruiken.
 - **Nieuws**: koppen van VRT NWS, HLN en De Morgen. Bij Instellingen voeg je andere sites toe, haal je ze weg of verberg je berichten over bepaalde onderwerpen.
-- **E-mail**: lees je inbox van Gmail, iCloud of een andere dienst met IMAP. Gmail en iCloud vragen een app-wachtwoord; bij Instellingen staat hoe je dat maakt. Open je een bericht, dan staat het daarna op gelezen, ook in je andere mailapps. Dat kun je per bericht terugdraaien of bij Instellingen uitzetten. Berichten staan er met hun eigen opmaak, zonder scripts en zonder de onzichtbare plaatjes waarmee afzenders zien dat je een mail opende. Ook andere afbeeldingen kunnen dat verraden: bij Instellingen laat je ze pas laden als je erom vraagt. Het dashboard verstuurt en verwijdert niets. Outlook.com en Hotmail werken niet, omdat Microsoft inloggen met een wachtwoord heeft uitgezet.
+- **E-mail**: lees en beantwoord je inbox van Gmail, iCloud of een andere dienst met IMAP. Gmail en iCloud vragen een app-wachtwoord; bij Instellingen staat hoe je dat maakt. Open je een bericht, dan staat het daarna op gelezen, ook in je andere mailapps. Dat kun je per bericht terugdraaien of bij Instellingen uitzetten. Berichten staan er met hun eigen opmaak, zonder scripts en zonder de onzichtbare plaatjes waarmee afzenders zien dat je een mail opende. Ook andere afbeeldingen kunnen dat verraden: bij Instellingen laat je ze pas laden als je erom vraagt. Antwoorden, een nieuwe mail sturen, archiveren en verwijderen kan ook. Verwijderde mail gaat naar je prullenbak en is met één tik terug. Een volle inbox zet je in één keer op gelezen, bijvoorbeeld alles ouder dan een maand. Bijlagen meesturen kan niet. Outlook.com en Hotmail werken niet, omdat Microsoft inloggen met een wachtwoord heeft uitgezet.
 
 Alles wordt elke 10 minuten ververst. Bij Instellingen, Uiterlijk maak je daar 5, 30 of 60 minuten van.
 
@@ -89,7 +89,7 @@ Alles wordt elke 10 minuten ververst. Bij Instellingen, Uiterlijk maak je daar 5
 | Opdracht | Wat het doet |
 | --- | --- |
 | `npm start` | Bouwt en start de app |
-| `npm test` | Test agenda, taken, dagplanning, meldingen, focus, studieplan, snel toevoegen, nieuws, weer, widgets, opslag en toegang |
+| `npm test` | Test agenda, taken, dagplanning, meldingen, e-mail, focus, studieplan, snel toevoegen, nieuws, weer, widgets, opslag en toegang |
 | `npm run test:app` | Start de echte app en loopt hem na (eerst `npm install --no-save playwright-core`) |
 | `npm run server` | Start de serverversie op http://127.0.0.1:3000, alleen op je eigen computer |
 | `npm run test:server` | Loopt de serverversie na in Chrome (eerst `npm install --no-save playwright-core`) |

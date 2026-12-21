@@ -403,8 +403,19 @@ input[role='switch']:disabled { opacity: 0.45; }
 .message-meta { margin: 0 0.5rem 1rem; font-size: 0.93rem; color: var(--second); overflow-wrap: anywhere; }
 .message-meta strong { color: var(--label); }
 .message-text { margin-bottom: 1.1rem; padding: 1.1rem; border-radius: 1.4rem; background: var(--group); white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
-.mail-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
-.mail-actions button { min-height: 2.75rem; padding: 0 1rem; border-radius: 1.4rem; background: var(--group); color: var(--tint); font-size: 0.93rem; font-weight: 500; }
+.mail-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: hidden; max-width: 34rem; margin-bottom: 1rem; border-radius: 1.4rem; background: var(--group); }
+.mail-actions button { display: grid; justify-items: center; align-content: center; gap: 0.2rem; min-height: 3.6rem; padding: 0.3rem 0; border-radius: 0; color: var(--tint); font-size: 0.7rem; font-weight: 500; letter-spacing: -0.02em; }
+.mail-actions button:active { transform: none; background: var(--press); }
+.mail-actions .icon { width: 1.35rem; height: 1.35rem; }
+.mail-actions span { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
+.mail-frame + .text, .message-text + .text { margin-top: 0.8rem; }
+.mail-head { display: flex; align-items: center; gap: 0.3rem; }
+.mail-head .segments { flex: 1; }
+.mail-head .segments button { flex: 1 0 auto; }
+.compose textarea { min-height: min(22rem, 40vh); }
+.group > textarea:focus-visible { border-radius: 0.2rem 0.2rem 1.4rem 1.4rem; }
+.compose .quoted { color: var(--second); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.9rem; }
+.compose .quoted + * { margin-top: 1rem; }
 .mail-actions ~ .hint { margin-top: 0; }
 .mail-frame { overflow: hidden; margin: 0 -0.35rem; border-radius: 1.4rem; background: #fff; }
 .mail-frame iframe { display: block; border: 0; color-scheme: light; transform-origin: 0 0; }
