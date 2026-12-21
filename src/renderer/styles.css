@@ -370,7 +370,12 @@ input[role='switch']:disabled { opacity: 0.45; }
 .message-meta { margin: 0 0.5rem 1rem; font-size: 0.93rem; color: var(--second); overflow-wrap: anywhere; }
 .message-meta strong { color: var(--label); }
 .message-text { margin-bottom: 1.1rem; padding: 1.1rem; border-radius: 1.4rem; background: var(--group); white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
-.message-text ~ .hint { margin-top: 0; }
+.mail-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+.mail-actions button { min-height: 2.75rem; padding: 0 1rem; border-radius: 1.4rem; background: var(--group); color: var(--tint); font-size: 0.93rem; font-weight: 500; }
+.mail-actions ~ .hint { margin-top: 0; }
+.mail-frame { overflow: hidden; margin: 0 -0.35rem; border-radius: 1.4rem; background: #fff; }
+.mail-frame iframe { display: block; border: 0; color-scheme: light; transform-origin: 0 0; }
+.inline { color: var(--tint); font-weight: 600; }
 
 .toast { position: fixed; z-index: 3; bottom: 1.5rem; left: 50%; display: flex; align-items: center; gap: 0.8rem; width: max-content; max-width: calc(100vw - 2rem); min-height: 3.1rem; padding: 0.3rem 1.2rem; border-radius: 1.6rem; background: var(--sheet-head); transform: translateX(-50%); }
 .toast .text { flex: none; font-weight: 600; }
