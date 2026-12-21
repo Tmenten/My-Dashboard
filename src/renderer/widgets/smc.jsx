@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react'
 import { call, openLink } from '../api'
 import { count } from '../format'
 import { useLoader } from '../useLoader'
+import Loading from './Loading.jsx'
 
 const money = new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 })
 const percent = new Intl.NumberFormat('nl-BE', { style: 'percent', signDisplay: 'exceptZero', minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -20,7 +21,7 @@ const Change = ({ value }) =>
 
 export function SmcWidget({ widget, stamp }) {
   const { data, error } = useSmc(widget.url, stamp)
-  if (!data) return <p>{error || 'Laden'}</p>
+  if (!data) return error ? <p>{error}</p> : <Loading />
   const small = widget.size === 's'
   const open = ticker => openLink(new URL(`/?tab=chart&sym=${encodeURIComponent(ticker)}`, widget.url).href)
   return (

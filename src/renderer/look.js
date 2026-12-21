@@ -26,5 +26,9 @@ export function startLook() {
     look = {}
   }
   paint()
+}
+
+// Het toestel wisselt zelf tussen licht en donker.
+export function followDevice() {
   dark.addEventListener('change', paint)
 }

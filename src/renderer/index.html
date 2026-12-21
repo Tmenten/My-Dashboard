@@ -12,8 +12,21 @@
   <meta name="theme-color" content="#d5e4fa">
   <meta name="color-scheme" content="light dark">
   <link rel="stylesheet" href="renderer.css">
+  <script src="look.js"></script>
 </head>
 <body>
+  <div id="splash" role="status" aria-label="Dashboard laden">
+    <svg viewBox="0 0 512 512" aria-hidden="true">
+      <rect width="512" height="512" fill="#14304a"/>
+      <g fill="none" stroke-linecap="round" stroke-width="45">
+        <path pathLength="1" stroke="#b9ccdb" d="M116 140h160"/>
+        <path pathLength="1" stroke="#ffc83d" d="M100 256h440"/>
+        <path pathLength="1" stroke="#fff" d="M116 371h235"/>
+      </g>
+      <circle cx="100" cy="256" r="48.500" fill="#ffc83d"/>
+    </svg>
+    <p>Dit duurt langer dan normaal. Controleer je verbinding.</p>
+  </div>
   <div id="root"></div>
   <script src="renderer.js"></script>
 </body>
