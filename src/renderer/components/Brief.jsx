@@ -9,7 +9,7 @@ function until(ms) {
   return `over ${hours} u${minutes % 60 ? ` ${minutes % 60} min` : ''}`
 }
 
-const greeting = hour => (hour < 6 ? 'Goedenacht' : hour < 12 ? 'Goedemorgen' : hour < 18 ? 'Goedemiddag' : 'Goedenavond')
+export const greeting = hour => (hour < 6 ? 'Goedenacht' : hour < 12 ? 'Goedemorgen' : hour < 18 ? 'Goedemiddag' : 'Goedenavond')
 
 // De dag in twee zinnen: wat er nu of straks is, en wat er nog openstaat.
 export default function Brief({ events, tasks, unread, name, day, now }) {

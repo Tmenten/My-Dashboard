@@ -3,15 +3,16 @@ import { openLink } from '../api'
 import { when } from '../format'
 import Problems from './Problems.jsx'
 
+// Laat berichten weg met een woord dat je bij Instellingen verbergt.
+export function visibleNews(items, newsHide) {
+  const hidden = newsHide.toLowerCase().split(',').map(word => word.trim()).filter(Boolean)
+  return items.filter(item => !hidden.some(word => `${item.title} ${item.summary || ''}`.toLowerCase().includes(word)))
+}
+
 export default function News({ data, error, loading, reload, now, feeds = [], prefs, onSettings }) {
   const [source, setSource] = useState(null)
   const active = feeds.some(f => f.name === source) ? source : null
-  const hidden = prefs.newsHide.toLowerCase().split(',').map(word => word.trim()).filter(Boolean)
-  const items = (data?.items || []).filter(
-    item =>
-      (!active || item.source === active) &&
-      !hidden.some(word => `${item.title} ${item.summary || ''}`.toLowerCase().includes(word))
-  )
+  const items = visibleNews(data?.items || [], prefs.newsHide).filter(item => !active || item.source === active)
 
   return (
     <section className="panel news" aria-labelledby="news-title">
