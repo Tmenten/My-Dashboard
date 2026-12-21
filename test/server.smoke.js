@@ -1,0 +1,64 @@
+// Start de serverversie en loopt hem na in een browser, op computer- en telefoonformaat.
+// Nodig: npm install --no-save playwright-core, en Chrome. Met SMOKE_URL test je een draaiende server.
+const assert = require('node:assert/strict')
+const path = require('node:path')
+const { spawn } = require('node:child_process')
+const { setup, fill, checkSaved } = require('./scenario')
+const load = name => { try { return require(name) } catch { return null } }
+const core = load('playwright-core')
+const { chromium } = core || require('playwright')
+
+const owner = process.env.DASHBOARD_OWNER || 'thijs@voorbeeld.be'
+
+async function main() {
+  const { folder, base, cleanup } = await setup()
+  const url = process.env.SMOKE_URL || 'http://127.0.0.1:3111/'
+  const start = async () => {
+    if (process.env.SMOKE_URL) return null
+    const child = spawn(process.execPath, [path.join(__dirname, '../build-server/server.js')], {
+      env: { ...process.env, DASHBOARD_DATA_DIR: folder, DASHBOARD_OWNER: owner, PORT: '3111' },
+      stdio: ['ignore', 'pipe', 'inherit']
+    })
+    await new Promise(done => child.stdout.once('data', done))
+    return child
+  }
+  const stop = child => child && new Promise(done => { child.once('exit', done); child.kill() })
+
+  let child = await start()
+  const browser = await chromium.launch(core ? { channel: 'chrome' } : {})
+  try {
+    const open = async options => {
+      const context = await browser.newContext({ ...options, extraHTTPHeaders: { 'Tailscale-User-Login': owner } })
+      const page = await context.newPage()
+      page.setDefaultTimeout(15000)
+      page.on('pageerror', error => { throw error })
+      await page.goto(url)
+      return page
+    }
+    assert.equal((await fetch(url)).status, 403)
+
+    await fill(await open(), base, 'web-')
+    await stop(child)
+    child = await start()
+    const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+    if (process.env.SMOKE_SHOTS) await phone.screenshot({ path: path.join(process.env.SMOKE_SHOTS, 'web-telefoon.png'), fullPage: true })
+    const width = await phone.evaluate(() => document.documentElement.scrollWidth)
+    assert.ok(width <= 390, `te breed voor een telefoon: ${width}`)
+    await checkSaved(phone)
+
+    await phone.getByRole('button', { name: 'Instellingen' }).click()
+    const download = phone.waitForEvent('download')
+    await phone.getByRole('button', { name: 'Back-up opslaan' }).click()
+    assert.match((await download).suggestedFilename(), /^mijn-dashboard-.*\.json$/)
+    console.log('De serverversie werkt: toegang, afspraken, agenda, nieuws, bewaren, back-up en telefoonformaat.')
+  } finally {
+    await browser.close()
+    await stop(child)
+    cleanup()
+  }
+}
+
+main().catch(error => {
+  console.error(error)
+  process.exit(1)
+})

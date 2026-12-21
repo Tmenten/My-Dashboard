@@ -1,0 +1,88 @@
+// Bundelt de app naar build/. Alles zit daarna in een paar losse bestanden,
+// zodat de verpakte app geen node_modules nodig heeft.
+const fs = require('node:fs')
+const path = require('node:path')
+const esbuild = require('esbuild')
+const pkg = require('../package.json')
+
+const root = path.join(__dirname, '..')
+const out = path.join(root, 'build')
+
+async function build() {
+  fs.rmSync(out, { recursive: true, force: true })
+  fs.mkdirSync(out)
+
+  const common = { bundle: true, absWorkingDir: root, logLevel: 'warning' }
+  await Promise.all([
+    esbuild.build({
+      ...common,
+      entryPoints: { main: 'src/desktop/main.js', preload: 'src/desktop/preload.js' },
+      outdir: out,
+      platform: 'node',
+      target: 'node22',
+      external: ['electron']
+    }),
+    esbuild.build({
+      ...common,
+      entryPoints: { renderer: 'src/renderer/index.jsx' },
+      outdir: out,
+      platform: 'browser',
+      target: 'chrome130',
+      jsx: 'automatic',
+      minify: true,
+      define: { 'process.env.NODE_ENV': '"production"' }
+    })
+  ])
+
+  fs.copyFileSync(path.join(root, 'src/renderer/index.html'), path.join(out, 'index.html'))
+  for (const file of ['icon-180.png', 'icon-512.png']) {
+    fs.copyFileSync(path.join(root, 'assets', file), path.join(out, file))
+  }
+  fs.writeFileSync(
+    path.join(out, 'manifest.webmanifest'),
+    JSON.stringify({
+      name: pkg.productName,
+      short_name: 'Dashboard',
+      lang: 'nl',
+      start_url: '/',
+      display: 'standalone',
+      background_color: '#e8eef1',
+      theme_color: '#12304a',
+      icons: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }]
+    })
+  )
+  const { name, productName, version, description, author, license } = pkg
+  fs.writeFileSync(
+    path.join(out, 'package.json'),
+    JSON.stringify({ name, productName, version, description, author, license, main: 'main.js' }, null, 2)
+  )
+}
+
+// De serverversie: één bestand plus dezelfde vensterbestanden, in build-server/.
+async function buildServer() {
+  await build()
+  const server = path.join(root, 'build-server')
+  fs.rmSync(server, { recursive: true, force: true })
+  await esbuild.build({
+    bundle: true,
+    absWorkingDir: root,
+    logLevel: 'warning',
+    entryPoints: ['src/server/server.js'],
+    outdir: server,
+    platform: 'node',
+    target: 'node22'
+  })
+  fs.mkdirSync(path.join(server, 'public'))
+  for (const file of fs.readdirSync(out)) {
+    if (!['main.js', 'preload.js', 'package.json'].includes(file)) {
+      fs.copyFileSync(path.join(out, file), path.join(server, 'public', file))
+    }
+  }
+}
+
+module.exports = { build }
+
+if (require.main === module) {
+  const task = process.argv.includes('--server') ? buildServer : build
+  task().catch(() => process.exit(1))
+}

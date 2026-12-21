@@ -1,87 +1,80 @@
-# AI Assistant Dashboard
+# Mijn Dashboard
 
-An Electron.js application that provides a personal dashboard for managing agenda, news, and emails.
+Je agenda, nieuws en e-mail in één venster: als app op je Mac, of op je eigen server en dan op elk apparaat.
 
-## Features
+## Installeren op een Mac
 
-- **Agenda Management**: View and manage your schedule
-- **News Feed**: Stay updated with latest news
-- **Email Management**: Access your emails
-- **Cross-Platform**: Works on Windows, macOS, and Linux
+1. Installeer [Node.js](https://nodejs.org/en/download) (de LTS-versie), als je dat nog niet hebt.
+2. Open Terminal in de map van dit project en voer uit:
 
-## Technologies Used
+   ```bash
+   npm install && npm run app
+   ```
 
-- Electron.js (Desktop application framework)
-- React (UI framework)
-- Node.js (Backend runtime)
-- CSS (Styling)
+Daarna staat **Mijn Dashboard** in de map Programma's van je gebruiker (`~/Applications`).
+Open hem met Cmd + spatie en typ "Mijn Dashboard". Terminal heb je dan niet meer nodig.
 
-## Getting Started
+Op Windows of Linux, of om iets uit te proberen: `npm install` en daarna `npm start`.
 
-### Prerequisites
+## Op een Proxmox-server, bereikbaar via Tailscale
 
-- Node.js (version 14 or higher)
+Nodig: Proxmox 8.2 of nieuwer en een (gratis) [Tailscale](https://tailscale.com)-account met Tailscale op je Mac en telefoon.
 
-### Installation
+1. Open Proxmox in je browser, klik links op je server en kies **Shell**.
+2. Voer uit:
 
-1. Clone the repository
-2. Install dependencies: `npm install`
-3. Start the application: `npm start`
+   ```bash
+   bash -c "$(curl -fsSL https://raw.githubusercontent.com/Tmenten/My-Dashboard/main/server/proxmox.sh)"
+   ```
 
-### Building for Production
+   Dit maakt een nieuwe container met Debian en zet het dashboard erin. Bestaande containers en VM's blijven ongemoeid.
+   Heet je opslag niet `local-lvm`, zet dan `OPSLAG=naam` voor de opdracht.
+3. Onderweg verschijnen er links van Tailscale. Open ze, log in en sta HTTPS toe.
+4. Aan het eind staat het adres, zoals `https://dashboard.jouw-netwerk.ts.net`. Open dat op een apparaat met Tailscale aan.
 
-To build the application for distribution:
+Op je iPhone: open het adres in Safari, tik op Deel en kies **Zet op beginscherm**. Op je Mac: in Safari **Archief > Voeg toe aan Dock**.
 
-```bash
-npm run build
-```
+Heb je al een Debian- of Ubuntu-server? Voer daar als root `server/installeer.sh` uit.
 
-## Project Structure
+**Verhuizen van je Mac naar de server**: kies in de Mac-app bij Instellingen **Back-up opslaan** en op de server
+**Back-up terugzetten**. Je e-mail koppel je daar opnieuw. Daarna staan de Mac-app en de server los van elkaar, dus
+gebruik er één.
 
-```
-ai-assistant-dashboard/
-├── package.json
-├── README.md
-├── .gitignore
-├── .npmrc
-├── .eslintrc.json
-├── .prettierrc
-├── LICENSE
-├── test.js
-├── start.js
-└── src/
-    ├── main/
-    │   └── main.js
-    ├── renderer/
-    │   ├── index.html
-    │   └── renderer.js
-    ├── components/
-    │   └── Dashboard.jsx
-    ├── api/
-    │   └── DashboardAPI.js
-    └── styles.css
-```
+**Bijwerken**: `pct exec NUMMER -- bash /root/installeer.sh` in de Proxmox-shell, met het nummer van de container.
 
-## Development
+**Wie kan erbij**: alleen het Tailscale-account waarmee je de server hebt aangemeld. Het dashboard staat niet op het
+open internet en is ook niet te openen vanaf je gewone thuisnetwerk zonder Tailscale.
 
-### Running in Development Mode
+## Wat kan het
 
-```bash
-npm start
-```
+- **Agenda**: voeg zelf afspraken toe, of koppel je Google Agenda via het geheime iCal-adres. Een gekoppelde agenda is alleen-lezen.
+- **Nieuws**: koppen van VRT NWS, HLN en De Morgen. Bij Instellingen voeg je andere sites toe of haal je ze weg.
+- **E-mail**: lees je inbox van Gmail, iCloud of een andere dienst met IMAP. Het dashboard leest alleen mee: het verstuurt en verwijdert niets, en markeert niets als gelezen. Outlook.com en Hotmail werken niet, omdat Microsoft inloggen met een wachtwoord heeft uitgezet.
 
-### Building the Application
+Alles wordt elke 10 minuten ververst.
 
-```bash
-npm run build
-```
+## Je gegevens
 
-## License
+- **Mac-app**: in `~/Library/Application Support/Mijn Dashboard/dashboard.json`. Je mailwachtwoord is versleuteld met een sleutel uit de sleutelhanger van je Mac. Na een nieuwe versie kan je Mac één keer vragen of de app die sleutel mag gebruiken.
+- **Server**: in `/var/lib/mijn-dashboard`. Je mailwachtwoord is versleuteld met een sleutel in dezelfde map, `geheim.key`. Wie volledige toegang heeft tot je server of tot een back-up van de container, kan het dus lezen.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## Ontwikkelen
 
-## Acknowledgments
+| Opdracht | Wat het doet |
+| --- | --- |
+| `npm start` | Bouwt en start de app |
+| `npm test` | Test agenda, nieuws en opslag |
+| `npm run test:app` | Start de echte app en loopt hem na (eerst `npm install --no-save playwright-core`) |
+| `npm run server` | Start de serverversie op http://127.0.0.1:3000, alleen op je eigen computer |
+| `npm run test:server` | Loopt de serverversie na in Chrome |
+| `npm run app` | Maakt de Mac-app in `~/Applications` |
 
-- Electron.js for cross-platform desktop application framework
-- React for the user interface
-- Node.js for the backend runtime
+- `src/core`: ophalen van agenda, nieuws en mail, en opslag
+- `src/desktop`: de Mac-app (Electron)
+- `src/server`: de serverversie, met `server/` voor de installatie
+- `src/renderer`: het venster (React)
+- `src/shared`: datumfuncties voor allemaal
+
+## Licentie
+
+MIT, zie [LICENSE](LICENSE).

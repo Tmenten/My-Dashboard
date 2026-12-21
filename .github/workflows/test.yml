@@ -1,0 +1,63 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      # Nieuwe npm-versies voeren installatiescripts niet meer vanzelf uit; daar moet de app tegen kunnen.
+      - run: npm install --global npm@12
+      - run: npm install
+      - run: npm test
+      - run: npm install --no-save playwright-core
+      - run: npm run test:app
+      - name: Mac-app maken en testen
+        run: |
+          npm run app
+          codesign --verify --deep --strict "$HOME/Applications/Mijn Dashboard.app"
+          SMOKE_APP="$HOME/Applications/Mijn Dashboard.app/Contents/MacOS/Mijn Dashboard" node test/app.smoke.js
+      - name: Zijn de standaard nieuwsbronnen bereikbaar (alleen ter informatie)
+        continue-on-error: true
+        run: |
+          node -e "
+          const { getNews } = require('./src/core/news')
+          const { Store } = require('./src/core/store')
+          getNews(new Store(require('os').tmpdir() + '/leeg').data.feeds, fetch).then(({ items, errors }) => {
+            console.log(items.length + ' berichten uit', [...new Set(items.map(i => i.source))].join(', '))
+            if (errors.length) { console.log(errors); process.exit(1) }
+          })"
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DASHBOARD_OWNER: thijs@voorbeeld.be
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: shellcheck server/*.sh
+      - run: npm ci
+      - run: npm install --no-save playwright-core
+      - run: npm run test:server
+      - name: Installeren zoals op een echte server
+        run: sudo env BRON="$PWD" ZONDER_TAILSCALE=1 DASHBOARD_OWNER="$DASHBOARD_OWNER" bash server/installeer.sh
+      - run: SMOKE_URL=http://127.0.0.1:3000/ node test/server.smoke.js
+      - name: Bijwerken bewaart de gegevens
+        run: |
+          sudo env BRON="$PWD" ZONDER_TAILSCALE=1 DASHBOARD_OWNER="$DASHBOARD_OWNER" bash server/installeer.sh
+          sudo grep -q 'Uit back-up' /var/lib/mijn-dashboard/dashboard.json
+          sudo systemctl is-active mijn-dashboard
