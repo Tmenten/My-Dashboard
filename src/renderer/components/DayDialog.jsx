@@ -103,7 +103,7 @@ export default function DayDialog({ part, now, tasks, events, sessions, prefs, o
   }
 
   return (
-    <Dialog title={closing ? tr('Je dag afsluiten') : tr('Plan je dag')} onClose={onClose} form="day-form" busy={busy} wide>
+    <Dialog title={closing ? tr('Je dag afsluiten') : tr('Plan je dag')} onClose={onClose} form="day-form" submit={[tr('Klaar'), 'check']} busy={busy} wide>
       <form
         id="day-form"
         className="day-form"

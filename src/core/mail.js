@@ -2,7 +2,9 @@ const { tr } = require('../shared/i18n')
 const { ImapFlow } = require('imapflow')
 const { simpleParser } = require('mailparser')
 const { UserError } = require('./errors')
+const { sendMail } = require('./send-mail')
 
+const SEEN = ['\\Seen']
 const MAX_MESSAGE_BYTES = 3 * 1024 * 1024
 
 function explain(error, host) {
@@ -16,9 +18,8 @@ function explain(error, host) {
   return new UserError(tr('Geen verbinding met je mail. Controleer je internet en probeer het opnieuw.'))
 }
 
-// Opent de inbox alleen-lezen, behalve als een bericht gelezen of ongelezen moet worden.
-// Verder verandert het dashboard niets aan je mail.
-async function withInbox(account, work, { write = false } = {}) {
+// Opent je inbox (of een andere map) alleen-lezen, behalve als er iets moet veranderen.
+async function withInbox(account, work, { write = false, to } = {}) {
   const client = new ImapFlow({
     host: account.host,
     port: account.port,
@@ -32,7 +33,7 @@ async function withInbox(account, work, { write = false } = {}) {
   client.on('error', () => {}) // de fout komt ook uit de lopende opdracht hieronder
   try {
     await client.connect()
-    const lock = await client.getMailboxLock('INBOX', { readOnly: !write })
+    const lock = await client.getMailboxLock(to ? await findFolder(client, to) : 'INBOX', { readOnly: !write })
     try {
       return await work(client)
     } finally {
@@ -45,6 +46,7 @@ async function withInbox(account, work, { write = false } = {}) {
   }
 }
 
+const addressesOf = list => (list || []).map(a => a.address).filter(Boolean)
 const person = address => address?.name || address?.address || tr('Onbekende afzender')
 
 async function listMessages(client, range, options) {
@@ -84,7 +86,6 @@ function getMail(account, limit = 25) {
   })
 }
 
-const SEEN = ['\\Seen']
 const flag = (client, uid, read) =>
   client[read ? 'messageFlagsAdd' : 'messageFlagsRemove'](String(Number(uid)), SEEN, { uid: true })
 
@@ -96,6 +97,121 @@ function markMessage(account, uid, read) {
     },
     { write: true }
   )
+}
+
+// Waar mail heen gaat. Mailservers noemen die mappen verschillend, maar de meeste zeggen waar ze voor dienen.
+const FOLDERS = {
+  archive: { use: '\\Archive', name: /^(archive|archief)$/i, missing: () => tr('Je mailbox heeft geen map voor je archief.') },
+  trash: { use: '\\Trash', name: /^(trash|deleted( items| messages)?|bin|prullenbak|prullenmand|verwijderde items)$/i, missing: () => tr('Je mailbox heeft geen prullenbak.') },
+  sent: { use: '\\Sent', name: /^(sent( items| messages)?|verzonden( items)?)$/i, missing: () => '' }
+}
+
+// Bij Gmail is archiveren: uit je inbox, en alleen nog in "Alle e-mail".
+function pickFolder(folders, to) {
+  const { use, name } = FOLDERS[to]
+  const by = wanted => folders.find(f => f.specialUse === wanted)
+  return (by(use) || (to === 'archive' && by('\\All')) || folders.find(f => name.test(f.name)))?.path
+}
+
+async function findFolder(client, to) {
+  if (!Object.hasOwn(FOLDERS, to)) throw new UserError(tr('Deze map bestaat niet.'))
+  const path = pickFolder(await client.list(), to)
+  if (!path) throw new UserError(FOLDERS[to].missing())
+  return path
+}
+
+const NOT_CHANGED = () => new UserError(tr('Dit kon niet worden aangepast in je mailbox.'))
+
+// Verplaatst een bericht naar je archief of prullenbak. `undo` is het nummer daar, om het terug te halen.
+async function moveMessage(account, uid, to) {
+  if (!['archive', 'trash'].includes(to)) throw new UserError(tr('Deze map bestaat niet.'))
+  return withInbox(
+    account,
+    async client => {
+      const moved = await client.messageMove(String(Number(uid)), await findFolder(client, to), { uid: true })
+      if (!moved) throw NOT_CHANGED()
+      const undo = moved.uidMap?.get(Number(uid)) || null
+      if (!undo && client.capabilities.has('UIDPLUS')) throw new UserError(tr('Deze e-mail staat niet meer in je inbox.'))
+      return { to, undo }
+    },
+    { write: true }
+  )
+}
+
+function restoreMessage(account, uid, from) {
+  return withInbox(
+    account,
+    async client => {
+      if (!(await client.messageMove(String(Number(uid)), 'INBOX', { uid: true }))) throw NOT_CHANGED()
+    },
+    { write: true, to: from }
+  )
+}
+
+// Hoeveel ongelezen mails er zijn, in totaal en ouder dan een week of een maand.
+const AGES = [0, 7, 30]
+const unreadOlder = (client, days) =>
+  client.search({ seen: false, ...(days > 0 && { before: new Date(Date.now() - days * 86400000) }) }, { uid: true }).then(found => found || [])
+
+function countUnread(account) {
+  return withInbox(account, async client => {
+    const counts = []
+    for (const days of AGES) counts.push({ days, count: (await unreadOlder(client, days)).length })
+    return counts
+  })
+}
+
+// Zet alles wat ouder is op gelezen, en geeft de nummers terug om het ongedaan te maken.
+function markAllRead(account, days) {
+  return withInbox(
+    account,
+    async client => {
+      const uids = await unreadOlder(client, AGES.includes(days) ? days : 0)
+      if (uids.length > 0 && !(await client.messageFlagsAdd(uids, SEEN, { uid: true, silent: true }))) throw NOT_CHANGED()
+      return uids
+    },
+    { write: true }
+  )
+}
+
+function markUnread(account, uids) {
+  return withInbox(
+    account,
+    async client => {
+      const known = uids.map(Number).filter(Number.isInteger)
+      if (known.length > 0 && !(await client.messageFlagsRemove(known, SEEN, { uid: true, silent: true }))) throw NOT_CHANGED()
+    },
+    { write: true }
+  )
+}
+
+// Verstuurt een nieuwe mail, of een antwoord op `uid`. Mislukt er daarna iets, dan is de mail wel weg.
+async function sendMessage(account, input, name) {
+  const { uid } = input
+  let original = {}
+  if (uid) {
+    original = await withInbox(account, async client => {
+      const found = await client.fetchOne(String(Number(uid)), { envelope: true, headers: ['references'] }, { uid: true })
+      const references = found?.headers?.toString().replace(/^references:/i, '').replace(/\s+/g, ' ').trim()
+      return found ? { messageId: found.envelope.messageId, references } : {}
+    })
+  }
+  const raw = await sendMail(account, input, { name, ...original })
+  try {
+    await withInbox(
+      account,
+      async client => {
+        if (uid) await client.messageFlagsAdd(String(Number(uid)), ['\\Answered', ...SEEN], { uid: true })
+        // Gmail bewaart verzonden mail zelf; andere diensten niet.
+        const sent = account.host !== 'imap.gmail.com' && pickFolder(await client.list(), 'sent')
+        if (sent) await client.append(sent, raw, SEEN)
+      },
+      { write: true }
+    )
+    return { saved: true }
+  } catch {
+    return { saved: false }
+  }
 }
 
 // Met `markRead` staat het bericht daarna op gelezen, ook in je andere mailapps.
@@ -122,6 +238,8 @@ function getMessage(account, uid, { markRead } = {}) {
       address: found.envelope.from?.[0]?.address || '',
       date: new Date(found.envelope.date || 0).getTime(),
       text: text.replace(/\n{3,}/g, '\n\n').trim(),
+      replyTo: addressesOf(found.envelope.replyTo?.length ? found.envelope.replyTo : found.envelope.from),
+      others: addressesOf([...(found.envelope.to || []), ...(found.envelope.cc || [])]).filter(a => a.toLowerCase() !== account.user.toLowerCase()),
       attachments: mail.attachments.filter(a => !a.related).map(a => a.filename || tr('Bijlage')),
       webLink:
         id && account.host === 'imap.gmail.com'
@@ -131,4 +249,4 @@ function getMessage(account, uid, { markRead } = {}) {
   }, { write: markRead })
 }
 
-module.exports = { getMail, getMessage, markMessage, searchMail }
+module.exports = { countUnread, getMail, getMessage, markAllRead, markMessage, markUnread, moveMessage, pickFolder, restoreMessage, searchMail, sendMessage }

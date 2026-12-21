@@ -33,12 +33,23 @@ async function checkMail(page, shot = () => {}) {
     requested.push(route.request().url())
     return route.fulfill({ contentType: 'image/gif', body: PIXEL })
   })
+  let inbox = messages
+  const calls = []
   await page.route('**/api/mail', route =>
-    reply(route, { unread: 2, messages: messages.map(({ body, ...m }) => ({ ...m, date: Date.now() })) })
+    reply(route, { unread: inbox.length, messages: inbox.map(({ body, ...m }) => ({ ...m, date: Date.now() })) })
   )
   await page.route('**/api/message', route => {
     const { body } = messages.find(m => m.uid === route.request().postDataJSON())
-    return reply(route, { address: 'info@voorbeeld.be', attachments: [], webLink: null, read: false, ...body })
+    return reply(route, { address: 'info@voorbeeld.be', replyTo: ['info@voorbeeld.be'], others: ['noor@voorbeeld.be'], subject: 'Vraag', attachments: [], webLink: null, read: false, ...body })
+  })
+  await page.route(/api\/(moveMessage|restoreMessage|sendMessage|countUnread|markAllRead)$/, route => {
+    const name = new URL(route.request().url()).pathname.slice(5)
+    const input = route.request().postDataJSON()
+    calls.push([name, input])
+    if (name === 'moveMessage') inbox = messages.filter(m => m.uid !== input.uid)
+    if (name === 'restoreMessage') inbox = messages
+    const answers = { moveMessage: { to: input?.to, undo: 77 }, sendMessage: { saved: true }, countUnread: [{ days: 0, count: 2314 }, { days: 7, count: 2290 }, { days: 30, count: 2100 }], markAllRead: [1, 2] }
+    return reply(route, answers[name] ?? null)
   })
   await page.route('**/api/settings', async route => {
     const json = await (await route.fetch()).json()
@@ -93,6 +104,40 @@ async function checkMail(page, shot = () => {}) {
   assert.equal(await link.innerText(), 'volg.voorbeeld.be/...')
   assert.equal(await link.getAttribute('href'), LONG)
   await shot('mail-tekst')
+
+  // Antwoorden: wat je typt blijft bewaard tot het verstuurd is
+  const button = name => page.getByRole('button', { name, exact: true })
+  await button('Allen beantwoorden').click()
+  assert.equal(await page.getByRole('textbox', { name: 'Aan' }).inputValue(), 'info@voorbeeld.be')
+  assert.equal(await page.getByLabel('Kopie').inputValue(), 'noor@voorbeeld.be')
+  await page.getByLabel('Bericht', { exact: true }).fill('Bedankt, dat is gelukt.')
+  await shot('mail-antwoord')
+  await button('Sluiten').click()
+  if (!(await button('Allen beantwoorden').count())) await page.getByRole('button', { name: /Bevestig je adres/ }).first().click()
+  await button('Allen beantwoorden').click()
+  assert.equal(await page.getByLabel('Bericht', { exact: true }).inputValue(), 'Bedankt, dat is gelukt.')
+  await button('Verstuur').click()
+  await page.getByText('Verstuurd', { exact: true }).waitFor()
+  const [, sent] = calls.pop()
+  assert.deepEqual([sent.uid, sent.to, sent.cc, sent.subject], [2, 'info@voorbeeld.be', 'noor@voorbeeld.be', 'Re: Vraag'])
+  assert.match(sent.text, /^Bedankt, dat is gelukt\.\n\nOp .* schreef Dienst:\n> Klik hier: /)
+
+  // Naar de prullenbak en weer terug
+  const row = page.locator('.messages').getByRole('button', { name: /Bevestig je adres/ })
+  if (!(await button('Verwijderen').count())) await row.click()
+  await button('Verwijderen').click()
+  await row.waitFor({ state: 'detached' })
+  await button('Ongedaan maken').click()
+  await row.waitFor()
+  assert.deepEqual(calls.splice(0), [['moveMessage', { uid: 2, to: 'trash' }], ['restoreMessage', { uid: 77, from: 'trash' }]])
+
+  // Alles in één keer op gelezen, met het aantal erbij
+  await button('Opruimen: veel tegelijk op gelezen').click()
+  await page.getByText('2314 mails').waitFor()
+  await shot('mail-opruimen')
+  await page.getByRole('button', { name: /Ouder dan een maand/ }).click()
+  await page.getByText('Alles bijgewerkt').waitFor()
+  assert.deepEqual(calls.pop(), ['markAllRead', 30])
 }
 
 module.exports = { checkMail, newsletter }

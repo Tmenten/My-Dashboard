@@ -3,8 +3,8 @@ import { useEffect, useRef } from 'react'
 import Icon from './Icon.jsx'
 
 // Een iOS-blad: schuift op een telefoon van onderen in beeld, staat op een groot scherm in het midden.
-// Met `form` komt er een vinkje bij dat dat formulier opslaat, met `onBack` een knop terug.
-export default function Dialog({ title, onClose, onBack, wide, form, busy, children }) {
+// Met `form` komt er een vinkje bij dat dat formulier opslaat (of wat `submit` zegt), met `onBack` een knop terug.
+export default function Dialog({ title, onClose, onBack, wide, form, submit = [tr('Opslaan'), 'check'], busy, children }) {
   const ref = useRef(null)
   useEffect(() => {
     const element = ref.current
@@ -39,8 +39,8 @@ export default function Dialog({ title, onClose, onBack, wide, form, busy, child
           )}
           <h2 id="dialog-title">{title}</h2>
           {form && (
-            <button form={form} className="round glass tinted" aria-label={tr('Opslaan')} title={tr('Opslaan')} disabled={busy}>
-              <Icon name="check" />
+            <button form={form} className="round glass tinted" aria-label={submit[0]} title={submit[0]} disabled={busy}>
+              <Icon name={submit[1]} />
             </button>
           )}
         </header>

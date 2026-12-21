@@ -22,6 +22,7 @@ import { useLoader } from './useLoader'
 import Agenda, { move } from './components/Agenda.jsx'
 import Brief, { greeting } from './components/Brief.jsx'
 import Calendar from './components/Calendar.jsx'
+import { Compose, ReadAll } from './components/Compose.jsx'
 import DayDialog from './components/DayDialog.jsx'
 import EventDialog from './components/EventDialog.jsx'
 import { ExamDetails, NewExam } from './components/ExamDialog.jsx'
@@ -330,6 +331,32 @@ export default function App() {
     mail.reload()
   }
 
+  // Weg uit de inbox: meteen van het scherm, en terug als je je bedenkt. Op een groot scherm opent de volgende.
+  const moveMail = (message, to) => {
+    const { messages = [] } = mail.data || {}
+    const at = messages.findIndex(m => m.uid === message.uid)
+    if (dialog?.type === 'message') setDialog(null)
+    if (reading?.uid === message.uid) setReading(messages[at + 1] || messages[at - 1] || null)
+    mail.mutate(data => data && { unread: Math.max(0, data.unread - (at >= 0 && messages[at].unread ? 1 : 0)), messages: data.messages.filter(m => m.uid !== message.uid) })
+    act(
+      async () => {
+        try {
+          return await call('moveMessage', { uid: message.uid, to })
+        } finally {
+          mail.reload()
+        }
+      },
+      to === 'trash' ? tr('Naar de prullenbak') : tr('Gearchiveerd'),
+      async ({ undo }) => {
+        if (!undo) throw new Error(tr('Dit bericht staat al in de andere map. Haal het terug in je mailapp.'))
+        await call('restoreMessage', { uid: undo, from: to })
+        mail.reload()
+      }
+    )
+  }
+  const compose = draft => setDialog({ type: 'compose', draft })
+  const mailActions = { onRead: markRead, onReply: compose, onMove: moveMail }
+
   // Focus: een sessie starten, en na elke ronde kiezen wat er komt.
   const { timer } = focus
   const focusTask = timer?.task ? (tasks.data || []).find(t => t.id === timer.task && !t.done) : undefined
@@ -588,6 +615,8 @@ export default function App() {
         openUid={!compact && tab === 'mail' ? reading?.uid : undefined}
         onOpen={message => (!compact && tab === 'mail' ? setReading(message) : setDialog({ type: 'message', message }))}
         onSettings={() => openSettings('mail')}
+        onCompose={() => compose({})}
+        onReadAll={() => setDialog({ type: 'readAll' })}
       />
     )
   }
@@ -622,7 +651,7 @@ export default function App() {
               message={reading}
               images={prefs.mailImages}
               onClose={() => setReading(null)}
-              onRead={markRead}
+              {...mailActions}
               onTask={taskFromMail}
             />
           </>
@@ -841,8 +870,40 @@ export default function App() {
             message={dialog.message}
             images={prefs.mailImages}
             onClose={close}
-            onRead={markRead}
+            {...mailActions}
             onTask={taskFromMail}
+          />
+        )}
+        {dialog?.type === 'compose' && (
+          <Compose
+            draft={dialog.draft}
+            from={settings.mail?.user}
+            onClose={close}
+            onSent={({ saved }) => {
+              close()
+              setToast({ text: saved ? tr('Verstuurd') : tr('Verstuurd, maar niet bewaard bij je verzonden mail.') })
+              mail.reload()
+            }}
+          />
+        )}
+        {dialog?.type === 'readAll' && (
+          <ReadAll
+            onClose={close}
+            onRead={days => {
+              close()
+              return act(
+                async () => {
+                  const uids = await call('markAllRead', days)
+                  mail.reload()
+                  return uids
+                },
+                tr('Alles bijgewerkt'),
+                async uids => {
+                  await call('markUnread', uids)
+                  mail.reload()
+                }
+              )
+            }}
           />
         )}
         {dialog?.type === 'newExam' && (
