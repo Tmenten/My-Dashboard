@@ -24,7 +24,7 @@ async function build() {
     }),
     esbuild.build({
       ...common,
-      entryPoints: { renderer: 'src/renderer/index.jsx' },
+      entryPoints: { renderer: 'src/renderer/index.jsx', look: 'src/renderer/look-start.js' },
       outdir: out,
       platform: 'browser',
       target: 'chrome130',

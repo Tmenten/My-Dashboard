@@ -5,6 +5,7 @@ import { capitalize, dayAndMonth, monthAndYear, shortDay, shortWeekday, time, wh
 import Icon from '../components/Icon.jsx'
 import { visibleNews } from '../components/News.jsx'
 import QuickAdd from '../components/QuickAdd.jsx'
+import Loading from './Loading.jsx'
 import { SmcWidget } from './smc.jsx'
 import { WeatherWidget } from './weather.jsx'
 
@@ -25,7 +26,8 @@ export const KINDS = {
   note: { title: 'Notitie', icon: 'note', about: 'Iets wat je niet wilt vergeten', Body: NoteWidget }
 }
 
-const state = (loader, empty) => <p>{loader.error ? 'Laden is niet gelukt.' : loader.data === undefined ? 'Laden' : empty}</p>
+const state = (loader, empty) =>
+  loader.data === undefined && !loader.error ? <Loading /> : <p>{loader.error ? 'Laden is niet gelukt.' : empty}</p>
 
 // Wat er nu bezig is en wat er komt, vandaag eerst.
 function upcoming(events, now, max) {

@@ -3,6 +3,7 @@ import { call, openLink } from '../api'
 import { shortWeekday, time } from '../format'
 import { useLoader } from '../useLoader'
 import Icon from '../components/Icon.jsx'
+import Loading from './Loading.jsx'
 
 // WMO-weercodes naar een icoon en een woord.
 const SKY = [
@@ -59,7 +60,7 @@ const Days = ({ days }) => (
 export function WeatherWidget({ widget, stamp }) {
   const { data, error } = useWeather(widget, stamp)
   if (widget.lat === undefined) return <p>Tik hier om een plaats te kiezen.</p>
-  if (!data) return <p>{error ? 'Laden is niet gelukt.' : 'Laden'}</p>
+  if (!data) return error ? <p>Laden is niet gelukt.</p> : <Loading />
   const { icon, label } = sky(data.code, data.night)
   return (
     <>

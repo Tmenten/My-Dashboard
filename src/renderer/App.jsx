@@ -3,7 +3,7 @@ import { addDays, dayKey, mondayOf, placeInZone } from '../shared/dates'
 import { cleanPrefs } from '../shared/prefs'
 import { call } from './api'
 import { dayName, fullDay, shortDay } from './format'
-import { applyLook } from './look'
+import { applyLook, followDevice } from './look'
 import { useCompact } from './useCompact'
 import { useLoader } from './useLoader'
 import Agenda, { move } from './components/Agenda.jsx'
@@ -112,6 +112,17 @@ export default function App() {
   useEffect(() => {
     if (settings) applyLook(settings.prefs)
   }, [settings])
+  useEffect(followDevice, [])
+
+  // Het laadscherm (index.html) verdwijnt zodra je eigen instellingen er zijn. De rest vult zichzelf aan.
+  const started = Boolean(settings || settingsError)
+  useEffect(() => {
+    const splash = document.getElementById('splash')
+    if (!started || !splash) return undefined
+    splash.classList.add('done')
+    const timer = setTimeout(() => splash.remove(), 400)
+    return () => clearTimeout(timer)
+  }, [started])
 
   useEffect(() => {
     if (!toast) return undefined

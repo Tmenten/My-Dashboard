@@ -79,6 +79,21 @@ async function main() {
     await goTo('Nieuws')
     await desk.locator('.page').getByRole('button', { name: 'Nieuwssite toevoegen' }).waitFor() // de back-up had geen nieuws
     await goTo('Home')
+
+    // Laadscherm: staat er meteen in de gekozen kleuren, en verdwijnt zodra de instellingen er zijn.
+    let release
+    await desk.route('**/api/settings', async route => {
+      await new Promise(done => (release = done))
+      await route.continue()
+    })
+    await desk.reload()
+    await desk.locator('html[data-theme=dark][data-accent=green] #splash svg').waitFor()
+    assert.equal(await desk.locator('#splash:not(.done)').count(), 1)
+    release()
+    await desk.locator('#splash').waitFor({ state: 'detached' })
+    await desk.unroute('**/api/settings')
+    await desk.locator('.widget').first().waitFor()
+
     await checkWidgets(await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), desk)
 
     const shot = prefix => name =>

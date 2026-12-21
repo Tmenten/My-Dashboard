@@ -7,6 +7,7 @@ const MAX_BODY = 5 * 1024 * 1024
 const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/renderer.js': ['renderer.js', 'text/javascript; charset=utf-8'],
+  '/look.js': ['look.js', 'text/javascript; charset=utf-8'],
   '/renderer.css': ['renderer.css', 'text/css; charset=utf-8'],
   '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
   '/icon-180.png': ['icon-180.png', 'image/png'],
