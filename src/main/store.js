@@ -6,8 +6,7 @@ const DEFAULTS = {
   calendars: [],
   feeds: [
     { id: 'nos', name: 'NOS', url: 'https://feeds.nos.nl/nosnieuwsalgemeen' },
-    { id: 'nu', name: 'NU.nl', url: 'https://www.nu.nl/rss/Algemeen' },
-    { id: 'tweakers', name: 'Tweakers', url: 'https://feeds.feedburner.com/tweakers/nieuws' }
+    { id: 'nu', name: 'NU.nl', url: 'https://www.nu.nl/rss/Algemeen' }
   ],
   mail: null
 }

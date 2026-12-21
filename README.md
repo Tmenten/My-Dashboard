@@ -19,7 +19,7 @@ Op Windows of Linux, of om iets uit te proberen: `npm install` en daarna `npm st
 ## Wat kan het
 
 - **Agenda**: voeg zelf afspraken toe, of koppel je Google Agenda via het geheime iCal-adres. Een gekoppelde agenda is alleen-lezen.
-- **Nieuws**: koppen van NOS, NU.nl en Tweakers. Bij Instellingen voeg je andere sites toe of haal je ze weg.
+- **Nieuws**: koppen van NOS en NU.nl. Bij Instellingen voeg je andere sites toe of haal je ze weg.
 - **E-mail**: lees je inbox van Gmail, iCloud of een andere dienst met IMAP. Het dashboard leest alleen mee: het verstuurt en verwijdert niets, en markeert niets als gelezen. Outlook.com en Hotmail werken niet, omdat Microsoft inloggen met een wachtwoord heeft uitgezet.
 
 Alles wordt elke 10 minuten ververst.
