@@ -1,49 +1,53 @@
 # Dependencies
 /node_modules
-/nodemon.json
-*.log
+/node_modules/**
 
-# Build artifacts
-/dist
-*.build
+# IDE
+/.vscode
+/.idea
 
-# OS generated
+# OS
 .DS_Store
 Thumbs.db
 
-# Editor
-.vscode/
-.idea/
-*.swp
-*.swo
+# Build
+/dist
+/build
 
 # Environment
 .env
 .env.local
-.env.*.local
-
-# IDE
-*.iml
-*.ipr
-*.iws
-
-# Temporary files
-*~
-*.tmp
-*.temp
-
-# Electron
-/electron-builder
-
-# Local storage
-/local-storage
 
 # Logs
-/logs
 *.log
 
 # Coverage
 /coverage
 
-# Screenshots
-/screenshots
+# Electron
+/electron-builder
+
+# Temporary files
+*.tmp
+*.temp
+
+# System
+*.swp
+*.swo
+
+# Node.js
+.nyc_output
+.nyc_output/**
+
+# npm
+.npm
+
+# Yarn
+.yarn
+
+# Package manager
+.pnpm-store
+.pnpm-debug.log
+
+# Local development
+.local
