@@ -609,5 +609,6 @@ module.exports = {
   'Keuze {0} van vandaag': 'Pick {0} for today',
   'Tot morgen. Alles staat klaar.': 'See you tomorrow. Everything is ready.',
   'Je dag staat klaar': 'Your day is ready',
-  'Afspraken': 'Events'
+  'Afspraken': 'Events',
+  'Niets meer voor vandaag.': 'Nothing left for today.'
 }

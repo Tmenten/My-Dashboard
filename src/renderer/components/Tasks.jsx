@@ -7,17 +7,20 @@ import TaskRow from './TaskRow.jsx'
 
 export default function Tasks({ data, error, loading, reload, now, today, duration, actions, onAdd, onDetails, onPlan, full }) {
   const groups = groupTasks(data || [], today)
+  const rows = (tasks, options) => (
+    <ul className="tasks">
+      {tasks.map(task => (
+        <TaskRow key={task.id} task={task} now={now} today={today} {...actions} {...options} />
+      ))}
+    </ul>
+  )
   const list = (title, tasks, options) =>
     tasks.length > 0 && (
       <section>
         <h3>
           {title} <span className="unread-count">{tasks.length}</span>
         </h3>
-        <ul className="tasks">
-          {tasks.map(task => (
-            <TaskRow key={task.id} task={task} now={now} today={today} {...actions} {...options} />
-          ))}
-        </ul>
+        {rows(tasks, options)}
       </section>
     )
   const evening = isEvening(now)
@@ -25,12 +28,7 @@ export default function Tasks({ data, error, loading, reload, now, today, durati
 
   return (
     <section className="panel todo" aria-labelledby="tasks-title">
-      <header className="panel-head">
-        <h2 id="tasks-title">{tr('Taken')}</h2>
-        <button className="text" onClick={() => onPlan(evening ? 'close' : 'plan')}>
-          {evening ? tr('Dag afsluiten') : tr('Plan je dag')}
-        </button>
-      </header>
+      <h2 id="tasks-title">{tr('Taken')}</h2>
       <QuickAdd
         label={tr('Taak toevoegen')}
         placeholder={tr('Bv. bellen vrijdag')}
@@ -42,21 +40,26 @@ export default function Tasks({ data, error, loading, reload, now, today, durati
         onDetails={onDetails}
       />
       <Problems error={error} onRetry={reload} />
-      {open === 0 && !error && (
-        <p className="quiet">{loading && !data ? tr('Taken laden') : tr('Je hebt geen open taken.')}</p>
-      )}
       <div className="task-lists">
-        {list(tr('Vandaag'), groups.today)}
+        {(data || loading) && (
+          <section>
+            <header className="panel-head">
+              <h3>
+                {tr('Vandaag')} {groups.today.length > 0 && <span className="unread-count">{groups.today.length}</span>}
+              </h3>
+              <button className="text" onClick={() => onPlan(evening ? 'close' : 'plan')}>
+                {evening ? tr('Dag afsluiten') : tr('Plan je dag')}
+              </button>
+            </header>
+            {groups.today.length > 0 ? rows(groups.today) : <p className="quiet">{!data ? tr('Taken laden') : open === 0 ? tr('Je hebt geen open taken.') : tr('Niets meer voor vandaag.')}</p>}
+          </section>
+        )}
         {list(tr('Binnenkort'), groups.soon, { showDate: true, onPostpone: undefined })}
         {list(tr('Ooit'), groups.someday, { onPostpone: undefined })}
         {groups.done.length > 0 && (
           <details open={full || undefined}>
             <summary>{tr('Klaar ({0})', groups.done.length)}</summary>
-            <ul className="tasks">
-              {groups.done.slice(0, 100).map(task => (
-                <TaskRow key={task.id} task={task} now={now} today={today} {...actions} />
-              ))}
-            </ul>
+            {rows(groups.done.slice(0, 100))}
             <button className="text danger" onClick={() => actions.onDelete(groups.done)}>
               {tr('Klare taken wissen')}
             </button>
