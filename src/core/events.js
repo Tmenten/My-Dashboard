@@ -44,6 +44,8 @@ function cleanTask(input) {
   if (text(input.subject, 60)) task.subject = text(input.subject, 60)
   if (text(input.exam, 60)) task.exam = text(input.exam, 60)
   if (Number.isInteger(input.minutes) && input.minutes >= 5 && input.minutes <= 600) task.minutes = input.minutes
+  // Bij het plannen gekozen als eerste, tweede of derde taak van die dag.
+  if (isDay(input.top)) Object.assign(task, { top: input.top, rank: [1, 2, 3].includes(input.rank) ? input.rank : 3 })
   if (steps.length > 0) task.steps = steps.slice(0, MAX_STEPS)
   if (task.date && Object.hasOwn(REPEATS, input.repeat)) {
     task.repeat = input.repeat

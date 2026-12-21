@@ -28,3 +28,21 @@ self.addEventListener('fetch', event => {
   if (method !== 'GET' || origin !== self.location.origin || !FILES.includes(pathname)) return
   event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(pathname)) || fetch(event.request)))
 })
+
+// Een melding van je dashboard. De server versleutelt hem, dus onderweg leest niemand mee.
+self.addEventListener('push', event => {
+  const { title, body, tag, page } = event.data.json()
+  event.waitUntil(self.registration.showNotification(title, { body, tag, icon: '/icon-512.png', data: page }))
+})
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close()
+  const page = event.notification.data || 'home'
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then(async ([open]) => {
+      if (!open) return self.clients.openWindow(`/#${page}`)
+      open.postMessage({ go: page })
+      return open.focus()
+    })
+  )
+})

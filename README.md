@@ -56,9 +56,11 @@ open internet en is ook niet te openen vanaf je gewone thuisnetwerk zonder Tails
 ## Wat kan het
 
 - **Nu**: bovenaan Home staat waar je in zit, tot wanneer je vrij bent en welke taak je het best eerst doet. Eén tik en je bent bezig.
+- **Je dag plannen en afsluiten**: 's morgens kies je wat er met de rest van gisteren gebeurt en met welke drie taken je begint, en je ziet of het in je dag past. 's Avonds kijk je terug, zet je morgen klaar en is het dashboard stil.
 - **Focus**: een sessie van 25, 50 of 90 minuten, of zonder einde. De zon trekt over het scherm terwijl je werkt. Daarna volgt een pauze. Er is ruis, regen of golfgeluid, je vinkt stappen af terwijl je bezig bent, en een gedachte die je afleidt, parkeer je bij je taken. E-mail en nieuws houden zich intussen stil. De timer loopt op de server, dus je telefoon en je computer tonen dezelfde. In de Mac-app loopt hij op je Mac.
 - **Examens en deadlines**: vul de datum en je leerstof in, en je krijgt een studieplan: elk onderdeel eerst leren, en later nog twee keer herhalen met dagen ertussen. Dagen waarop je al afspraken hebt, zie je erbij. Blijft er iets liggen, dan verdeel je het opnieuw.
 - **Voortgang**: je focustijd per dag en per vak, met een dagdoel dat je zelf kiest. Geen reeksen die je kunt breken.
+- **Meldingen**: een seintje voor een afspraak, aan het einde van een sessie of pauze, en op je eigen uur om je dag te plannen en af te sluiten. Je zet ze per toestel aan bij Instellingen, Meldingen. Op een iPhone kan dat alleen als het dashboard op je beginscherm staat. Ze gaan versleuteld via de meldingsdienst van je toestel (Apple, Google of Mozilla). In de Mac-app komen ze zolang de app open staat.
 - **Home**: je eigen beginscherm met widgets voor je agenda, taken, e-mail, nieuws en het weer, en ook een maandoverzicht, snel plannen, notities en links naar eigen sites. Houd een widget lang vast, of kies onderaan **Home aanpassen**, om widgets toe te voegen, te verslepen, te vergroten of te verwijderen. Je telefoon en je computer hebben elk hun eigen indeling. Tik op de titel van een widget om dat onderdeel te openen.
 - **Volledige pagina's**: op een computer opent de balk bovenaan elk onderdeel als volledige pagina, met een grote maand- of weekkalender, je taken in kolommen, het nieuws als kaarten en je e-mail met een leesvenster.
 - **Weer**: kies je gemeente in de weerwidget. De gegevens komen van [Open-Meteo](https://open-meteo.com/), zonder account. Die dienst krijgt de naam die je opzoekt en daarna alleen de plaats, op ongeveer een kilometer nauwkeurig.
@@ -87,7 +89,7 @@ Alles wordt elke 10 minuten ververst. Bij Instellingen, Uiterlijk maak je daar 5
 | Opdracht | Wat het doet |
 | --- | --- |
 | `npm start` | Bouwt en start de app |
-| `npm test` | Test agenda, taken, focus, studieplan, snel toevoegen, nieuws, weer, widgets, opslag en toegang |
+| `npm test` | Test agenda, taken, dagplanning, meldingen, focus, studieplan, snel toevoegen, nieuws, weer, widgets, opslag en toegang |
 | `npm run test:app` | Start de echte app en loopt hem na (eerst `npm install --no-save playwright-core`) |
 | `npm run server` | Start de serverversie op http://127.0.0.1:3000, alleen op je eigen computer |
 | `npm run test:server` | Loopt de serverversie na in Chrome (eerst `npm install --no-save playwright-core`) |

@@ -1,5 +1,6 @@
 import { tr } from '../../shared/i18n'
-import { eventsOnDay, dayKey } from '../../shared/dates'
+import { addDays, eventsOnDay, dayKey } from '../../shared/dates'
+import { dayPhase } from '../../shared/dayplan'
 import { duration } from '../../shared/focus'
 import { currentMoment } from '../../shared/slots'
 import { groupTasks } from '../../shared/tasks'
@@ -30,7 +31,7 @@ function DayLine({ events, sessions, now, from, to }) {
 }
 
 // Bovenaan Home: waar je nu in zit, en wat je het best eerst doet.
-export default function NowCard({ agenda, tasks, sessions, focus, prefs, now, onStart, onChoose, onOpen, onNewTask }) {
+export default function NowCard({ agenda, tasks, sessions, focus, prefs, now, onStart, onChoose, onOpen, onNewTask, onPlan }) {
   const today = dayKey(now)
   const events = eventsOnDay(agenda.data?.events || [], today).filter(e => !e.allDay)
   const { busy, next } = currentMoment(events, now.getTime())
@@ -38,6 +39,38 @@ export default function NowCard({ agenda, tasks, sessions, focus, prefs, now, on
   const free = next ? Math.round((next.start - now) / 60000) : 0
   const minutes = task?.minutes || prefs.focusMinutes
   const { timer } = focus
+
+  const phase = dayPhase(now, prefs)
+  // Je dag is voorbij: geen startknop meer, wel wat er morgen als eerste komt.
+  const resting = !timer && !busy && (phase === 'night' || phase === 'closed')
+  if (resting && agenda.data && tasks.data) {
+    const night = phase === 'night'
+    const day = night ? today : addDays(today, 1)
+    const first = eventsOnDay(agenda.data.events, day).find(e => !e.allDay && e.start > now)
+    const start = groupTasks(tasks.data, day).today[0]
+    const hour = first && time(first.start)
+    return (
+      <section className="now-card resting" aria-label={tr('Nu')}>
+        <div className="now-moment">
+          <h2>{night ? tr('Slaap lekker') : tr('Je dag zit erop')}</h2>
+          <p>
+            {night
+              ? first ? tr('Je eerste afspraak is om {0}: {1}', hour, first.title) : tr('Vandaag heb je geen afspraken.')
+              : first ? tr('Morgen om {0}: {1}', hour, first.title) : tr('Morgen heb je geen afspraken.')}
+          </p>
+        </div>
+        {start && (
+          <div className="now-next">
+            <div>
+              <small>{night ? tr('Straks begin je met') : tr('Morgen begin je met')}</small>
+              <strong>{start.title}</strong>
+            </div>
+          </div>
+        )}
+        <Icon name="moon" />
+      </section>
+    )
+  }
 
   let title
   let detail
@@ -50,6 +83,9 @@ export default function NowCard({ agenda, tasks, sessions, focus, prefs, now, on
   } else if (next) {
     title = free < 60 ? tr('Nog {0} min vrij', free) : tr('{0} vrij', duration(free))
     detail = tr('Om {0}: {1}', time(next.start), next.title)
+  } else if (now.getHours() >= prefs.dayEnd) {
+    title = tr('Tijd om af te ronden')
+    detail = tr('Sluit je dag af, dan kun je hem loslaten.')
   } else {
     title = tr('Geen afspraken meer')
     detail = tr('De rest van de dag is aan jou.')
@@ -97,12 +133,19 @@ export default function NowCard({ agenda, tasks, sessions, focus, prefs, now, on
           </>
         )}
       </div>
-      {sessions.length > 0 && (
-        <p className="now-goal">
-          <span style={{ '--part': Math.min(1, focus.today / prefs.dailyGoal) }} aria-hidden="true" />
-          {focus.today >= prefs.dailyGoal ? tr('Dagdoel gehaald: {0} gefocust', duration(focus.today)) : tr('{0} van {1} gefocust', duration(focus.today), duration(prefs.dailyGoal))}
-        </p>
-      )}
+      <div className="now-foot">
+        {sessions.length > 0 && (
+          <p className="now-goal">
+            <span style={{ '--part': Math.min(1, focus.today / prefs.dailyGoal) }} aria-hidden="true" />
+            {focus.today >= prefs.dailyGoal ? tr('Dagdoel gehaald: {0} gefocust', duration(focus.today)) : tr('{0} van {1} gefocust', duration(focus.today), duration(prefs.dailyGoal))}
+          </p>
+        )}
+        {!timer && (phase === 'morning' || phase === 'evening') && (
+          <button className="now-plan" onClick={() => onPlan(phase === 'evening' ? 'close' : 'plan')}>
+            {phase === 'evening' ? tr('Dag afsluiten') : tr('Plan je dag')}
+          </button>
+        )}
+      </div>
     </section>
   )
 }

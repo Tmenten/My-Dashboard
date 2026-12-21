@@ -8,6 +8,7 @@ import Icon from './Icon.jsx'
 export default function TaskRow({ task, now, today, showDate, onToggle, onEdit, onPostpone, onFocus }) {
   const subject = useSubject(task.subject)
   const late = isLate(task, today)
+  const rank = !task.done && task.top === today ? task.rank : 0
   const details = [
     subject?.name,
     task.date && !task.done && (late || showDate) && `${late ? tr('Van ') : ''}${shortDay(task.date, now)}`,
@@ -28,6 +29,11 @@ export default function TaskRow({ task, now, today, showDate, onToggle, onEdit, 
       </button>
       <button className="task-text" title={tr('Taak wijzigen')} onClick={() => onEdit(task)}>
         <span>
+          {rank > 0 && (
+            <b className="rank" aria-label={tr('Keuze {0} van vandaag', rank)}>
+              {rank}
+            </b>
+          )}
           {task.important && <b className="important">{tr('Belangrijk')} </b>}
           {task.title}
         </span>

@@ -1,10 +1,11 @@
 import { tr } from '../../shared/i18n'
+import { isEvening } from '../../shared/dayplan'
 import { groupTasks } from '../../shared/tasks'
 import Problems from './Problems.jsx'
 import QuickAdd from './QuickAdd.jsx'
 import TaskRow from './TaskRow.jsx'
 
-export default function Tasks({ data, error, loading, reload, now, today, duration, actions, onAdd, onDetails, full }) {
+export default function Tasks({ data, error, loading, reload, now, today, duration, actions, onAdd, onDetails, onPlan, full }) {
   const groups = groupTasks(data || [], today)
   const list = (title, tasks, options) =>
     tasks.length > 0 && (
@@ -19,13 +20,17 @@ export default function Tasks({ data, error, loading, reload, now, today, durati
         </ul>
       </section>
     )
+  const evening = isEvening(now)
   const open = groups.today.length + groups.soon.length + groups.someday.length
 
   return (
     <section className="panel todo" aria-labelledby="tasks-title">
-      <h2 id="tasks-title">
-        {tr('Taken')}
-      </h2>
+      <header className="panel-head">
+        <h2 id="tasks-title">{tr('Taken')}</h2>
+        <button className="text" onClick={() => onPlan(evening ? 'close' : 'plan')}>
+          {evening ? tr('Dag afsluiten') : tr('Plan je dag')}
+        </button>
+      </header>
       <QuickAdd
         label={tr('Taak toevoegen')}
         placeholder={tr('Bv. bellen vrijdag')}

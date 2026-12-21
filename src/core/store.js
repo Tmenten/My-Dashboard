@@ -15,7 +15,8 @@ const DEFAULTS = {
     { id: 'hln', name: 'HLN', url: 'https://www.hln.be/home/rss.xml' },
     { id: 'demorgen', name: 'De Morgen', url: 'https://www.demorgen.be/in-het-nieuws/rss.xml' }
   ],
-  mail: null
+  mail: null,
+  push: { keys: null, devices: [], last: 0 } // toestellen die meldingen krijgen
 }
 
 // Bewaart alles in één bestand op deze computer.

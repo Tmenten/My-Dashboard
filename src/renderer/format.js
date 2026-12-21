@@ -1,4 +1,4 @@
-import { locale, tr } from '../shared/i18n'
+import { count, locale, tr } from '../shared/i18n'
 import { addDays, dayKey, fromKey } from '../shared/dates'
 
 const format = options => {
@@ -43,6 +43,6 @@ export function shortDay(key, now) {
   return `${shortWeekday(fromKey(key))} ${shortDate(fromKey(key))}`
 }
 
-export const count = (n, one, many) => `${n} ${tr(n === 1 ? one : many)}`
+export { count }
 
 export const fullDay = key => capitalize(`${weekday(fromKey(key))} ${dayAndMonth(fromKey(key))}`)

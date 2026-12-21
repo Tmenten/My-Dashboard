@@ -79,7 +79,7 @@ async function fill(page, base, prefix = '') {
   await page.locator('html[data-accent=green]').waitFor()
   await shot('3-instellingen')
   await page.getByRole('button', { name: 'Terug', exact: true }).click()
-  await page.getByRole('button', { name: 'Sluiten' }).click()
+  await page.getByRole('button', { name: 'Sluiten', exact: true }).click()
   await agenda.getByText('Verjaardag Noor').waitFor()
   await goTo('Nieuws')
   await page.getByRole('heading', { name: 'Testbericht 1' }).waitFor()
@@ -126,7 +126,7 @@ async function fill(page, base, prefix = '') {
   await shot('6-zoeken')
   await page.locator('dialog').getByRole('button', { name: /Planten/ }).click()
   await page.getByRole('heading', { name: 'Taak wijzigen' }).waitFor()
-  await page.getByRole('button', { name: 'Sluiten' }).click()
+  await page.getByRole('button', { name: 'Sluiten', exact: true }).click()
 
   await goTo('Agenda')
   await agenda.getByRole('button', { name: 'Uren' }).click()
@@ -206,6 +206,25 @@ async function focusOn(page, prefix = '') {
   await page.locator('.todo').getByText('Celbouw: leren').waitFor({ state: 'detached' })
 }
 
+// Je dag plannen of afsluiten (naargelang het uur): een taak erbij, als eerste kiezen, en ze staat vooraan.
+async function planDay(page, prefix = '') {
+  const nav = name => page.locator('.topnav').getByRole('button', { name }).click()
+  await nav('Taken')
+  await page.locator('.panel-head').getByRole('button', { name: /^(Plan je dag|Dag afsluiten)$/ }).click()
+  const dialog = page.locator('dialog')
+  const field = dialog.getByLabel('Taak toevoegen')
+  await field.fill('Hoofdstuk nalezen')
+  await field.press('Enter')
+  await dialog.getByRole('button', { name: /^1 ?Hoofdstuk nalezen/, pressed: true }).waitFor()
+  if (shots) await page.screenshot({ path: path.join(shots, `${prefix}9-plan.png`) })
+  await dialog.getByRole('button', { name: /^(Start je dag|Klaar voor vandaag)$/ }).click()
+  await dialog.waitFor({ state: 'detached' })
+  await page.getByText(/Je dag staat klaar|Tot morgen/).waitFor()
+  await page.locator('.todo').getByText('Hoofdstuk nalezen').waitFor()
+  await page.getByRole('button', { name: 'Ongedaan maken' }).click()
+  await page.locator('.todo').getByText('Hoofdstuk nalezen').waitFor({ state: 'detached' })
+}
+
 // Een andere taal: alles verandert mee, ook meldingen van de server en wat je mag typen.
 async function speakEnglish(page) {
   const button = name => page.getByRole('button', { name, exact: true })
@@ -252,8 +271,8 @@ async function checkSaved(page) {
   await page.locator('input[type=file]').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) })
   await page.getByText('Back-up teruggezet.').waitFor()
   await page.getByRole('button', { name: 'Terug', exact: true }).click()
-  await page.getByRole('button', { name: 'Sluiten' }).click()
+  await page.getByRole('button', { name: 'Sluiten', exact: true }).click()
   await agenda.getByRole('button', { name: /Uit back-up/ }).waitFor()
 }
 
-module.exports = { setup, fill, focusOn, speakEnglish, checkSaved }
+module.exports = { setup, fill, focusOn, planDay, speakEnglish, checkSaved }

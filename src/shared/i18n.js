@@ -23,4 +23,6 @@ function tr(text, ...values) {
   return values.length === 0 ? known : known.replace(/\{(\d)\}/g, (_, i) => values[i] || (values[i] === 0 ? '0' : ''))
 }
 
-module.exports = { KEY, LANGUAGES, lang, locale, setLanguage, tr }
+const count = (n, one, many) => `${n} ${tr(n === 1 ? one : many)}`
+
+module.exports = { KEY, LANGUAGES, count, lang, locale, setLanguage, tr }
