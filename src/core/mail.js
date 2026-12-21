@@ -46,24 +46,39 @@ async function withInbox(account, work, { write = false } = {}) {
 
 const person = address => address?.name || address?.address || 'Onbekende afzender'
 
+async function listMessages(client, range, options) {
+  const messages = []
+  for await (const m of client.fetch(range, { uid: true, flags: true, envelope: true, internalDate: true }, options)) {
+    messages.push({
+      uid: m.uid,
+      from: person(m.envelope.from?.[0]),
+      subject: m.envelope.subject || 'Geen onderwerp',
+      date: new Date(m.internalDate || m.envelope.date || 0).getTime(),
+      unread: !m.flags.has('\\Seen')
+    })
+  }
+  return messages.sort((a, b) => b.date - a.date)
+}
+
+const MAX_FOUND = 25
+
+// Zoekt in de hele inbox. Gmail heeft een eigen zoekfunctie, die ook delen van adressen en bijlagen kent.
+function searchMail(account, text) {
+  return withInbox(account, async client => {
+    const query = client.capabilities.has('X-GM-EXT-1')
+      ? { gmraw: text }
+      : { or: [{ from: text }, { subject: text }, { body: text }] }
+    const found = (await client.search(query, { uid: true })) || []
+    if (found.length === 0) return []
+    return listMessages(client, found.slice(-MAX_FOUND).join(), { uid: true })
+  })
+}
+
 function getMail(account, limit = 25) {
   return withInbox(account, async client => {
     const total = client.mailbox.exists
     const unseen = (await client.search({ seen: false }, { uid: true })) || []
-    const messages = []
-    if (total > 0) {
-      const range = `${Math.max(1, total - limit + 1)}:*`
-      for await (const m of client.fetch(range, { uid: true, flags: true, envelope: true, internalDate: true })) {
-        messages.push({
-          uid: m.uid,
-          from: person(m.envelope.from?.[0]),
-          subject: m.envelope.subject || 'Geen onderwerp',
-          date: new Date(m.internalDate || m.envelope.date || 0).getTime(),
-          unread: !m.flags.has('\\Seen')
-        })
-      }
-    }
-    messages.sort((a, b) => b.date - a.date)
+    const messages = total > 0 ? await listMessages(client, `${Math.max(1, total - limit + 1)}:*`) : []
     return { messages, unread: unseen.length }
   })
 }
@@ -115,4 +130,4 @@ function getMessage(account, uid, { markRead } = {}) {
   }, { write: markRead })
 }
 
-module.exports = { getMail, getMessage, markMessage }
+module.exports = { getMail, getMessage, markMessage, searchMail }

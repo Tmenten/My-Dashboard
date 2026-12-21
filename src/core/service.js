@@ -2,12 +2,14 @@ const { randomUUID } = require('node:crypto')
 const { UserError } = require('./errors')
 const { cleanEvent, cleanTask, cleanColor } = require('./events')
 const { parseUrl } = require('./fetch-text')
-const { getAgenda, findCalendar } = require('./calendar')
+const { getAgenda, findCalendar, pickEvents } = require('./calendar')
 const { getNews, findFeed } = require('./news')
-const { getMail, getMessage, markMessage } = require('./mail')
+const { getMail, getMessage, markMessage, searchMail } = require('./mail')
 const { findPlace, getWeather } = require('./weather')
 const { getSmc } = require('./smc')
 const { cleanPrefs } = require('../shared/prefs')
+const { addDays, dayKey } = require('../shared/dates')
+const { finder } = require('../shared/search')
 
 const BACKUP_TYPE = 'mijn-dashboard'
 
@@ -86,6 +88,26 @@ function createService({ store, fetchImpl, secrets }) {
       if (![fromDay, toDay].every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new UserError('Kies een geldige dag.')
       const { events, calendars } = store.data
       return getAgenda({ localEvents: events, calendars: coloured(calendars).filter(c => !c.hidden), fromDay, toDay, force }, fetchImpl)
+    },
+    // Afspraken van een jaar terug tot een jaar vooruit, en alle taken.
+    search: async query => {
+      const matches = finder(String(query || '').slice(0, 200))
+      const now = Date.now()
+      const today = dayKey(new Date(now))
+      const { events, tasks, calendars } = store.data
+      const agenda = await getAgenda(
+        { localEvents: events, calendars: coloured(calendars).filter(c => !c.hidden), fromDay: addDays(today, -366), toDay: addDays(today, 366) },
+        fetchImpl
+      )
+      return {
+        events: pickEvents(agenda.events, matches, now),
+        tasks: tasks.filter(t => matches(t.title, t.note, ...(t.steps || []).map(s => s.title))).slice(-40),
+        errors: agenda.errors
+      }
+    },
+    searchMail: async query => {
+      const text = String(query || '').trim().slice(0, 200)
+      return store.data.mail && text ? searchMail(await mailAccount(), text) : []
     },
     news: () => getNews(store.data.feeds, fetchImpl),
     weather: place => getWeather(place, fetchImpl),

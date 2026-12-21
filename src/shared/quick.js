@@ -1,4 +1,5 @@
 const { addDays, fromKey, dayKey, mondayOf } = require('./dates')
+const { nextDay } = require('./repeat')
 
 const WEEKDAYS = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag']
 const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december']
@@ -44,6 +45,19 @@ const TIMES = [
     return start && { start }
   }]
 ]
+// "elke maandag", "om de twee weken", "maandelijks"
+const EVERY = [
+  [new RegExp(String.raw`\b(?:elke|iedere)\s+(${WEEKDAYS.join('|')})\b`, 'i'), (m, today) => {
+    const key = addDays(mondayOf(today), WEEKDAYS.indexOf(m[1].toLowerCase()))
+    return { repeat: 'week', date: key < today ? addDays(key, 7) : key }
+  }],
+  [/\b(?:(?:elke|iedere)\s+(?:werkdag|weekdag))\b/i, (m, today) => ({ repeat: 'workday', date: nextDay('workday', today, addDays(today, -1)) })],
+  [/\bom de (?:(?:twee|2) weken|week)\b/i, () => ({ repeat: 'twoweeks' })],
+  [/\b(?:(?:elke|iedere)\s+dag|dagelijks)\b/i, () => ({ repeat: 'day' })],
+  [/\b(?:(?:elke|iedere)\s+week|wekelijks)\b/i, () => ({ repeat: 'week' })],
+  [/\b(?:(?:elke|iedere)\s+maand|maandelijks)\b/i, () => ({ repeat: 'month' })],
+  [/\b(?:(?:elk|ieder)\s+jaar|jaarlijks)\b/i, () => ({ repeat: 'year' })]
+]
 const DATES = [
   [/\bovermorgen\b/i, (m, today) => addDays(today, 2)],
   [/\bmorgen\b/i, (m, today) => addDays(today, 1)],
@@ -76,18 +90,22 @@ function take(text, patterns, today) {
 // Leest "tandarts morgen 14u30" als titel, dag en tijd. Met een tijd is het een afspraak, zonder een taak.
 // Zonder dag in de tekst geldt `day`; die mag leeg zijn voor een taak zonder datum.
 function parseQuick(input, { day, today, duration }) {
-  const [date, rest] = take(String(input), DATES, today)
+  const [every, without] = take(String(input), EVERY, today)
+  const [named, rest] = take(without, DATES, today)
+  const date = named || every?.date || (every && (day || today))
   const [times, left] = take(rest, TIMES)
   const title = left.replace(/\s+/g, ' ').replace(/^[\s,]+|[\s,]+$/g, '')
   if (!title) return null
-  const named = title.charAt(0).toUpperCase() + title.slice(1)
-  if (!times) return { kind: 'task', title: named, date: date || day }
+  const name = title.charAt(0).toUpperCase() + title.slice(1)
+  const repeat = every && { repeat: every.repeat }
+  if (!times) return { kind: 'task', title: name, date: date || day, ...repeat }
   return {
     kind: 'event',
-    title: named,
+    title: name,
     date: date || day || today,
     start: times.start,
-    end: times.end || addMinutes(times.start, duration)
+    end: times.end || addMinutes(times.start, duration),
+    ...repeat
   }
 }
 

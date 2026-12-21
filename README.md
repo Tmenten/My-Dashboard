@@ -59,9 +59,11 @@ open internet en is ook niet te openen vanaf je gewone thuisnetwerk zonder Tails
 - **Volledige pagina's**: op een computer opent de balk bovenaan elk onderdeel als volledige pagina, met een grote maand- of weekkalender, je taken in kolommen, het nieuws als kaarten en je e-mail met een leesvenster.
 - **Weer**: kies je gemeente in de weerwidget. De gegevens komen van [Open-Meteo](https://open-meteo.com/), zonder account. Die dienst krijgt de naam die je opzoekt en daarna alleen de plaats, op ongeveer een kilometer nauwkeurig.
 - **SMC Terminal**: vul in de widget het adres van je SMC Terminal in. Je ziet de kansen van de scanner. Je saldo, rendement en aantal open posities komen erbij als je dit dashboard daar aan je account koppelt. Het dashboard leest alleen en kent je wachtwoord niet.
-- **Snel plannen**: typ "tandarts morgen 14u30" en het staat in je agenda. Zonder uur wordt het een taak. "Van 9 tot 10u", "vrijdag", "24 december" en "24/12" werken ook.
+- **Snel plannen**: typ "tandarts morgen 14u30" en het staat in je agenda. Zonder uur wordt het een taak. "Van 9 tot 10u", "vrijdag", "24 december" en "24/12" werken ook, net als "elke maandag" en "om de twee weken".
 - **Agenda**: bekijk je dag als lijst of per uur, of zie de hele week. Tik op de maand voor een maandoverzicht. Afspraken kunnen herhalen en een kleur, locatie en notitie hebben. Je kunt ook je Google Agenda koppelen via het geheime iCal-adres. Een gekoppelde agenda is alleen-lezen.
-- **Taken**: vink af, schuif door naar morgen of plan ze in op een uur. Wat je niet afkrijgt, staat de volgende dag vanzelf weer bij vandaag.
+- **Taken**: vink af, schuif door naar morgen of plan ze in op een uur. Wat je niet afkrijgt, staat de volgende dag vanzelf weer bij vandaag. Een taak kan stappen hebben, en kan terugkomen: vink je hem af, dan staat de volgende keer klaar.
+- **Zoeken**: het vergrootglas (of Cmd + K) zoekt in je afspraken, taken, inbox en het nieuws.
+- **Zonder verbinding**: het dashboard opent meteen, met wat je de vorige keer zag. Wijzigen kan pas weer met verbinding.
 - **Aanpassen**: licht of donker, kleur, achtergrond, tekstgrootte, en welke onderdelen je ziet en in welke volgorde. De instellingen gelden op al je toestellen die dezelfde server gebruiken.
 - **Nieuws**: koppen van VRT NWS, HLN en De Morgen. Bij Instellingen voeg je andere sites toe, haal je ze weg of verberg je berichten over bepaalde onderwerpen.
 - **E-mail**: lees je inbox van Gmail, iCloud of een andere dienst met IMAP. Gmail en iCloud vragen een app-wachtwoord; bij Instellingen staat hoe je dat maakt. Open je een bericht, dan staat het daarna op gelezen, ook in je andere mailapps. Dat kun je per bericht terugdraaien of bij Instellingen uitzetten. Berichten staan er met hun eigen opmaak, zonder scripts en zonder de onzichtbare plaatjes waarmee afzenders zien dat je een mail opende. Ook andere afbeeldingen kunnen dat verraden: bij Instellingen laat je ze pas laden als je erom vraagt. Het dashboard verstuurt en verwijdert niets. Outlook.com en Hotmail werken niet, omdat Microsoft inloggen met een wachtwoord heeft uitgezet.
@@ -72,6 +74,8 @@ Alles wordt elke 10 minuten ververst. Bij Instellingen, Uiterlijk maak je daar 5
 
 - **Mac-app**: in `~/Library/Application Support/Mijn Dashboard/dashboard.json`. Je mailwachtwoord is versleuteld met een sleutel uit de sleutelhanger van je Mac. Na een nieuwe versie kan je Mac één keer vragen of de app die sleutel mag gebruiken.
 - **Server**: in `/var/lib/mijn-dashboard`. Je mailwachtwoord is versleuteld met een sleutel in dezelfde map, `geheim.key`. Wie volledige toegang heeft tot je server of tot een back-up van de container, kan het dus lezen.
+
+- **Op je telefoon of in je browser** (serverversie): je laatste agenda, taken, instellingen, nieuws en weer blijven op het toestel staan, zodat het dashboard ook zonder verbinding opent. Je e-mail niet.
 
 ## Ontwikkelen
 
@@ -89,6 +93,8 @@ Alles wordt elke 10 minuten ververst. Bij Instellingen, Uiterlijk maak je daar 5
 - `src/server`: de serverversie, met `server/` voor de installatie
 - `src/renderer`: het venster (React)
 - `src/shared`: gedeelde regels voor datums, taken, voorkeuren en snel toevoegen
+
+Wat er per versie veranderde, staat in [WIJZIGINGEN.md](WIJZIGINGEN.md).
 
 ## Licentie
 

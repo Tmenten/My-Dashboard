@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { addDays, dayKey, mondayOf, placeInZone } from '../shared/dates'
 import { cleanPrefs } from '../shared/prefs'
-import { call } from './api'
-import { dayName, fullDay, shortDay } from './format'
+import { toggleTask } from '../shared/tasks'
+import { REPEATS } from '../shared/repeat'
+import { Offline, call, onConnection, recall } from './api'
+import { dayName, fullDay, shortDay, when } from './format'
 import { applyLook, followDevice } from './look'
 import { useCompact } from './useCompact'
+import { lastSeen } from './remember'
 import { useLoader } from './useLoader'
 import Agenda, { move } from './components/Agenda.jsx'
 import Brief, { greeting } from './components/Brief.jsx'
@@ -16,6 +19,7 @@ import Mail from './components/Mail.jsx'
 import MessageDialog, { Message } from './components/MessageDialog.jsx'
 import News from './components/News.jsx'
 import Problems from './components/Problems.jsx'
+import Search from './components/Search.jsx'
 import Settings from './components/Settings.jsx'
 import TaskDialog from './components/TaskDialog.jsx'
 import Tasks from './components/Tasks.jsx'
@@ -27,16 +31,24 @@ const TABS = {
   mail: { label: 'E-mail', icon: 'mail' }
 }
 const DEFAULTS = cleanPrefs({})
+const placed = data => data && { ...data, events: data.events.map(placeInZone) }
+
+// De instellingen van de vorige keer, aangevuld met wat er in een nieuwe versie bij kwam.
+function knownSettings() {
+  const known = recall('settings')
+  return known ? { ...known, prefs: cleanPrefs(known.prefs) } : null
+}
 
 export default function App() {
   const [now, setNow] = useState(() => new Date())
   const [day, setDay] = useState(() => dayKey(new Date()))
-  const [settings, setSettings] = useState(null)
+  const [settings, setSettings] = useState(knownSettings)
   const [settingsError, setSettingsError] = useState(null)
   const [dialog, setDialog] = useState(null)
   const [picked, setPicked] = useState(null)
   const [reading, setReading] = useState(null)
   const [stamp, setStamp] = useState(0) // telt mee met verversen, voor widgets die zelf laden
+  const [online, setOnline] = useState(true)
   const [toast, setToast] = useState(null)
   const compact = useCompact()
   const refreshedAt = useRef(Date.now())
@@ -52,31 +64,32 @@ export default function App() {
   const from = mondayOf(`${day.slice(0, 8)}01`)
   const agenda = useLoader(
     useCallback(
-      async options => {
-        const { events, errors } = await call('agenda', { fromDay: from, toDay: addDays(from, 42), force: options?.force })
-        return { events: events.map(placeInZone), errors }
-      },
+      async options => placed(await call('agenda', { fromDay: from, toDay: addDays(from, 42), force: options?.force })),
       [from]
-    )
+    ),
+    () => placed(recall('agenda', { fromDay: from, toDay: addDays(from, 42) }))
   )
-  const tasks = useLoader(useCallback(() => call('tasks'), []))
-  const news = useLoader(useCallback(() => call('news'), []))
+  const tasks = useLoader(useCallback(() => call('tasks'), []), () => recall('tasks'))
+  const news = useLoader(useCallback(() => call('news'), []), () => recall('news'))
   const mail = useLoader(useCallback(() => call('mail'), []))
 
-  const loadSettings = () =>
-    call('settings').then(
+  const edits = useRef(0) // een antwoord van voor je laatste wijziging telt niet meer
+  const loadSettings = () => {
+    const before = edits.current
+    return call('settings').then(
       next => {
-        setSettings(next)
+        if (before === edits.current) setSettings(next)
         setSettingsError(null)
       },
-      error => setSettingsError(error.message)
+      error => setSettingsError(error instanceof Offline && recall('settings') ? null : error.message)
     )
+  }
 
   const reloadAll = useRef()
   reloadAll.current = () => {
     refreshedAt.current = Date.now()
     setStamp(n => n + 1)
-    if (!settings) loadSettings()
+    if (!settings || !online) loadSettings()
     agenda.reload({ force: true })
     tasks.reload()
     news.reload()
@@ -84,6 +97,17 @@ export default function App() {
   }
   const refreshMs = useRef()
   refreshMs.current = prefs.refresh * 60 * 1000
+
+  // Zonder verbinding proberen we het regelmatig opnieuw. Is ze terug, dan komt alles weer binnen.
+  const offline = useRef(false)
+  useEffect(() => {
+    onConnection(connected => {
+      setOnline(connected)
+      const back = connected && offline.current
+      offline.current = !connected
+      if (back && Date.now() - refreshedAt.current > 10000) reloadAll.current()
+    })
+  }, [])
 
   useEffect(() => {
     loadSettings()
@@ -97,15 +121,18 @@ export default function App() {
         todayRef.current = key
         setDay(d => (d === previous ? key : d))
       }
-      if (Date.now() - refreshedAt.current > refreshMs.current) reloadAll.current()
+      if (offline.current) loadSettings()
+      else if (Date.now() - refreshedAt.current > refreshMs.current) reloadAll.current()
     }
     const timer = setInterval(tick, 15000)
     window.addEventListener('focus', tick)
     document.addEventListener('visibilitychange', tick) // telefoon: app komt weer in beeld
+    window.addEventListener('online', tick)
     return () => {
       clearInterval(timer)
       window.removeEventListener('focus', tick)
       document.removeEventListener('visibilitychange', tick)
+      window.removeEventListener('online', tick)
     }
   }, [])
 
@@ -123,6 +150,21 @@ export default function App() {
     const timer = setTimeout(() => splash.remove(), 400)
     return () => clearTimeout(timer)
   }, [started])
+
+  // Cmd + K of / opent het zoeken
+  const ready = Boolean(settings)
+  useEffect(() => {
+    const onKey = event => {
+      if (!ready) return
+      const typing = event.target.matches?.('input, textarea, select')
+      const wanted = (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) || (event.key === '/' && !typing)
+      if (!wanted || document.querySelector('dialog[open]')) return
+      event.preventDefault()
+      setDialog({ type: 'search' })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [ready])
 
   useEffect(() => {
     if (!toast) return undefined
@@ -143,11 +185,13 @@ export default function App() {
   }
 
   const settingsChanged = (next, part) => {
+    edits.current++
     setSettings(next)
     if (part === 'all') reloadAll.current()
     else ({ agenda, news, mail })[part].reload()
   }
   const setPrefs = changes => {
+    edits.current++
     setSettings(s => ({ ...s, prefs: { ...s.prefs, ...changes } }))
     act(async () => {
       await call('savePrefs', changes)
@@ -159,9 +203,13 @@ export default function App() {
 
   // Taken: meteen op het scherm, daarna bewaren. Mislukt dat, dan komt de oude lijst terug.
   const changeTasks = async (name, input, change) => {
+    const before = tasks.data
     tasks.mutate(change)
     try {
       return await call(name, input)
+    } catch (error) {
+      tasks.mutate(() => before)
+      throw error
     } finally {
       tasks.reload()
     }
@@ -174,11 +222,27 @@ export default function App() {
   }
   const removeWithUndo = list =>
     act(() => deleteTasks(list), list.length === 1 ? 'Taak verwijderd' : `${list.length} taken gewist`, () => saveTasks(list))
+  // Een taak die terugkomt, zet bij het afvinken meteen de volgende keer klaar.
+  const toggle = async (task, all) => {
+    const { save, remove } = toggleTask(task, all, today)
+    await saveTasks(save)
+    if (remove.length > 0) await deleteTasks(remove)
+    return save
+  }
   const taskActions = {
-    onToggle: task =>
-      task.done
-        ? act(() => saveTasks([{ ...task, done: '' }]))
-        : act(() => saveTasks([{ ...task, done: today }]), 'Taak klaar', () => saveTasks([task])),
+    onToggle: task => {
+      const all = tasks.data || []
+      if (task.done) return act(() => toggle(task, all))
+      const next = toggleTask(task, all, today).save[1]
+      return act(
+        () => toggle(task, all),
+        next ? `Taak klaar, volgende keer ${shortDay(next.date, now)}` : 'Taak klaar',
+        async () => {
+          await saveTasks([task])
+          if (next) await deleteTasks([next])
+        }
+      )
+    },
     onEdit: task => setDialog({ type: 'task', task }),
     onPostpone: task =>
       act(() => saveTasks([{ ...task, date: addDays(today, 1) }]), 'Verplaatst naar morgen', () => saveTasks([task])),
@@ -194,9 +258,10 @@ export default function App() {
     agenda.reload()
     return saved
   }
+  const often = item => (item.repeat ? `${REPEATS[item.repeat].toLowerCase()} vanaf ` : '')
   const quickAdd = item =>
     item.kind === 'event'
-      ? act(() => saveEvent(item), `Afspraak ${shortDay(item.date, now)} om ${item.start}`, deleteEvents)
+      ? act(() => saveEvent(item), `Afspraak ${often(item)}${shortDay(item.date, now)} om ${item.start}`, deleteEvents)
       : act(
           async () => {
             const known = new Set((tasks.data || []).map(t => t.id))
@@ -204,7 +269,7 @@ export default function App() {
             tasks.reload()
             return all.filter(t => !known.has(t.id) && t.title === item.title)
           },
-          item.date ? `Taak voor ${shortDay(item.date, now)}` : 'Taak toegevoegd',
+          item.date ? `Taak ${often(item) || 'voor '}${shortDay(item.date, now)}` : 'Taak toegevoegd',
           deleteTasks
         )
 
@@ -224,14 +289,18 @@ export default function App() {
   const openSettings = page => setDialog({ type: 'settings', page })
   const newEvent = event => setDialog({ type: 'event', event: { date: day, ...event } })
   const planDetails = item =>
-    item?.kind === 'task' ? setDialog({ type: 'task', task: { title: item.title, date: item.date } }) : newEvent(item)
+    item?.kind === 'task' ? setDialog({ type: 'task', task: { title: item.title, date: item.date, repeat: item.repeat || '' } }) : newEvent(item)
   const editEvent = event => setDialog({ type: 'event', event: event.form, on: event.on })
   const selectTab = next => {
     setPicked(next)
     if (next === 'home') setDay(today)
     window.scrollTo(0, 0)
   }
-  const shows = name => (compact ? tab === name : sections.includes(name))
+  const openDay = key => {
+    close()
+    if (sections.includes('agenda')) selectTab('agenda')
+    setDay(key)
+  }
 
   const panels = {
     home: () => (
@@ -249,10 +318,7 @@ export default function App() {
         prefs={prefs}
         feeds={settings.feeds}
         onTab={id => sections.includes(id) && selectTab(id)}
-        onOpenDay={key => {
-          if (sections.includes('agenda')) selectTab('agenda')
-          setDay(key)
-        }}
+        onOpenDay={openDay}
         onEvent={editEvent}
         onNewEvent={() => newEvent({ date: today })}
         onAdd={quickAdd}
@@ -292,7 +358,7 @@ export default function App() {
         full={!compact && tab === 'tasks'}
         onAdd={quickAdd}
         onDetails={item =>
-          item?.kind === 'event' ? newEvent(item) : setDialog({ type: 'task', task: { title: item?.title || '', date: item?.date || '' } })
+          item?.kind === 'event' ? newEvent(item) : setDialog({ type: 'task', task: { title: item?.title || '', date: item?.date || '', repeat: item?.repeat || '' } })
         }
       />
     ),
@@ -408,6 +474,9 @@ export default function App() {
           </nav>
         )}
         <div className="toolbar glass">
+          <button className="round" aria-label="Zoeken" title="Zoeken" onClick={() => setDialog({ type: 'search' })} disabled={!settings}>
+            <Icon name="search" />
+          </button>
           <button
             className={busy ? 'round busy' : 'round'}
             aria-label="Verversen"
@@ -430,6 +499,16 @@ export default function App() {
       </header>
 
       <Problems error={settingsError} onRetry={() => reloadAll.current()} />
+      {!online && !settingsError && (
+        <p className="offline" role="status">
+          <span>
+            Geen verbinding. {lastSeen() ? `Je ziet je gegevens van ${when(lastSeen(), now)}.` : ''} Staat Tailscale aan?
+          </span>
+          <button className="text" onClick={() => reloadAll.current()}>
+            Opnieuw
+          </button>
+        </p>
+      )}
 
       <main className={compact ? undefined : 'page'} data-page={tab}>
         {settings && panels[tab]()}
@@ -497,7 +576,7 @@ export default function App() {
             const start = `${String(Math.min(23, now.getHours() + 1)).padStart(2, '0')}:00`
             setDialog({
               type: 'event',
-              event: { title: task.title, note: task.note, date: task.date > today ? task.date : today, start: task.date > today ? '09:00' : start },
+              event: { title: task.title, note: task.note, repeat: task.repeat || '', date: task.date > today ? task.date : today, start: task.date > today ? '09:00' : start },
               task
             })
           }}
@@ -510,6 +589,19 @@ export default function App() {
           onClose={close}
           onRead={markRead}
           onTask={taskFromMail}
+        />
+      )}
+      {dialog?.type === 'search' && (
+        <Search
+          now={now}
+          news={news.data?.items || []}
+          prefs={prefs}
+          hasMail={Boolean(settings.mail)}
+          onEvent={editEvent}
+          onDay={openDay}
+          onTask={taskActions.onEdit}
+          onMessage={message => setDialog({ type: 'message', message })}
+          onClose={close}
         />
       )}
       {dialog?.type === 'settings' && (
