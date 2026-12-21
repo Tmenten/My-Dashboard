@@ -6,7 +6,7 @@
   --second: rgb(40 42 58 / 0.78);
   --tint: #0062d1;
   --tint-fill: #0a72ee;
-  --red: #d30f1f;
+  --red: #d30f1f; --green: #18743a;
   --separator: rgb(60 60 80 / 0.16);
   --panel: rgb(255 255 255 / 0.6);
   --panel-edge: rgb(255 255 255 / 0.75);
@@ -34,7 +34,7 @@
   color-scheme: dark;
   --label: #fff;
   --second: rgb(225 228 245 / 0.72);
-  --red: #ff6961;
+  --red: #ff6961; --green: #5fd28a;
   --separator: rgb(255 255 255 / 0.13);
   --panel: rgb(24 27 44 / 0.62);
   --panel-edge: rgb(255 255 255 / 0.12);
@@ -471,6 +471,8 @@ button.slot:active:not(:disabled) { transform: none; }
 .widget :is(ul b, ul small) { display: block; overflow: hidden; font-size: 0.93rem; font-weight: 500; line-height: 1.22; text-overflow: ellipsis; white-space: nowrap; }
 .widget ul small { font-size: 0.8rem; font-weight: 400; color: var(--second); }
 .widget ul time { flex: none; font-size: 0.85rem; color: var(--second); font-variant-numeric: tabular-nums; }
+.widget ul .gain { color: var(--green); }
+.widget ul .loss { color: var(--red); }
 .widget li i.bar { flex: none; width: 4px; height: 1.5rem; border-radius: 2px; background: var(--color); }
 .widget li .unread b { font-weight: 700; }
 .widget .tick { width: 2.3rem; height: 100%; margin-left: -0.45rem; }

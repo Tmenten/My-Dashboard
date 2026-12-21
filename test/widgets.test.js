@@ -1,6 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { cleanHomes, webAddress } = require('../src/shared/widgets')
+const { getSmc, tailscaleAddress } = require('../src/core/smc')
 const { findPlace, getWeather } = require('../src/core/weather')
 
 test('zonder eigen indeling krijgt elk scherm de beginindeling, zonder verborgen onderdelen', () => {
@@ -62,4 +63,25 @@ test('plaatsen zoeken geeft een duidelijke fout als er niets is', async () => {
   assert.deepEqual(first, { place: 'Gent', region: 'Oost-Vlaanderen, België', lat: 51, lon: 3 })
   await assert.rejects(findPlace('Xyz', web('{}')), /niet gevonden/)
   await assert.rejects(findPlace('Xyz', web('<html>')), /niet beschikbaar/)
+})
+
+test('SMC Terminal: kansen voor iedereen, totalen alleen als ze er zijn', async () => {
+  const asked = []
+  const web = body => async url => (asked.push(url), new Response(JSON.stringify(body)))
+  const chances = [{ ticker: 'NVDA', actie: 'KOPEN (limit)', change_pct: 1.5 }, { ticker: 'X', actie: 'SHORTEN (limit)' }]
+  const open = await getSmc({ url: 'smc.voorbeeld.be/pagina' }, web({ online: true, kansen: chances }))
+  assert.deepEqual(asked, ['https://smc.voorbeeld.be/api/widget'])
+  assert.deepEqual(open.chances, [{ ticker: 'NVDA', short: false, change: 1.5 }, { ticker: 'X', short: true, change: null }])
+  assert.deepEqual(open.totals, [])
+  const own = await getSmc({ url: 'smc.voorbeeld.be' }, web({ online: true, eigen: { bot: { saldo: 10234.5, rendement_pct: 2.3, posities: 3 } } }))
+  assert.deepEqual(own.totals, [{ name: 'Auto-trader', value: 10234.5, change: 2.3, positions: 3 }])
+  await assert.rejects(getSmc({ url: 'smc.voorbeeld.be' }, web({ iets: 1 })), /geen SMC Terminal/)
+  await assert.rejects(getSmc({ url: 'smc.voorbeeld.be' }, async () => new Response('<html>')), /geen SMC Terminal/)
+  await assert.rejects(getSmc({}, web({})), /geldig webadres/)
+})
+
+test('het Tailscale-adres is het enige adres dat telt', () => {
+  const ip = address => ({ family: 'IPv4', address })
+  assert.equal(tailscaleAddress({ lo: [ip('127.0.0.1')], eth0: [ip('100.128.0.1'), ip('192.168.1.5')] }), null)
+  assert.equal(tailscaleAddress({ eth0: [ip('10.0.0.2')], tailscale0: [ip('100.101.102.103')] }), '100.101.102.103')
 })

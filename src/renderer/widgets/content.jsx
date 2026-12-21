@@ -5,6 +5,7 @@ import { capitalize, dayAndMonth, monthAndYear, shortDay, shortWeekday, time, wh
 import Icon from '../components/Icon.jsx'
 import { visibleNews } from '../components/News.jsx'
 import QuickAdd from '../components/QuickAdd.jsx'
+import { SmcWidget } from './smc.jsx'
 import { WeatherWidget } from './weather.jsx'
 
 const ROWS = { s: 5, m: 5, l: 12 } // wat niet past, valt weg (zie .widget ul)
@@ -17,6 +18,7 @@ export const KINDS = {
   mail: { title: 'E-mail', icon: 'mail', about: 'Je nieuwste mails, ongelezen eerst', section: 'mail', Body: MailWidget },
   news: { title: 'Nieuws', icon: 'news', about: 'De laatste koppen', section: 'news', Body: NewsWidget },
   weather: { title: 'Weer', icon: 'partly', about: 'Het weer in een plaats die je kiest', Body: WeatherWidget },
+  smc: { title: 'SMC Terminal', icon: 'chart', about: 'Kansen van de scanner en je eigen totalen', Body: SmcWidget },
   link: { title: 'Link', icon: 'link', about: 'Open een site of app met één tik', Body: LinkWidget },
   plan: { title: 'Snel plannen', icon: 'plus', about: 'Typ een afspraak of taak', Body: PlanWidget },
   month: { title: 'Maand', icon: 'calendar', about: 'De hele maand in het klein', section: 'agenda', Body: MonthWidget },
@@ -242,6 +244,8 @@ export function heading(widget, home) {
       return { title: capitalize(monthAndYear(home.now)) }
     case 'weather':
       return { title: widget.place || 'Weer', onOpen: () => (widget.lat === undefined ? home.onConfigure(widget) : home.onWeather(widget)) }
+    case 'smc':
+      return { onOpen: () => openLink(widget.url) }
     case 'note':
       return { onOpen: () => home.onConfigure(widget) }
     default:

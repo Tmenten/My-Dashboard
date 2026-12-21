@@ -4,6 +4,7 @@ import { call } from '../api'
 import Dialog from '../components/Dialog.jsx'
 import Icon from '../components/Icon.jsx'
 import { KINDS } from './content.jsx'
+import { SmcHelp } from './smc.jsx'
 
 const SIZES = { s: 'Klein', m: 'Breed', l: 'Groot' }
 
@@ -70,7 +71,7 @@ export default function WidgetDialog({ widget: start, isNew, onSave, onMove, onR
               className="link gallery"
               onClick={() => {
                 const next = { id: crypto.randomUUID?.() || String(Date.now()), type, size: TYPES[type][0] }
-                if (['weather', 'link', 'note'].includes(type) || TYPES[type].length > 1) setWidget(next)
+                if (['weather', 'smc', 'link', 'note'].includes(type) || TYPES[type].length > 1) setWidget(next)
                 else onSave(next)
               }}
             >
@@ -94,9 +95,9 @@ export default function WidgetDialog({ widget: start, isNew, onSave, onMove, onR
         id="widget-form"
         onSubmit={event => {
           event.preventDefault()
-          if (type === 'link' && !webAddress(widget.url)) return setError('Dit is geen geldig webadres.')
+          if ((type === 'link' || type === 'smc') && !webAddress(widget.url)) return setError('Dit is geen geldig webadres.')
           if (type === 'weather' && widget.lat === undefined) return setError('Zoek eerst een plaats en tik erop.')
-          onSave(type === 'link' ? { ...widget, url: webAddress(widget.url) } : widget)
+          onSave(widget.url ? { ...widget, url: webAddress(widget.url) } : widget)
         }}
       >
         {error && (
@@ -118,6 +119,23 @@ export default function WidgetDialog({ widget: start, isNew, onSave, onMove, onR
               required
             />
           </div>
+        )}
+        {type === 'smc' && (
+          <>
+            <div className="group">
+              <input
+                aria-label="Webadres"
+                placeholder="Adres van SMC Terminal"
+                value={widget.url || ''}
+                onChange={e => set({ url: e.target.value })}
+                autoCapitalize="none"
+                autoCorrect="off"
+                inputMode="url"
+                required
+              />
+            </div>
+            <SmcHelp url={start?.url} />
+          </>
         )}
         {type === 'weather' &&
           (widget.lat === undefined ? (

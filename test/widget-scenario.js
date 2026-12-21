@@ -17,14 +17,16 @@ const middle = async (page, id) => {
 }
 const path12 = (a, b) => Array.from({ length: 12 }, (_, i) => ({ x: a.x + ((b.x - a.x) * (i + 1)) / 12, y: a.y + ((b.y - a.y) * (i + 1)) / 12 }))
 
-async function fakeWeather(page) {
+async function fakeServices(page) {
+  const smc = { address: '100.101.102.103', chances: [{ ticker: 'NVDA', short: false, change: 1.5 }], totals: [] }
+  await page.route('**/api/smc', route => route.fulfill({ json: { ok: true, data: smc } }))
   await page.route('**/api/findPlace', route => route.fulfill({ json: { ok: true, data: [{ place: 'Gent', region: 'België', lat: 51.05, lon: 3.72 }] } }))
   await page.route('**/api/weather', route => route.fulfill({ json: { ok: true, data: weather } }))
 }
 
 async function checkWidgets(phone, desk) {
   const shot = name => process.env.SMOKE_SHOTS && phone.screenshot({ path: path.join(process.env.SMOKE_SHOTS, `widgets-${name}.png`) })
-  await fakeWeather(phone)
+  await fakeServices(phone)
   const before = await ids(desk)
 
   // Een plaats kiezen voor het weer, en een link en een notitie toevoegen
@@ -49,6 +51,15 @@ async function checkWidgets(phone, desk) {
   await button(phone, 'Breed').click()
   await button(phone, 'Opslaan').click()
   assert.equal(await phone.locator('.widget[data-kind=note]').getAttribute('data-size'), 'm')
+
+  await button(phone, 'Widget').click()
+  await phone.getByRole('button', { name: /^SMC Terminal/ }).click()
+  await phone.getByLabel('Webadres').fill('smc.voorbeeld.be')
+  await button(phone, 'Opslaan').click()
+  await phone.locator('.widget[data-kind=smc]').getByText('NVDA').waitFor()
+  await button(phone, 'SMC Terminal aanpassen').click()
+  await phone.getByText(/koppel .* het adres 100\.101\.102\.103/).waitFor()
+  await button(phone, 'Sluiten').click()
 
   // Verwijderen en ongedaan maken
   await button(phone, 'Nieuws verwijderen').click()

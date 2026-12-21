@@ -6,6 +6,7 @@ const TYPES = {
   mail: ['s', 'm', 'l'],
   news: ['m', 's', 'l'],
   weather: ['s', 'm', 'l'],
+  smc: ['m', 's', 'l'],
   link: ['s', 'm'],
   plan: ['m'],
   month: ['l'],
@@ -37,6 +38,10 @@ const EXTRA = {
   link: w => {
     const url = webAddress(w.url)
     return url && { name: text(w.name, 60).trim() || new URL(url).hostname, url }
+  },
+  smc: w => {
+    const url = webAddress(w.url)
+    return url && { url }
   },
   note: w => ({ text: text(w.text, 2000) })
 }
