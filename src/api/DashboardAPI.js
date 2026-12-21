@@ -1,54 +1,29 @@
-// Dashboard API service
+// API service for dashboard data
 
 class DashboardAPI {
-  // Mock data for now
-  static async getDashboardData() {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({
-          agenda: [
-            { id: 1, title: 'Team Meeting', time: '10:00 AM', location: 'Conference Room A' },
-            { id: 2, title: 'Client Call', time: '2:30 PM', location: 'Zoom' },
-            { id: 3, title: 'Project Review', time: '4:00 PM', location: 'Virtual Office' }
-          ],
-          news: [
-            { id: 1, title: 'Latest Tech News', source: 'Tech Daily', time: '2 hours ago', url: '#' },
-            { id: 2, title: 'Business Updates', source: 'Finance Weekly', time: '1 day ago', url: '#' },
-            { id: 3, title: 'Science Breakthrough', source: 'Science Journal', time: '3 days ago', url: '#' }
-          ],
-          emails: [
-            { id: 1, subject: 'Project Update', sender: 'John Doe', time: '5 minutes ago', unread: true, content: 'Please review the latest project updates.' },
-            { id: 2, subject: 'Meeting Reminder', sender: 'Jane Smith', time: '1 hour ago', unread: false, content: 'Just a reminder about our meeting tomorrow.' },
-            { id: 3, subject: 'Weekly Report', sender: 'Marketing Team', time: '2 days ago', unread: false, content: 'Here is your weekly marketing report.' }
-          ]
-        })
-      }, 500)
-    })
+  // Mock data for agenda
+  getAgenda() {
+    return [
+      { id: 1, title: 'Team Meeting', time: '10:00 AM', description: 'Weekly team sync' },
+      { id: 2, title: 'Project Review', time: '2:00 PM', description: 'Review project progress' }
+    ]
   }
 
-  // Mock authentication
-  static async authenticate(service) {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({ success: true, token: 'mock-token' })
-      }, 300)
-    })
+  // Mock data for news
+  getNews() {
+    return [
+      { id: 1, title: 'Latest Tech News', time: '2 hours ago', description: 'New developments in AI' },
+      { id: 2, title: 'Company Update', time: '1 day ago', description: 'Quarterly results announcement' }
+    ]
   }
 
-  // Mock method to get agenda items
-  static async getAgenda() {
-    return this.getDashboardData().then(data => data.agenda)
-  }
-
-  // Mock method to get news
-  static async getNews() {
-    return this.getDashboardData().then(data => data.news)
-  }
-
-  // Mock method to get emails
-  static async getEmails() {
-    return this.getDashboardData().then(data => data.emails)
+  // Mock data for emails
+  getEmails() {
+    return [
+      { id: 1, sender: 'john@example.com', subject: 'Meeting Reminder', time: '1 hour ago', read: false },
+      { id: 2, sender: 'sarah@example.com', subject: 'Project Update', time: '3 hours ago', read: true }
+    ]
   }
 }
 
-module.exports = DashboardAPI
+export default DashboardAPI
