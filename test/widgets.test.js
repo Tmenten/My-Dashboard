@@ -6,7 +6,7 @@ const { findPlace, getWeather } = require('../src/core/weather')
 
 test('zonder eigen indeling krijgt elk scherm de beginindeling, zonder verborgen onderdelen', () => {
   const homes = cleanHomes(undefined, ['mail'])
-  assert.deepEqual(homes.phone.map(w => w.type), ['agenda', 'tasks', 'news', 'weather'])
+  assert.deepEqual(homes.phone.map(w => w.type), ['agenda', 'tasks', 'weather', 'news'])
   assert.ok(homes.desk.every(w => w.type !== 'mail'))
 })
 

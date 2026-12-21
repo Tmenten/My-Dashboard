@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { call, isDesktop, openLink } from '../api'
 import { dayKey } from '../../shared/dates'
+import { duration } from '../../shared/focus'
 import { CHOICES } from '../../shared/prefs'
 import Dialog from './Dialog.jsx'
 import Icon from './Icon.jsx'
@@ -267,9 +268,10 @@ function Backup({ onChange }) {
   )
 }
 
-const SECTIONS = { agenda: 'Agenda', tasks: 'Taken', news: 'Nieuws', mail: 'E-mail' }
+const SECTIONS = { agenda: 'Agenda', tasks: 'Taken', focus: 'Focus', news: 'Nieuws', mail: 'E-mail' }
 const THEMES = { auto: 'Zoals je toestel', light: 'Licht', dark: 'Donker' }
 const BACKGROUNDS = { color: 'Kleurrijk', sunset: 'Zonsondergang', ocean: 'Oceaan', forest: 'Bos', calm: 'Rustig' }
+const SOUNDS = { off: 'Stil', noise: 'Ruis', rain: 'Regen', waves: 'Golven' }
 const SIZES = { small: 'Klein', normal: 'Normaal', large: 'Groot' }
 const VIEWS = { list: 'Lijst', hours: 'Uren', week: 'Week' }
 const options = (values, label) => values.map(value => [value, label(value)])
@@ -380,7 +382,10 @@ function Layout({ prefs, onPrefs }) {
           )
         })}
       </div>
-      <p className="hint">Dit zijn de onderdelen in de balk. De widgets pas je aan op Home zelf: houd een widget lang ingedrukt.</p>
+      <div className="group">
+        <Switch label="Toon bovenaan Home wat er nu is" checked={prefs.nowCard} onChange={nowCard => onPrefs({ nowCard })} />
+      </div>
+      <p className="hint">Dit zijn de onderdelen in de balk. Op je telefoon staan de eerste vier erin; de rest open je vanaf Home. De widgets pas je aan op Home zelf: houd een widget lang ingedrukt.</p>
     </>
   )
 }
@@ -448,6 +453,28 @@ function AgendaPage({ settings, onPrefs, onChange }) {
   )
 }
 
+const minutes = values => options(ascending(values), n => `${n} minuten`)
+function FocusSettings({ prefs, onPrefs }) {
+  const pick = (label, name, values) => <Select label={label} value={prefs[name]} values={values} onChange={value => onPrefs({ [name]: value })} />
+  return (
+    <>
+      <div className="group">
+        {pick('Een sessie duurt', 'focusMinutes', minutes(CHOICES.focusMinutes))}
+        {pick('Korte pauze', 'breakMinutes', minutes(CHOICES.breakMinutes))}
+        {pick('Lange pauze', 'longBreakMinutes', minutes(CHOICES.longBreakMinutes))}
+        {pick('Lange pauze na', 'focusRounds', options(ascending(CHOICES.focusRounds), n => `${n} rondes`))}
+      </div>
+      <div className="group">{pick('Dagdoel', 'dailyGoal', options(ascending(CHOICES.dailyGoal), duration))}</div>
+      <div className="group">
+        {pick('Achtergrondgeluid', 'focusSound', SOUNDS)}
+        <Switch label="Zachte bel aan het einde" checked={prefs.focusChime} onChange={focusChime => onPrefs({ focusChime })} />
+        <Switch label="Verberg e-mail en nieuws tijdens een sessie" checked={prefs.calmFocus} onChange={calmFocus => onPrefs({ calmFocus })} />
+      </div>
+      <p className="hint">Op je telefoon stopt het geluid als je het scherm vergrendelt. De timer loopt gewoon door.</p>
+    </>
+  )
+}
+
 function MailPage({ settings, onPrefs, onChange }) {
   const { prefs, mail } = settings
   return (
@@ -495,6 +522,7 @@ function NewsPage({ settings, onPrefs, onChange }) {
 const PAGES = {
   look: { title: 'Uiterlijk', icon: 'look', Page: Look },
   layout: { title: 'Indeling', icon: 'layout', Page: Layout },
+  focus: { title: 'Focus', icon: 'focus', Page: FocusSettings },
   agenda: { title: 'Agenda', icon: 'calendar', Page: AgendaPage },
   mail: { title: 'E-mail', icon: 'mail', Page: MailPage },
   news: { title: 'Nieuws', icon: 'news', Page: NewsPage },

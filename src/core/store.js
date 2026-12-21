@@ -4,6 +4,10 @@ const path = require('node:path')
 const DEFAULTS = {
   events: [],
   tasks: [],
+  subjects: [],
+  exams: [],
+  sessions: [], // afgeronde focussessies
+  focus: null, // de timer die nu loopt
   prefs: {},
   calendars: [],
   feeds: [

@@ -1,6 +1,7 @@
 const { randomUUID } = require('node:crypto')
 const { UserError } = require('./errors')
-const { cleanEvent, cleanTask, cleanColor } = require('./events')
+const { cleanEvent, cleanTask, cleanColor, cleanSubject, cleanExam } = require('./events')
+const { focusMethods, mergeSessions } = require('./focus')
 const { parseUrl } = require('./fetch-text')
 const { getAgenda, findCalendar, pickEvents } = require('./calendar')
 const { getNews, findFeed } = require('./news')
@@ -70,12 +71,21 @@ function createService({ store, fetchImpl, secrets }) {
       ...cleanTask(t)
     }))
     const restoredTasks = new Set(tasks.map(t => t.id))
+    // Vakken en examens houden hun nummer, want taken en sessies verwijzen ernaar.
+    const merge = (list, clean) => {
+      const given = (Array.isArray(input[list]) ? input[list] : []).map(item => ({ id: String(item.id || randomUUID()), ...clean(item) }))
+      const ids = new Set(given.map(item => item.id))
+      return [...store.data[list].filter(item => !ids.has(item.id)), ...given]
+    }
     const restored = new Set(events.map(e => e.id))
     const known = new Set(store.data.calendars.map(c => c.url))
     store.update({
       events: [...store.data.events.filter(e => !restored.has(e.id)), ...events],
       calendars: [...store.data.calendars, ...sources('calendars').filter(c => !known.has(c.url))],
       feeds: sources('feeds'),
+      subjects: merge('subjects', cleanSubject),
+      exams: merge('exams', cleanExam),
+      sessions: mergeSessions(store.data.sessions, input.sessions),
       tasks: [...store.data.tasks.filter(t => !restoredTasks.has(t.id)), ...tasks],
       ...(input.prefs && { prefs: cleanPrefs(input.prefs) })
     })
@@ -142,6 +152,8 @@ function createService({ store, fetchImpl, secrets }) {
       return store.data.tasks
     },
 
+    ...focusMethods(store),
+
     addFeed: async url => addTo('feeds', await findFeed(url, fetchImpl)),
     removeFeed: id => removeFrom('feeds', id),
     addCalendar: async url => addTo('calendars', await findCalendar(url, fetchImpl)),
@@ -175,8 +187,8 @@ function createService({ store, fetchImpl, secrets }) {
     },
 
     exportData: () => {
-      const { events, tasks, calendars, feeds, prefs } = store.data
-      return { type: BACKUP_TYPE, version: 2, events, tasks, calendars, feeds, prefs: cleanPrefs(prefs) }
+      const { events, tasks, subjects, exams, sessions, calendars, feeds, prefs } = store.data
+      return { type: BACKUP_TYPE, version: 3, events, tasks, subjects, exams, sessions, calendars, feeds, prefs: cleanPrefs(prefs) }
     },
     importData
   }

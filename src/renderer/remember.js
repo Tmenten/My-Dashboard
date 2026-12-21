@@ -3,7 +3,7 @@
 import { dayKey } from '../shared/dates'
 
 const PREFIX = 'laatst:'
-const KEEP = ['settings', 'agenda', 'tasks', 'news', 'weather']
+const KEEP = ['settings', 'agenda', 'tasks', 'news', 'weather', 'focus', 'study']
 const MAX_AGE = 14 * 24 * 60 * 60 * 1000
 
 const keyOf = (name, input) => {

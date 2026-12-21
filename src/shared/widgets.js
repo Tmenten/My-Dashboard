@@ -13,8 +13,8 @@ const TYPES = {
   note: ['s', 'm', 'l']
 }
 const START = {
-  phone: [['agenda', 'm'], ['tasks', 's'], ['mail', 's'], ['news', 'm'], ['weather', 'm']],
-  desk: [['agenda', 'l'], ['tasks', 'l'], ['mail', 'l'], ['news', 'l'], ['plan', 'm'], ['month', 'l'], ['weather', 'm']]
+  phone: [['agenda', 'm'], ['tasks', 'm'], ['weather', 's'], ['mail', 's'], ['news', 'm']],
+  desk: [['tasks', 'l'], ['agenda', 'l'], ['month', 'l'], ['weather', 'm'], ['mail', 'm'], ['news', 'm'], ['plan', 'm']]
 }
 const MAX = 40
 const text = (value, max) => (typeof value === 'string' ? value : '').slice(0, max)

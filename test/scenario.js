@@ -131,12 +131,79 @@ async function fill(page, base, prefix = '') {
   await goTo('Agenda')
   await agenda.getByRole('button', { name: 'Uren' }).click()
   await page.locator('.block', { hasText: 'Kapper' }).waitFor()
-  await agenda.getByRole('button', { name: 'Week', exact: true }).click()
-  await page.locator('.week-day').nth(6).waitFor()
+  await page.locator('.calendar').getByRole('button', { name: 'Week', exact: true }).click()
+  await page.locator('.week-column').nth(6).waitFor()
   await shot('4-week')
+  await page.locator('.calendar').getByRole('button', { name: 'Maand', exact: true }).click()
   await agenda.getByRole('button', { name: 'Lijst' }).click()
   await page.waitForTimeout(300) // de laatste keuze is dan bewaard
   await shot('5-gevuld')
+}
+
+// Een focussessie, een gedachte parkeren, een vak en een examen met studieplan.
+async function focusOn(page, prefix = '') {
+  const shot = name => shots && page.screenshot({ path: path.join(shots, `${prefix}${name}.png`) })
+  const button = name => page.getByRole('button', { name, exact: true })
+  const nav = name => page.locator('.topnav').getByRole('button', { name }).click()
+  await nav('Focus')
+
+  await button('Vak of project toevoegen').click()
+  await page.locator('dialog').getByLabel('Naam').fill('Biologie')
+  await button('Opslaan').click()
+  await page.locator('.subject-list').getByText('Biologie').waitFor()
+
+  await button('Examen of deadline toevoegen').click()
+  const dialog = page.locator('dialog')
+  await dialog.getByLabel('Naam').fill('Examen biologie')
+  await dialog.getByLabel('Vak of project').selectOption({ label: 'Biologie' })
+  await dialog.getByLabel('Wanneer').fill(new Date(Date.now() + 14 * 86400000).toLocaleDateString('sv'))
+  await dialog.getByLabel('Onderdelen').fill('Celbouw\nDNA')
+  await dialog.getByText('Celbouw: leren').waitFor()
+  await dialog.getByText('Celbouw: herhalen').waitFor()
+  await shot('7-studieplan')
+  await button('Plan bewaren').click()
+  await page.locator('.exams').getByText('Examen biologie').waitFor()
+  await page.locator('.exams').getByText(/^0\/\d+$/).waitFor()
+
+  await page.getByRole('radio', { name: /Celbouw: leren/ }).click()
+  await page.getByRole('button', { name: /^Start 50 min/ }).click()
+  const screen = page.locator('.focus-screen')
+  await screen.getByRole('heading', { name: 'Celbouw: leren' }).waitFor()
+  assert.match(await screen.getByRole('timer').innerText(), /^(50:00|49:5\d)$/)
+  await screen.getByLabel('Gedachte parkeren').fill('Mama terugbellen')
+  await screen.getByLabel('Gedachte parkeren').press('Enter')
+  await screen.getByPlaceholder('1 geparkeerd bij je taken').waitFor()
+  await screen.getByRole('button', { name: 'Pauzeren' }).click()
+  await screen.getByText('Gepauzeerd').waitFor()
+  await screen.getByRole('button', { name: '+5 min' }).click()
+  await screen.getByText(/^5[45]:/).waitFor()
+  await shot('8-focus')
+  await screen.getByRole('button', { name: 'Verder' }).click()
+  await page.keyboard.press('Escape')
+  await screen.waitFor({ state: 'detached' })
+  await page.locator('.focus-pill').getByText('Celbouw: leren').waitFor()
+
+  // Tijdens een sessie blijven mail en nieuws stil, en de terugknop van de browser volgt je stappen
+  await nav('Nieuws')
+  await page.locator('.calm').waitFor()
+  await page.goBack()
+  await page.locator('.page[data-page=focus]').waitFor()
+  await page.locator('.focus-pill').click()
+  await screen.getByRole('button', { name: 'Stoppen' }).click()
+  await screen.waitFor({ state: 'detached' })
+  await page.locator('.focus-pill').waitFor({ state: 'detached' })
+  await nav('Nieuws')
+  await page.locator('.news').waitFor()
+  await nav('Taken')
+  await page.locator('.todo').getByText('Mama terugbellen').waitFor()
+
+  // Examen weg, dan ook de open blokken
+  await nav('Focus')
+  await page.locator('.exams button').click()
+  await button('Examen en open blokken verwijderen').click()
+  await page.locator('.exams button').waitFor({ state: 'detached' })
+  await nav('Taken')
+  await page.locator('.todo').getByText('Celbouw: leren').waitFor({ state: 'detached' })
 }
 
 async function checkSaved(page) {
@@ -164,4 +231,4 @@ async function checkSaved(page) {
   await agenda.getByRole('button', { name: /Uit back-up/ }).waitFor()
 }
 
-module.exports = { setup, fill, checkSaved }
+module.exports = { setup, fill, focusOn, checkSaved }
