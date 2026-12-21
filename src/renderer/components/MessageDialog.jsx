@@ -3,9 +3,10 @@ import { call, openLink } from '../api'
 import { capitalize, fullDate } from '../format'
 import { useLoader } from '../useLoader'
 import Dialog from './Dialog.jsx'
+import MailBody from './MailBody.jsx'
 import Problems from './Problems.jsx'
 
-export default function MessageDialog({ message, onRead, onTask, onClose }) {
+export default function MessageDialog({ message, images, onRead, onTask, onClose }) {
   const { data, error, loading, reload } = useLoader(useCallback(() => call('message', message.uid), [message.uid]))
   const [failure, setFailure] = useState(null)
   const report = useRef(onRead)
@@ -37,26 +38,18 @@ export default function MessageDialog({ message, onRead, onTask, onClose }) {
       <Problems error={error} onRetry={reload} />
       {data && (
         <>
-          <div className="message-text">{data.text || 'Deze e-mail bevat geen leesbare tekst.'}</div>
-          {data.attachments.length > 0 && <p className="hint">Bijlagen: {data.attachments.join(', ')}</p>}
-          {data.webLink && (
-            <button className="filled wide" onClick={() => openLink(data.webLink)}>
-              Openen in Gmail
-            </button>
-          )}
-          <div className="group">
-            <button className="text" onClick={() => onTask(message)}>
-              Taak van maken
-            </button>
-            <button className="text" onClick={() => mark(!isRead)}>
-              {isRead ? 'Markeren als ongelezen' : 'Markeren als gelezen'}
-            </button>
+          <div className="mail-actions">
+            <button onClick={() => onTask(message)}>Taak maken</button>
+            <button onClick={() => mark(!isRead)}>{isRead ? 'Zet op ongelezen' : 'Zet op gelezen'}</button>
+            {data.webLink && <button onClick={() => openLink(data.webLink)}>Openen in Gmail</button>}
           </div>
           {failure && (
             <p className="problem" role="alert">
               {failure}
             </p>
           )}
+          {data.attachments.length > 0 && <p className="hint">Bijlagen: {data.attachments.join(', ')}</p>}
+          <MailBody html={data.html} text={data.text} images={images} />
         </>
       )}
     </Dialog>

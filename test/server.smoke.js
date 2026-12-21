@@ -4,6 +4,7 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const { spawn } = require('node:child_process')
 const { setup, fill, checkSaved } = require('./scenario')
+const { checkMail } = require('./mail-scenario')
 const load = name => { try { return require(name) } catch { return null } }
 const core = load('playwright-core')
 const { chromium } = core || require('playwright')
@@ -51,7 +52,15 @@ async function main() {
     const download = phone.waitForEvent('download')
     await phone.getByRole('button', { name: 'Back-up opslaan' }).click()
     assert.match((await download).suggestedFilename(), /^mijn-dashboard-.*\.json$/)
-    console.log('De serverversie werkt: toegang, afspraken, agenda, nieuws, bewaren, back-up en telefoonformaat.')
+
+    const shot = prefix => name =>
+      process.env.SMOKE_SHOTS && mailPages[prefix].screenshot({ path: path.join(process.env.SMOKE_SHOTS, `${prefix}-${name}.png`) })
+    const mailPages = {
+      telefoon: await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }),
+      computer: await open({ viewport: { width: 1280, height: 820 } })
+    }
+    await Promise.all(Object.entries(mailPages).map(([name, page]) => checkMail(page, shot(name))))
+    console.log('De serverversie werkt: toegang, afspraken, agenda, nieuws, e-mail, bewaren, back-up en telefoonformaat.')
   } finally {
     await browser.close()
     await stop(child)

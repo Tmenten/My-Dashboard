@@ -408,6 +408,7 @@ export default function App() {
       {dialog?.type === 'message' && (
         <MessageDialog
           message={dialog.message}
+          images={prefs.mailImages}
           onClose={close}
           onRead={markRead}
           onTask={message =>

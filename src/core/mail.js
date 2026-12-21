@@ -93,15 +93,19 @@ function getMessage(account, uid, { markRead } = {}) {
     if (!found) throw new UserError('Deze e-mail staat niet meer in je inbox.')
     // Lukt markeren niet, dan is lezen nog steeds nuttig.
     const read = markRead ? Boolean(await flag(client, uid, true).catch(() => false)) : false
-    const mail = await simpleParser(found.source, { skipImageLinks: true })
+    const mail = await simpleParser(found.source, { skipTextToHtml: true })
     const id = found.envelope.messageId?.replace(/^<|>$/g, '')
+    // Sommige afzenders sturen opmaak als gewone tekst.
+    const text = mail.text || ''
+    const html = mail.html || (/<(html|body|table|div)[\s>]/i.test(text) ? text : '')
     return {
       read,
+      html,
       subject: found.envelope.subject || 'Geen onderwerp',
       from: person(found.envelope.from?.[0]),
       address: found.envelope.from?.[0]?.address || '',
       date: new Date(found.envelope.date || 0).getTime(),
-      text: (mail.text || '').replace(/\n{3,}/g, '\n\n').trim(),
+      text: text.replace(/\n{3,}/g, '\n\n').trim(),
       attachments: mail.attachments.filter(a => !a.related).map(a => a.filename || 'Bijlage'),
       webLink:
         id && account.host === 'imap.gmail.com'

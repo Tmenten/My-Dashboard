@@ -13,7 +13,7 @@ const CHOICES = {
   refresh: [10, 5, 30, 60],
   mailCount: [25, 50, 100]
 }
-const SWITCHES = { solid: false, markRead: true, newsImages: true, newsSummaries: true }
+const SWITCHES = { solid: false, markRead: true, mailImages: true, newsImages: true, newsSummaries: true }
 const TEXTS = { name: 40, newsHide: 300 }
 
 // Maakt van opgeslagen of ingestuurde voorkeuren altijd een volledige, geldige set.

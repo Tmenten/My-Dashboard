@@ -463,6 +463,7 @@ function MailPage({ settings, onPrefs, onChange }) {
       <MailSettings mail={mail} onChange={next => onChange(next, 'mail')} />
       <div className="group">
         <Switch label="Op gelezen zetten bij openen" checked={prefs.markRead} onChange={markRead => onPrefs({ markRead })} />
+        <Switch label="Afbeeldingen in e-mails laden" checked={prefs.mailImages} onChange={mailImages => onPrefs({ mailImages })} />
         <Select
           label="Toon de laatste"
           value={prefs.mailCount}
@@ -470,7 +471,8 @@ function MailPage({ settings, onPrefs, onChange }) {
           onChange={mailCount => onPrefs({ mailCount })}
         />
       </div>
-      <p className="hint">Gelezen geldt voor je echte mailbox, dus ook in de mailapp op je telefoon.</p>
+      <p className="hint">Gelezen geldt voor je echte mailbox, dus ook in de mailapp op je telefoon. Een afzender kan aan het laden van
+        afbeeldingen soms zien dat je de mail opende. Zet je dat uit, dan staat er een knop bij de mail zelf.</p>
     </>
   )
 }
