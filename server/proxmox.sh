@@ -16,7 +16,7 @@ pvesm status --storage "$OPSLAG" >/dev/null 2>&1 ||
 
 echo "== Debian ophalen"
 pveam update >/dev/null
-SJABLOON="$(pveam available --section system | awk '{print $2}' | grep '^debian-13-standard' | sort -V | tail -1)"
+SJABLOON="$(pveam available --section system | awk '{print $2}' | grep '^debian-13-standard' | sort -V | tail -1 || true)"
 [ -n "$SJABLOON" ] || stop "geen Debian 13-sjabloon gevonden."
 pveam list "$SJABLOON_OPSLAG" | grep -q "$SJABLOON" || pveam download "$SJABLOON_OPSLAG" "$SJABLOON"
 
