@@ -6,7 +6,8 @@ import Dialog from './Dialog.jsx'
 import MailBody from './MailBody.jsx'
 import Problems from './Problems.jsx'
 
-export default function MessageDialog({ message, images, onRead, onTask, onClose }) {
+// De inhoud van een mail: in een venster, of naast de lijst op de volledige pagina.
+export function Message({ message, images, onRead, onTask, onClose }) {
   const { data, error, loading, reload } = useLoader(useCallback(() => call('message', message.uid), [message.uid]))
   const [failure, setFailure] = useState(null)
   const report = useRef(onRead)
@@ -28,7 +29,7 @@ export default function MessageDialog({ message, images, onRead, onTask, onClose
   const isRead = data?.read || !message.unread
 
   return (
-    <Dialog title={message.subject} onClose={onClose} wide>
+    <>
       <p className="message-meta">
         <strong>{message.from}</strong> {data?.address}
         <br />
@@ -52,6 +53,14 @@ export default function MessageDialog({ message, images, onRead, onTask, onClose
           <MailBody html={data.html} text={data.text} images={images} />
         </>
       )}
+    </>
+  )
+}
+
+export default function MessageDialog(props) {
+  return (
+    <Dialog title={props.message.subject} onClose={props.onClose} wide>
+      <Message {...props} />
     </Dialog>
   )
 }

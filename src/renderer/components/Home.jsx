@@ -1,182 +1,120 @@
-import { addDays, dayKey, eventsOnDay } from '../../shared/dates'
-import { groupTasks, isLate } from '../../shared/tasks'
-import { openLink } from '../api'
-import { shortDay, time, when } from '../format'
+import { useState } from 'react'
+import { KINDS, heading } from '../widgets/content.jsx'
+import { useArrange } from '../widgets/useArrange'
+import { WeatherDetails } from '../widgets/weather.jsx'
+import WidgetDialog from '../widgets/WidgetDialog.jsx'
+import Dialog from './Dialog.jsx'
 import Icon from './Icon.jsx'
-import { visibleNews } from './News.jsx'
 
-const ROWS = 3
-const DAYS_AHEAD = 5 // zo ver vooruit is de agenda zeker geladen
-
-function Widget({ kind, icon, title, info, wide, onOpen, onAdd, addLabel, children }) {
+function Widget({ widget, home, editing, onRemove }) {
+  const { title, icon, section, Body } = KINDS[widget.type]
+  const head = { title, onOpen: section && (() => home.onTab(section)), ...heading(widget, home) }
+  const name = widget.type === 'link' ? widget.name : head.title
+  const label = (
+    <>
+      <Icon name={icon} />
+      <span className="widget-title">{head.title}</span>
+      {head.info > 0 && <span>{head.info}</span>}
+    </>
+  )
   return (
-    <section className={wide ? 'widget wide' : 'widget'} data-kind={kind}>
-      <header>
-        <h2>
-          <button onClick={onOpen}>
-            <Icon name={icon} />
-            {title}
-            {info && <span>{info}</span>}
-          </button>
-        </h2>
-        {onAdd && (
-          <button className="round" aria-label={addLabel} title={addLabel} onClick={onAdd}>
-            <Icon name="plus" />
-          </button>
+    <section className="widget" data-widget={widget.id} data-kind={widget.type} data-size={widget.size} aria-label={name}>
+      <div className="widget-body" inert={editing}>
+        {widget.type !== 'link' && (
+          <header>
+            <h2>{head.onOpen ? <button onClick={head.onOpen}>{label}</button> : <span className="static">{label}</span>}</h2>
+            {head.onAdd && (
+              <button className="round" aria-label={head.addLabel} title={head.addLabel} onClick={head.onAdd}>
+                <Icon name="plus" />
+              </button>
+            )}
+          </header>
         )}
-      </header>
-      {children}
+        <Body widget={widget} home={home} stamp={home.stamp} />
+      </div>
+      {editing && (
+        <>
+          <button className="cover" aria-label={`${name} aanpassen`} onClick={() => home.onConfigure(widget)} />
+          <button className="remove" aria-label={`${name} verwijderen`} onClick={() => onRemove(widget.id)}>
+            <i />
+          </button>
+        </>
+      )}
     </section>
   )
 }
 
-// Wat er nu bezig is en wat er komt, vandaag eerst.
-function upcoming(events, now) {
-  const today = dayKey(now)
-  const seen = new Set()
-  const rows = []
-  for (let i = 0; i <= DAYS_AHEAD && rows.length < ROWS; i++) {
-    const day = addDays(today, i)
-    for (const event of eventsOnDay(events, day)) {
-      if (seen.has(event.key) || (!event.allDay && Math.max(event.end, event.start) <= now.getTime())) continue
-      seen.add(event.key)
-      const hour = event.allDay ? (i === 0 ? 'hele dag' : '') : event.start < now.getTime() ? 'nu' : time(event.start)
-      rows.push({ event, when: [i > 0 && shortDay(day, now), hour].filter(Boolean).join(' ') })
-    }
+// Je eigen beginscherm: widgets toevoegen, verslepen, vergroten en verwijderen.
+export default function Home({ items, onChange, onRemoved, ...given }) {
+  const [editing, setEditing] = useState(false)
+  const [open, setOpen] = useState(null) // { widget } aanpassen, { add } kiezen, { weather } bekijken
+  const { grid, shown, wasDragged } = useArrange({ items, editing, onEdit: () => setEditing(true), onOrder: onChange })
+  const close = () => setOpen(null)
+  const home = { ...given, onConfigure: widget => setOpen({ widget }), onWeather: weather => setOpen({ weather }) }
+  const remove = id => {
+    close()
+    onChange(items.filter(w => w.id !== id))
+    onRemoved(items)
   }
-  return rows.slice(0, ROWS)
-}
+  const move = (id, step) => {
+    const from = items.findIndex(w => w.id === id)
+    const to = Math.min(items.length - 1, Math.max(0, from + step))
+    const next = [...items]
+    next.splice(to, 0, ...next.splice(from, 1))
+    onChange(next)
+  }
 
-// Alles op één scherm: van elk onderdeel het belangrijkste. Tik op de titel voor de rest.
-export default function Home({
-  sections, agenda, tasks, news, mail, now, prefs, feeds,
-  onTab, onEvent, onNewEvent, onTask, onToggle, onMessage, onSettings
-}) {
-  const today = dayKey(now)
-  const pair = sections.includes('tasks') && sections.includes('mail')
-  const state = (loader, empty) => (
-    <p>{loader.error ? 'Laden is niet gelukt.' : loader.data === undefined ? 'Laden' : empty}</p>
+  return (
+    <div className={editing ? 'home-page editing' : 'home-page'}>
+      {editing && (
+        <div className="edit-bar">
+          <button className="glass" onClick={() => setOpen({ add: true })}>
+            <Icon name="plus" />
+            Widget
+          </button>
+          <button className="glass tinted" onClick={() => setEditing(false)}>
+            Klaar
+          </button>
+        </div>
+      )}
+      {editing && <p className="edit-hint">Sleep om te verplaatsen, tik om aan te passen.</p>}
+      <div
+        className="widgets"
+        ref={grid}
+        onClickCapture={event => {
+          if (!wasDragged()) return
+          event.preventDefault()
+          event.stopPropagation()
+        }}
+      >
+        {shown.map(widget => (
+          <Widget key={widget.id} widget={widget} home={home} editing={editing} onRemove={remove} />
+        ))}
+      </div>
+      {!editing && (
+        <button className="edit-home" onClick={() => setEditing(true)}>
+          {items.length > 0 ? 'Home aanpassen' : 'Widgets toevoegen'}
+        </button>
+      )}
+
+      {(open?.widget || open?.add) && (
+        <WidgetDialog
+          widget={open.widget}
+          isNew={Boolean(open.add)}
+          onClose={close}
+          onMove={move}
+          onRemove={remove}
+          onSave={widget => {
+            close()
+            onChange(open.add ? [...items, widget] : items.map(w => (w.id === widget.id ? widget : w)))
+          }}
+        />
+      )}
+      {open?.weather && (
+        <Dialog title={open.weather.place} onClose={close}>
+          <WeatherDetails widget={open.weather} />
+        </Dialog>
+      )}
+    </div>
   )
-
-  const widgets = {
-    agenda: () => {
-      const rows = upcoming(agenda.data?.events || [], now)
-      return (
-        <Widget key="agenda" kind="agenda" icon="calendar" title="Agenda" wide onOpen={() => onTab('agenda')} onAdd={onNewEvent} addLabel="Nieuwe afspraak">
-          {rows.length > 0 ? (
-            <ul>
-              {rows.map(({ event, when: label }) => (
-                <li key={event.key} data-color={event.color}>
-                  <button onClick={() => (event.form ? onEvent(event) : onTab('agenda'))}>
-                    <i className="bar" />
-                    <span>
-                      <b>{event.title}</b>
-                    </span>
-                    <time>{label}</time>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            state(agenda, 'Geen afspraken de komende dagen.')
-          )}
-        </Widget>
-      )
-    },
-    tasks: () => {
-      const groups = groupTasks(tasks.data || [], today)
-      const open = [...groups.today, ...groups.soon, ...groups.someday]
-      return (
-        <Widget key="tasks" kind="tasks" icon="tasks" title="Taken" info={open.length || ''} wide={!pair} onOpen={() => onTab('tasks')} onAdd={() => onTask({ date: today })} addLabel="Nieuwe taak">
-          {open.length > 0 ? (
-            <ul>
-              {open.slice(0, ROWS).map(task => (
-                <li key={task.id} className={isLate(task, today) ? 'late' : undefined}>
-                  <button className="tick" role="checkbox" aria-checked={false} aria-label={`${task.title} klaar`} onClick={() => onToggle(task)}>
-                    <i />
-                  </button>
-                  <button onClick={() => onTask(task)}>
-                    <span>
-                      <b>{task.title}</b>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            state(tasks, 'Alles is gedaan.')
-          )}
-        </Widget>
-      )
-    },
-    mail: () => {
-      const all = mail.data?.messages || []
-      const messages = [...all.filter(m => m.unread), ...all.filter(m => !m.unread)].slice(0, ROWS)
-      return (
-        <Widget key="mail" kind="mail" icon="mail" title="E-mail" info={mail.data?.unread || ''} wide={!pair} onOpen={() => onTab('mail')}>
-          {messages.length > 0 ? (
-            <ul>
-              {messages.map(message => (
-                <li key={message.uid}>
-                  <button className={message.unread ? 'unread' : undefined} onClick={() => onMessage(message)}>
-                    <span>
-                      <b>{message.from}</b>
-                      <small>{message.subject}</small>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : mail.data === null && !mail.error ? (
-            <p>
-              <button className="text" onClick={() => onSettings('mail')}>
-                E-mail koppelen
-              </button>
-            </p>
-          ) : (
-            state(mail, 'Je inbox is leeg.')
-          )}
-        </Widget>
-      )
-    },
-    news: () => {
-      const items = visibleNews(news.data?.items || [], prefs.newsHide).slice(0, ROWS)
-      return (
-        <Widget key="news" kind="news" icon="news" title="Nieuws" wide onOpen={() => onTab('news')}>
-          {items.length > 0 ? (
-            <ul>
-              {items.map(item => (
-                <li key={item.link}>
-                  <a
-                    href={item.link}
-                    onClick={event => {
-                      event.preventDefault()
-                      openLink(item.link)
-                    }}
-                  >
-                    {prefs.newsImages && item.image && <img src={item.image} alt="" onError={e => e.currentTarget.remove()} />}
-                    <span>
-                      <b>{item.title}</b>
-                      <small>
-                        {item.source} {when(item.date, now)}
-                      </small>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : feeds.length === 0 ? (
-            <p>
-              <button className="text" onClick={() => onSettings('news')}>
-                Nieuwssite toevoegen
-              </button>
-            </p>
-          ) : (
-            state(news, 'Geen nieuws.')
-          )}
-        </Widget>
-      )
-    }
-  }
-  return <div className="widgets">{sections.map(id => widgets[id]())}</div>
 }

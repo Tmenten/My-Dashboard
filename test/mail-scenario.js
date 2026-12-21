@@ -47,7 +47,7 @@ async function checkMail(page, shot = () => {}) {
   })
   const open = async name => {
     await page.reload()
-    const tab = page.locator('.tabbar button', { hasText: 'E-mail' })
+    const tab = page.locator(':is(.tabbar, .topnav) button', { hasText: 'E-mail' })
     await page.locator('.panel, .widget').first().waitFor()
     if (await tab.count()) await tab.click()
     await page.getByRole('button', { name }).click()
