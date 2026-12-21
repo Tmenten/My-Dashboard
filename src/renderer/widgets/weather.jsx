@@ -3,6 +3,7 @@ import { useCallback, useEffect } from 'react'
 import { call, openLink } from '../api'
 import { shortWeekday, time } from '../format'
 import { useLoader } from '../useLoader'
+import Empty from '../components/Empty.jsx'
 import Icon from '../components/Icon.jsx'
 import Loading from './Loading.jsx'
 
@@ -58,9 +59,13 @@ const Days = ({ days }) => (
   </ol>
 )
 
-export function WeatherWidget({ widget, stamp }) {
+export function WeatherWidget({ widget, home, stamp }) {
   const { data, error } = useWeather(widget, stamp)
-  if (widget.lat === undefined) return <p>{tr('Tik hier om een plaats te kiezen.')}</p>
+  if (widget.lat === undefined) return (
+      <Empty icon="partly" action={tr('Plaats kiezen')} onAction={() => home.onConfigure(widget)}>
+        {tr('Het weer waar jij bent.')}
+      </Empty>
+    )
   if (!data) return error ? <p>{tr('Laden is niet gelukt.')}</p> : <Loading />
   const { icon, label } = sky(data.code, data.night)
   return (

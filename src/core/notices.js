@@ -107,7 +107,7 @@ function createNotifier({ store, send, publicKey = () => null, clock = Date.now 
   }
 
   let since = Math.max(clock() - LATE, store.data.push.last || 0)
-  let agenda = { at: 0, events: [] }
+  let agenda = { at: 0, events: [], own: [] }
   let busy = false
   async function tick(service) {
     if (busy) return
@@ -116,10 +116,12 @@ function createNotifier({ store, send, publicKey = () => null, clock = Date.now 
       const now = clock()
       const { devices } = store.data.push
       if (devices.length > 0) {
-        if (Math.abs(now - agenda.at) >= AGENDA_EVERY) {
+        // Wijzigde je zelf iets, dan telt dat meteen.
+        const own = [store.data.events, store.data.calendars]
+        if (Math.abs(now - agenda.at) >= AGENDA_EVERY || own.some((list, i) => list !== agenda.own[i])) {
           const today = dayKey(new Date(now))
           const { events } = await service.agenda({ fromDay: today, toDay: addDays(today, 2) })
-          agenda = { at: now, events }
+          agenda = { at: now, events, own }
         }
         const { tasks, exams, sessions } = store.data
         const { timer } = service.focus()
@@ -164,7 +166,15 @@ function createNotifier({ store, send, publicKey = () => null, clock = Date.now 
       testNotice: async id => {
         const device = store.data.push.devices.find(d => d.id === id)
         const test = { tag: 'test', title: tr('Meldingen staan aan'), body: tr('Zo ziet een melding van je dashboard eruit.'), page: 'home' }
-        if (!device || (await sendAll([device], [test])) > 0) throw new UserError(tr('Dit toestel krijgt geen meldingen meer. Zet ze uit en weer aan.'))
+        let known = Boolean(device)
+        try {
+          if (device) known = (await send(device, test)) !== false
+        } catch (error) {
+          console.error('[melding]', error.statusCode || error.code || error.message)
+          throw new UserError(tr('De melding kon niet weg. Heeft je server verbinding met het internet?'))
+        }
+        if (device && !known) drop([id])
+        if (!known) throw new UserError(tr('Dit toestel krijgt geen meldingen meer. Zet ze uit en weer aan.'))
         return true
       }
     }

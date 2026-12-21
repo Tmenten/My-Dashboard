@@ -13,7 +13,7 @@ export function useLoader(load, first) {
   const reload = useCallback(
     async options => {
       const turn = ++latest.current
-      setState(s => ({ ...s, loading: true }))
+      if (!options?.quiet) setState(s => ({ ...s, loading: true }))
       try {
         const data = await load(options)
         if (turn === latest.current) setState({ data, from: load, error: null, loading: false })

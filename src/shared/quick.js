@@ -29,18 +29,21 @@ function dateFrom(day, month, year, today) {
   return key && key < today ? make(thisYear + 1) : key
 }
 
-const HOUR = String.raw`(\d{1,2})(?:[:uh](\d{2})(?!\d)|\s*(u(?:ur)?|h)(?![a-z]))?`
+const HOUR = String.raw`(\d{1,2})(?:[:.uh](\d{2})(?!\d)|\s*(u(?:ur)?|h)(?![a-z]))?`
+// "14.30" is een uur, "12.50 euro" of "versie 2.10" niet.
+const isAmount = m => /\d\.\d/.test(m[0]) && (/^\s*(?:euro|eur|€|km|kg|%)/i.test(m.input.slice(m.index + m[0].length)) || /[€v]\s*$/i.test(m.input.slice(0, m.index)) || (!m[1] && Number(m[2]) < 7))
 const TIMES = [
   // van 14 tot 15u, 14:00-15:30, 14u tot 15u
-  [new RegExp(String.raw`(?<![\d/:])(van\s+)?${HOUR}\s*(?:-|–|tot)\s*${HOUR}(?![\d/:])`, 'i'), m => {
+  [new RegExp(String.raw`(?<![\d/:.])(van\s+)?${HOUR}\s*(?:-|–|tot)\s*${HOUR}(?![\d/:])`, 'i'), m => {
     if (!m[1] && ![m[3], m[4], m[6], m[7]].some(Boolean)) return null // "2-3 broden" is geen tijd
     const start = clock(m[2], m[3])
     const end = clock(m[5], m[6])
     return start && end && end > start ? { start, end } : null
   }],
   // om 14u30, 14:30, om 9
-  [new RegExp(String.raw`(?<![\d/:])(om\s+)?${HOUR}(?![\d/:])`, 'i'), m => {
+  [new RegExp(String.raw`(?<![\d/:.])(om\s+)?${HOUR}(?![\d/:])`, 'i'), m => {
     if (!m[1] && !m[3] && !m[4]) return null
+    if (isAmount(m)) return null
     if (!m[1] && !m[3] && Number(m[2]) < 7) return null // "2 uur wandelen" is een duur
     const start = clock(m[2], m[3])
     return start && { start }

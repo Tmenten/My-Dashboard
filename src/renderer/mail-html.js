@@ -24,7 +24,10 @@ export function prepareMail(html, { images }) {
       }
     }
   }
-  doc.querySelectorAll('style').forEach(style => (style.textContent = secureCss(style.textContent)))
+  doc.querySelectorAll('style').forEach(style => {
+    if (/url\(\s*['"]?https?:/i.test(style.textContent)) remote = true
+    style.textContent = secureCss(style.textContent)
+  })
 
   // Onzichtbare plaatjes van één punt vertellen de afzender alleen dat je de mail opende.
   doc.querySelectorAll('img').forEach(img => {

@@ -2,7 +2,7 @@ const { tr } = require('../shared/i18n')
 const { ImapFlow } = require('imapflow')
 const { simpleParser } = require('mailparser')
 const { UserError } = require('./errors')
-const { sendMail } = require('./send-mail')
+const { sendMail, senderOf } = require('./send-mail')
 
 const SEEN = ['\\Seen']
 const MAX_MESSAGE_BYTES = 3 * 1024 * 1024
@@ -196,7 +196,7 @@ async function sendMessage(account, input, name) {
       return found ? { messageId: found.envelope.messageId, references } : {}
     })
   }
-  const raw = await sendMail(account, input, { name, ...original })
+  const { raw, rejected } = await sendMail(account, input, { name, ...original })
   try {
     await withInbox(
       account,
@@ -208,9 +208,9 @@ async function sendMessage(account, input, name) {
       },
       { write: true }
     )
-    return { saved: true }
+    return { saved: true, rejected }
   } catch {
-    return { saved: false }
+    return { saved: false, rejected }
   }
 }
 
@@ -239,7 +239,7 @@ function getMessage(account, uid, { markRead } = {}) {
       date: new Date(found.envelope.date || 0).getTime(),
       text: text.replace(/\n{3,}/g, '\n\n').trim(),
       replyTo: addressesOf(found.envelope.replyTo?.length ? found.envelope.replyTo : found.envelope.from),
-      others: addressesOf([...(found.envelope.to || []), ...(found.envelope.cc || [])]).filter(a => a.toLowerCase() !== account.user.toLowerCase()),
+      others: addressesOf([...(found.envelope.to || []), ...(found.envelope.cc || [])]).filter(a => ![account.user, senderOf(account)].some(own => own.toLowerCase() === a.toLowerCase())),
       attachments: mail.attachments.filter(a => !a.related).map(a => a.filename || tr('Bijlage')),
       webLink:
         id && account.host === 'imap.gmail.com'

@@ -8,13 +8,15 @@ app.setName('Mijn Dashboard')
 app.setPath('userData', process.env.DASHBOARD_DATA_DIR || path.join(app.getPath('appData'), 'Mijn Dashboard'))
 
 const store = new Store(app.getPath('userData'))
-app.commandLine.appendSwitch('lang', store.data.prefs?.language === 'en' ? 'en-GB' : 'nl')
+// De eerste keer volgt de app de taal van je computer.
+const { prefs } = store.data
+if (Object.keys(prefs).length > 0) app.commandLine.appendSwitch('lang', prefs.language === 'en' ? 'en-GB' : 'nl')
 
 let window
 const fetchImpl = (url, options) => net.fetch(url, options)
 
 function openInBrowser(url) {
-  if (/^https?:\/\//i.test(url)) shell.openExternal(url)
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(url)) shell.openExternal(url)
 }
 
 // Bewaart het mailwachtwoord met een sleutel uit de sleutelhanger van de computer.

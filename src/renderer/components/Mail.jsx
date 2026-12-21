@@ -1,6 +1,7 @@
 import { tr } from '../../shared/i18n'
 import { useState } from 'react'
 import { when } from '../format'
+import Empty from './Empty.jsx'
 import Icon from './Icon.jsx'
 import Problems from './Problems.jsx'
 
@@ -65,12 +66,9 @@ export default function Mail({ data, error, loading, reload, now, onOpen, onSett
       {data?.messages.length === 0 && <p className="quiet">{tr('Je inbox is leeg.')}</p>}
       {data === undefined && loading && <p className="quiet">{tr('E-mail laden')}</p>}
       {data === null && !error && (
-        <div className="empty">
-          <p>{tr('Koppel je e-mail om je inbox hier te lezen. Een geopende e-mail komt op gelezen te staan. Beantwoorden, archiveren en verwijderen kan ook.')}</p>
-          <button className="filled" onClick={onSettings}>
-            {tr('E-mail koppelen')}
-          </button>
-        </div>
+        <Empty icon="mail" action={tr('E-mail koppelen')} onAction={onSettings}>
+          {tr('Koppel je e-mail om je inbox hier te lezen. Een geopende e-mail komt op gelezen te staan. Beantwoorden, archiveren en verwijderen kan ook.')}
+        </Empty>
       )}
     </section>
   )

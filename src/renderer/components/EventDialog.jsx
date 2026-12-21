@@ -40,8 +40,7 @@ export default function EventDialog({ event, on, duration, onClose, onSaved, onD
   const save = async input => {
     setBusy(true)
     try {
-      await call('saveEvent', input)
-      onSaved(input)
+      onSaved(input, await call('saveEvent', input))
     } catch (e) {
       setError(e.message)
       setBusy(false)

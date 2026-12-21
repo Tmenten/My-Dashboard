@@ -20,6 +20,14 @@ test('dag en tijd in gewone taal', () => {
   assert.equal(read('volgende vrijdag kapper 10u'), 'Kapper|2027-01-01|10:00|11:00')
 })
 
+test('een punt tussen uur en minuten mag ook', () => {
+  const start = text => parseQuick(text, { day: today, today, duration: 60 }).start
+  assert.equal(start('tandarts morgen 14.30'), '14:30')
+  assert.equal(start('bel om 9.15'), '09:15')
+  assert.equal(start('les van 8.30 tot 10.15'), '08:30')
+  for (const text of ['boek 12.50 euro betalen', 'cadeau van €14.30', 'versie 2.10 nakijken', '10.5 km lopen']) assert.equal(start(text), undefined, text)
+})
+
 test('zonder tijd is het een taak', () => {
   assert.equal(read('melk kopen'), 'Melk kopen|2026-12-21')
   assert.equal(read('overmorgen auto wassen'), 'Auto wassen|2026-12-23')

@@ -20,6 +20,9 @@ function smtpServers(account) {
 
 const senderOf = account => (account.user.includes('@') || account.host !== 'imap.mail.me.com' ? account.user : `${account.user}@icloud.com`)
 
+// Viel de lijn weg terwijl het bericht vertrok, dan weten we niet of het aankwam.
+const unsure = () => new UserError(tr('De verbinding viel weg tijdens het versturen. Kijk eerst bij je verzonden mail of hij vertrokken is, anders krijgt iemand hem dubbel.'))
+
 const connection = error => ['ECONNECTION', 'ESOCKET', 'ETIMEDOUT', 'EDNS', 'ECONNREFUSED', 'ENOTFOUND'].includes(error.code) && !error.responseCode
 
 function explain(error) {
@@ -36,7 +39,7 @@ const list = (input, name) => {
   return { [name]: list }
 }
 
-// Maakt het bericht en verstuurt het. Geeft de ruwe tekst terug, voor je map met verzonden mail.
+// Maakt het bericht en verstuurt het. Geeft de ruwe tekst terug voor je map met verzonden mail, en wie het niet kreeg.
 async function sendMail(account, input, { name = '', messageId, references } = {}) {
   const from = senderOf(account)
   if (addresses(from).list.length !== 1) throw new UserError(tr('Versturen kan alleen als je gebruikersnaam een e-mailadres is.'))
@@ -76,15 +79,14 @@ async function sendMail(account, input, { name = '', messageId, references } = {
       throw explain(error)
     }
     try {
-      await transport.sendMail({ envelope, raw })
-      return raw
+      const { rejected = [] } = await transport.sendMail({ envelope, raw })
+      return { raw, rejected }
     } catch (error) {
-      throw explain(error)
+      throw connection(error) ? unsure() : explain(error)
     } finally {
       transport.close()
     }
   }
-  return raw
 }
 
-module.exports = { sendMail, smtpServers }
+module.exports = { sendMail, senderOf, smtpServers }

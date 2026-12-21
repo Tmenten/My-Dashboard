@@ -37,6 +37,33 @@ async function setup() {
   }
 }
 
+// De eerste keer: naam, je dingen van vandaag, en dan naar het dashboard.
+async function meet(page) {
+  const welcome = page.locator('.welcome')
+  // De app begint in de taal van het toestel; hier gaan we verder in het Nederlands.
+  await page.waitForFunction(() => document.querySelector('.welcome h2')?.textContent === (/^nl/i.test(navigator.language) ? 'Welkom' : 'Welcome'))
+  if (await welcome.getByRole('heading', { name: 'Welcome' }).count()) {
+    await welcome.getByRole('button', { name: 'Nederlands' }).click()
+    await welcome.getByRole('heading', { name: 'Welkom' }).waitFor()
+  }
+  await welcome.getByLabel('Je naam').fill('Noor')
+  await welcome.getByRole('button', { name: 'Volgende' }).click()
+  await welcome.getByLabel('Taak 1').fill('Kennismaken')
+  await welcome.getByRole('button', { name: 'Volgende' }).click()
+  await welcome.getByRole('button', { name: 'Begin met Kennismaken' }).waitFor()
+  await welcome.getByRole('button', { name: 'Naar mijn dashboard' }).click()
+  await welcome.waitFor({ state: 'detached' })
+  await page.reload()
+  await page.locator('.now-card, .widget').first().waitFor()
+  assert.equal(await welcome.count(), 0)
+  // De taak staat bij vandaag. Weg ermee, dan begint de rest met een leeg dashboard.
+  await page.locator('.topnav').getByRole('button', { name: 'Taken' }).click()
+  await page.locator('.task-text', { hasText: 'Kennismaken' }).click()
+  await page.getByRole('button', { name: 'Verwijderen' }).click()
+  await page.getByText('Typ hierboven wat je wilt doen.').waitFor()
+  await page.locator('.topnav').getByRole('button', { name: 'Home' }).click()
+}
+
 async function fill(page, base, prefix = '') {
   const shot = name => shots && page.screenshot({ path: path.join(shots, `${prefix}${name}.png`) })
   const goTo = name => page.locator('.topnav').getByRole('button', { name }).click()
@@ -275,4 +302,4 @@ async function checkSaved(page) {
   await agenda.getByRole('button', { name: /Uit back-up/ }).waitFor()
 }
 
-module.exports = { setup, fill, focusOn, planDay, speakEnglish, checkSaved }
+module.exports = { setup, meet, fill, focusOn, planDay, speakEnglish, checkSaved }

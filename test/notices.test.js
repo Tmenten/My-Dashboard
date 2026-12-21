@@ -57,6 +57,7 @@ test('elk toestel krijgt een melding één keer, ook na een herstart, en verdwen
   const store = new Store(folder)
   let now = at('13:49')
   const sent = []
+  let fail = false
   const make = () => {
     const notifier = createNotifier({
       store,
@@ -64,6 +65,7 @@ test('elk toestel krijgt een melding één keer, ook na een herstart, en verdwen
       clock: () => now,
       send: async (device, notice) => {
         if (device.name === 'weg') return false
+        if (fail) throw new Error('stuk')
         sent.push(`${device.name}: ${notice.title}`)
         return true
       }
@@ -96,6 +98,19 @@ test('elk toestel krijgt een melding één keer, ook na een herstart, en verdwen
 
   await assert.rejects(service.testNotice(phone.id), /geen meldingen meer/) // vervangen door de nieuwe aanmelding
   assert.equal(await service.testNotice(service.notices().devices[0].id), true)
+
+  // Een afspraak van daarnet telt meteen, en een gewiste niet meer.
+  now = at('15:00') - 1000
+  await notifier.tick(service)
+  service.saveEvent({ title: 'Snel', date: '2026-12-22', start: '15:10', end: '15:20' })
+  const gone = service.saveEvent({ title: 'Gewist', date: '2026-12-22', start: '15:10', end: '15:20' })
+  service.deleteEvent(gone.id)
+  now += 2000
+  await notifier.tick(service)
+  assert.deepEqual(sent.slice(-1), ['iPhone: Snel'])
+
+  fail = true
+  await assert.rejects(service.testNotice(service.notices().devices[0].id), /kon niet weg/)
   assert.ok(!JSON.stringify(service.exportData()).includes('push.example'))
   assert.ok(!JSON.stringify(service.notices()).includes('push.example'))
 })

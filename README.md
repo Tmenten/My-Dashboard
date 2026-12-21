@@ -1,5 +1,7 @@
 # Mijn Dashboard
 
+[English](README.en.md)
+
 Een rustige plek om te studeren en te werken. Je ziet wat er nu telt, start een focussessie en laat de app je examens plannen, met je agenda, taken, e-mail en nieuws erbij. Als app op je Mac, of op je eigen server en dan op elk apparaat.
 
 ![Home op een computer: de dag van nu, taken, agenda, maand, weer, e-mail en nieuws](docs/computer.jpg)
@@ -55,6 +57,7 @@ open internet en is ook niet te openen vanaf je gewone thuisnetwerk zonder Tails
 
 ## Wat kan het
 
+- **Kennismaking**: de eerste keer kies je je taal, zet je drie dingen voor vandaag klaar en koppel je wat je wilt. Drie korte stappen, en je kunt ze overslaan.
 - **Nu**: bovenaan Home staat waar je in zit, tot wanneer je vrij bent en welke taak je het best eerst doet. Eén tik en je bent bezig.
 - **Je dag plannen en afsluiten**: 's morgens kies je wat er met de rest van gisteren gebeurt en met welke drie taken je begint, en je ziet of het in je dag past. 's Avonds kijk je terug, zet je morgen klaar en is het dashboard stil.
 - **Focus**: een sessie van 25, 50 of 90 minuten, of zonder einde. De zon trekt over het scherm terwijl je werkt. Daarna volgt een pauze. Er is ruis, regen of golfgeluid, je vinkt stappen af terwijl je bezig bent, en een gedachte die je afleidt, parkeer je bij je taken. E-mail en nieuws houden zich intussen stil. De timer loopt op de server, dus je telefoon en je computer tonen dezelfde. In de Mac-app loopt hij op je Mac.
@@ -70,7 +73,7 @@ open internet en is ook niet te openen vanaf je gewone thuisnetwerk zonder Tails
 - **Taken**: vink af, schuif door naar morgen of plan ze in op een uur. Wat je niet afkrijgt, staat de volgende dag vanzelf weer bij vandaag. Een taak kan stappen hebben, en kan terugkomen: vink je hem af, dan staat de volgende keer klaar.
 - **Zoeken**: het vergrootglas (of Cmd + K) zoekt in je afspraken, taken, inbox en het nieuws.
 - **Zonder verbinding**: het dashboard opent meteen, met wat je de vorige keer zag. Wijzigen kan pas weer met verbinding.
-- **Talen**: Nederlands en Engels. Kies de taal bij Instellingen, Uiterlijk. Ook snel plannen verstaat dan Engels, zoals "dentist tomorrow 2:30pm".
+- **Talen**: Nederlands en Engels. De app begint in de taal van je toestel; kies een andere bij Instellingen, Uiterlijk. Ook snel plannen verstaat dan Engels, zoals "dentist tomorrow 2:30pm".
 - **Aanpassen**: licht of donker, kleur, achtergrond, tekstgrootte, en welke onderdelen je ziet en in welke volgorde. De instellingen gelden op al je toestellen die dezelfde server gebruiken.
 - **Nieuws**: koppen van VRT NWS, HLN en De Morgen. Bij Instellingen voeg je andere sites toe, haal je ze weg of verberg je berichten over bepaalde onderwerpen.
 - **E-mail**: lees en beantwoord je inbox van Gmail, iCloud of een andere dienst met IMAP. Gmail en iCloud vragen een app-wachtwoord; bij Instellingen staat hoe je dat maakt. Open je een bericht, dan staat het daarna op gelezen, ook in je andere mailapps. Dat kun je per bericht terugdraaien of bij Instellingen uitzetten. Berichten staan er met hun eigen opmaak, zonder scripts en zonder de onzichtbare plaatjes waarmee afzenders zien dat je een mail opende. Ook andere afbeeldingen kunnen dat verraden: bij Instellingen laat je ze pas laden als je erom vraagt. Antwoorden, een nieuwe mail sturen, archiveren en verwijderen kan ook. Verwijderde mail gaat naar je prullenbak en is met één tik terug. Een volle inbox zet je in één keer op gelezen, bijvoorbeeld alles ouder dan een maand. Bijlagen meesturen kan niet. Outlook.com en Hotmail werken niet, omdat Microsoft inloggen met een wachtwoord heeft uitgezet.

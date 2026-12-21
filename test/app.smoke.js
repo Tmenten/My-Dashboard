@@ -3,7 +3,7 @@
 // Met SMOKE_APP=/pad/naar/app test je de verpakte app.
 const assert = require('node:assert/strict')
 const path = require('node:path')
-const { setup, fill, focusOn, planDay, speakEnglish, checkSaved } = require('./scenario')
+const { setup, meet, fill, focusOn, planDay, speakEnglish, checkSaved } = require('./scenario')
 const load = name => { try { return require(name) } catch { return null } }
 const { _electron } = load('playwright-core') || require('playwright')
 
@@ -25,6 +25,7 @@ async function main() {
 
   let { app, page } = await start()
   try {
+    await meet(page)
     await fill(page, base)
     await focusOn(page)
     await planDay(page)

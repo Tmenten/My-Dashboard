@@ -22,6 +22,7 @@ export function readParts(text) {
 // Nieuw examen met studieplan. Je ziet het plan voor je het bewaart.
 export function NewExam({ today, now, busyOn, onSave, onNewSubject, onClose }) {
   const [form, setForm] = useState({ title: '', subject: '', date: '', parts: '', minutes: 50, weekdays: [0, 1, 2, 3, 4, 5, 6] })
+  const [id] = useState(() => crypto.randomUUID()) // lukt bewaren pas de tweede keer, dan blijft het één examen
   const [all, setAll] = useState(false)
   const [saving, setSaving] = useState(false)
   const set = changes => setForm(old => ({ ...old, ...changes }))
@@ -40,8 +41,8 @@ export function NewExam({ today, now, busyOn, onSave, onNewSubject, onClose }) {
         onSubmit={async event => {
           event.preventDefault()
           setSaving(true)
-          const tasks = blocks.map(b => ({ title: b.title, date: b.date, minutes: b.minutes, note: HINTS[b.kind], subject: form.subject }))
-          if (!(await onSave({ title: form.title, subject: form.subject, date: form.date, weekdays: form.weekdays }, tasks))) setSaving(false)
+          const tasks = blocks.map((b, i) => ({ id: `${id}-${i}`, title: b.title, date: b.date, minutes: b.minutes, note: HINTS[b.kind], subject: form.subject }))
+          if (!(await onSave({ id, title: form.title, subject: form.subject, date: form.date, weekdays: form.weekdays }, tasks))) setSaving(false)
         }}
       >
         <div className="group">

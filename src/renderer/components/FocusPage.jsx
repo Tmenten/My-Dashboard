@@ -6,6 +6,7 @@ import { groupTasks } from '../../shared/tasks'
 import { count, dayAndMonth, shortDate, shortWeekday, time, weekday } from '../format'
 import { SubjectSelect, SubjectTag } from '../subjects.jsx'
 import { useCompact } from '../useCompact'
+import Empty from './Empty.jsx'
 import Icon from './Icon.jsx'
 import Problems from './Problems.jsx'
 
@@ -109,7 +110,11 @@ function Exams({ exams, tasks, today, onExam, onNewExam }) {
           <Icon name="plus" />
         </button>
       </header>
-      {shown.length === 0 && <p className="quiet">{tr('Zet je examen erin, dan verdeelt het dashboard je leerstof over de dagen die je nog hebt.')}</p>}
+      {shown.length === 0 && (
+        <Empty icon="calendar" action={tr('Studieplan maken')} onAction={onNewExam}>
+          {tr('Zet je examen erin, dan verdeelt het dashboard je leerstof over de dagen die je nog hebt.')}
+        </Empty>
+      )}
       <ul className="exams">
         {shown.map(exam => {
           const own = tasks.filter(t => t.exam === exam.id)

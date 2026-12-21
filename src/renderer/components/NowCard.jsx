@@ -86,6 +86,9 @@ export default function NowCard({ agenda, tasks, sessions, focus, prefs, now, on
   } else if (now.getHours() >= prefs.dayEnd) {
     title = tr('Tijd om af te ronden')
     detail = tr('Sluit je dag af, dan kun je hem loslaten.')
+  } else if (events.length === 0) {
+    title = tr('Geen afspraken vandaag')
+    detail = tr('De dag is aan jou.')
   } else {
     title = tr('Geen afspraken meer')
     detail = tr('De rest van de dag is aan jou.')

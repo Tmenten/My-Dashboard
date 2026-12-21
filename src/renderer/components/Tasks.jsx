@@ -1,6 +1,7 @@
 import { tr } from '../../shared/i18n'
 import { isEvening } from '../../shared/dayplan'
 import { groupTasks } from '../../shared/tasks'
+import Empty from './Empty.jsx'
 import Problems from './Problems.jsx'
 import QuickAdd from './QuickAdd.jsx'
 import TaskRow from './TaskRow.jsx'
@@ -51,7 +52,15 @@ export default function Tasks({ data, error, loading, reload, now, today, durati
                 {evening ? tr('Dag afsluiten') : tr('Plan je dag')}
               </button>
             </header>
-            {groups.today.length > 0 ? rows(groups.today) : <p className="quiet">{!data ? tr('Taken laden') : open === 0 ? tr('Je hebt geen open taken.') : tr('Niets meer voor vandaag.')}</p>}
+            {groups.today.length > 0 ? (
+              rows(groups.today)
+            ) : !data ? (
+              <p className="quiet">{tr('Taken laden')}</p>
+            ) : open + groups.done.length === 0 ? (
+              <Empty icon="tasks">{tr('Typ hierboven wat je wilt doen. Zet er een dag of uur bij en het staat op de juiste plek.')}</Empty>
+            ) : (
+              <p className="quiet">{open === 0 ? tr('Je hebt geen open taken.') : tr('Niets meer voor vandaag.')}</p>
+            )}
           </section>
         )}
         {list(tr('Binnenkort'), groups.soon, { showDate: true, onPostpone: undefined })}

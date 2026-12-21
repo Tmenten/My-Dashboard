@@ -19,8 +19,7 @@ function parseCalendar(text) {
 }
 
 // Alle afspraken uit een iCal-agenda die binnen [from, to) vallen (milliseconden).
-function eventsFromIcs(text, from, to) {
-  const root = parseCalendar(text)
+function eventsFromIcs(text, from, to, root = parseCalendar(text)) {
   for (const zone of root.getAllSubcomponents('vtimezone')) {
     ICAL.TimezoneService.register(zone)
   }
@@ -86,15 +85,25 @@ async function findCalendar(input, fetchImpl) {
 }
 
 const cache = new Map()
+const MAX_RANGES = 8
 const CACHE_MS = 5 * 60 * 1000
 
-async function calendarText(url, fetchImpl, force) {
+async function loadCalendar(url, fetchImpl, force) {
   const hit = cache.get(url)
-  if (hit && !force && Date.now() - hit.at < CACHE_MS) return hit.text
+  if (hit && !force && Date.now() - hit.at < CACHE_MS) return hit
   const text = await fetchText(url, fetchImpl)
-  parseCalendar(text)
-  cache.set(url, { text, at: Date.now() })
-  return text
+  if (hit?.text === text) return Object.assign(hit, { at: Date.now() })
+  const known = { text, root: parseCalendar(text), at: Date.now(), ranges: new Map() }
+  cache.set(url, known)
+  return known
+}
+
+// Een grote agenda uitrekenen duurt even, dus onthoud de laatste periodes.
+function eventsIn(known, from, to) {
+  const key = `${from}|${to}`
+  if (!known.ranges.has(key)) known.ranges.set(key, eventsFromIcs(known.text, from, to, known.root))
+  if (known.ranges.size > MAX_RANGES) known.ranges.delete(known.ranges.keys().next().value)
+  return known.ranges.get(key)
 }
 
 const localToEvent = (item, on) =>
@@ -119,15 +128,15 @@ async function getAgenda({ localEvents, calendars, fromDay, toDay, force }, fetc
   const remote = await Promise.all(
     calendars.map(async calendar => {
       try {
-        let text
+        let known
         try {
-          text = await calendarText(calendar.url, fetchImpl, force)
+          known = await loadCalendar(calendar.url, fetchImpl, force)
         } catch (error) {
           errors.push({ name: calendar.name, message: error.message })
-          text = cache.get(calendar.url)?.text // laat de laatst bekende afspraken staan
+          known = cache.get(calendar.url) // laat de laatst bekende afspraken staan
         }
-        if (!text) return []
-        return eventsFromIcs(text, from, to).map(e => ({
+        if (!known) return []
+        return eventsIn(known, from, to).map(e => ({
           ...e,
           key: `${calendar.id}-${e.id}`,
           calendar: calendar.name,

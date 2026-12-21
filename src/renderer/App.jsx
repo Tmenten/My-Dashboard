@@ -6,7 +6,7 @@ import { cleanPrefs } from '../shared/prefs'
 import { MINUTE, breakAfter, endsAt, isRunning, spent } from '../shared/focus'
 import { findSlot } from '../shared/slots'
 import { replan } from '../shared/studyplan'
-import { toggleTask } from '../shared/tasks'
+import { toggleTask, withChanges } from '../shared/tasks'
 import { REPEATS } from '../shared/repeat'
 import { Offline, call, onConnection, recall } from './api'
 import { dayName, fullDay, shortDay, when } from './format'
@@ -24,6 +24,7 @@ import Brief, { greeting } from './components/Brief.jsx'
 import Calendar from './components/Calendar.jsx'
 import { Compose, ReadAll } from './components/Compose.jsx'
 import DayDialog from './components/DayDialog.jsx'
+import { Trouble } from './components/Dialog.jsx'
 import EventDialog from './components/EventDialog.jsx'
 import { ExamDetails, NewExam } from './components/ExamDialog.jsx'
 import FocusPage from './components/FocusPage.jsx'
@@ -40,6 +41,7 @@ import Settings from './components/Settings.jsx'
 import SubjectDialog from './components/SubjectDialog.jsx'
 import TaskDialog from './components/TaskDialog.jsx'
 import Tasks from './components/Tasks.jsx'
+import Welcome from './components/Welcome.jsx'
 
 const TABS = {
   agenda: { label: tr('Agenda'), icon: 'calendar' },
@@ -52,6 +54,7 @@ const DEFAULTS = cleanPrefs({})
 const NO_STUDY = { subjects: [], exams: [], sessions: [] }
 const IN_BAR = 4 // zoveel onderdelen passen er naast Home in de balk van een telefoon
 // Elk onderdeel heeft een eigen adres, zodat de terugknop en vernieuwen doen wat je verwacht.
+const SPECIAL = ['plan', 'close', 'session']
 const pageFromUrl = () => window.location.hash.slice(1)
 const placed = data => data && { ...data, events: data.events.map(placeInZone) }
 
@@ -75,6 +78,7 @@ export default function App() {
   const [stamp, setStamp] = useState(0) // telt mee met verversen, voor widgets die zelf laden
   const [online, setOnline] = useState(true)
   const [toast, setToast] = useState(null)
+  const [welcome, setWelcome] = useState(false)
   const compact = useCompact()
   const refreshedAt = useRef(Date.now())
   const todayRef = useRef(dayKey(new Date()))
@@ -114,7 +118,10 @@ export default function App() {
     const before = edits.current
     return call('settings').then(
       next => {
-        if (before === edits.current) setSettings(next)
+        if (before === edits.current) {
+          setSettings(next)
+          if (next.isNew) setWelcome(true) // blijft staan tot ze klaar is, ook als er intussen al taken zijn
+        }
         setSettingsError(null)
       },
       error => setSettingsError(error instanceof Offline && recall('settings') ? null : error.message)
@@ -125,13 +132,21 @@ export default function App() {
   reloadAll.current = () => {
     refreshedAt.current = Date.now()
     setStamp(n => n + 1)
-    if (!settings || !online) loadSettings()
+    loadSettings()
     agenda.reload({ force: true })
     tasks.reload()
     news.reload()
     mail.reload()
     study.reload()
     focus.reload()
+  }
+  // Wat je op een ander toestel wijzigde: elke minuut, en meteen als je hier terugkomt.
+  const syncedAt = useRef(Date.now())
+  const sync = useRef()
+  sync.current = () => {
+    syncedAt.current = Date.now()
+    loadSettings()
+    for (const loader of [agenda, tasks, study]) loader.reload({ quiet: true })
   }
   const refreshMs = useRef()
   refreshMs.current = prefs.refresh * 60 * 1000
@@ -164,18 +179,23 @@ export default function App() {
       reloadFocus.current() // een ander toestel kan een sessie gestart hebben
       if (offline.current) loadSettings()
       else if (Date.now() - refreshedAt.current > refreshMs.current) reloadAll.current()
+      else if (!document.hidden && Date.now() - syncedAt.current > 60000) sync.current()
+    }
+    const back = () => {
+      tick()
+      if (!document.hidden && !offline.current && Date.now() - syncedAt.current > 3000) sync.current()
     }
     const timer = setInterval(tick, 15000)
-    const onPage = () => setPicked(pageFromUrl())
+    const onPage = () => (SPECIAL.includes(pageFromUrl()) ? go.current(pageFromUrl()) : setPicked(pageFromUrl()))
     window.addEventListener('hashchange', onPage)
-    window.addEventListener('focus', tick)
-    document.addEventListener('visibilitychange', tick) // telefoon: app komt weer in beeld
+    window.addEventListener('focus', back)
+    document.addEventListener('visibilitychange', back) // telefoon: app komt weer in beeld
     window.addEventListener('online', tick)
     return () => {
       clearInterval(timer)
       window.removeEventListener('hashchange', onPage)
-      window.removeEventListener('focus', tick)
-      document.removeEventListener('visibilitychange', tick)
+      window.removeEventListener('focus', back)
+      document.removeEventListener('visibilitychange', back)
       window.removeEventListener('online', tick)
     }
   }, [])
@@ -213,19 +233,20 @@ export default function App() {
   }, [ready])
 
   useEffect(() => {
-    if (!toast) return undefined
+    if (!toast || (toast.error && dialog)) return undefined // een fout blijft staan zolang je venster open is
     const timer = setTimeout(() => setToast(null), 7000)
     return () => clearTimeout(timer)
-  }, [toast])
+  }, [toast, dialog])
 
   // Voert iets uit en meldt het onderaan, met een knop om het terug te draaien.
   const act = async (action, text, undo) => {
+    setToast(old => (old?.error ? null : old))
     try {
       const result = await action()
       if (text) setToast({ text, undo: undo && (() => act(() => undo(result))) })
       return true
     } catch (error) {
-      setToast({ text: error.message })
+      setToast({ text: error.message, error: true })
       return false
     }
   }
@@ -236,16 +257,16 @@ export default function App() {
     if (part === 'all') reloadAll.current()
     else ({ agenda, news, mail })[part].reload()
   }
-  const setPrefs = changes => {
+  const setPrefs = (changes, sent = changes) => {
     edits.current++
     setSettings(s => ({ ...s, prefs: { ...s.prefs, ...changes } }))
     act(async () => {
-      await call('savePrefs', changes)
+      await call('savePrefs', sent)
       if ('mailCount' in changes) mail.reload()
     })
   }
 
-  const saveHome = list => setPrefs({ homes: { ...prefs.homes, [device]: list } })
+  const saveHome = list => setPrefs({ homes: { ...prefs.homes, [device]: list } }, { homes: { [device]: list } })
 
   // Taken: meteen op het scherm, daarna bewaren. Mislukt dat, dan komt de oude lijst terug.
   const changeTasks = async (name, input, change) => {
@@ -260,8 +281,11 @@ export default function App() {
       tasks.reload()
     }
   }
-  const saveTasks = list =>
-    changeTasks('saveTasks', list, all => [...all.filter(t => !list.some(x => x.id === t.id)), ...list.filter(t => t.id)])
+  // `changed` zegt wat er echt wijzigde, zodat je niets overschrijft wat je op een ander toestel deed.
+  const shownTasks = useRef([])
+  shownTasks.current = tasks.data || []
+  const saveTasks = (list, from = shownTasks.current) =>
+    changeTasks('saveTasks', withChanges(list, from), all => [...all.filter(t => !list.some(x => x.id === t.id)), ...list.filter(t => t.id)])
   const deleteTasks = list => {
     const ids = list.map(t => t.id)
     return changeTasks('deleteTasks', ids, all => all.filter(t => !ids.includes(t.id)))
@@ -300,6 +324,19 @@ export default function App() {
     await call('deleteEvent', event.id)
     agenda.reload()
   }
+  // Een taak met stappen of voor een vak of examen blijft bestaan; een losse taak wordt de afspraak.
+  const planned = (task, event) => {
+    const undo = async () => {
+      await saveTasks([task])
+      await deleteEvents(event)
+    }
+    const keep = task.exam || task.subject || task.steps?.length > 0
+    act(
+      () => (keep ? saveTasks([{ ...task, date: event.date, since: event.date }]) : deleteTasks([task])),
+      tr('Ingepland: {0} om {1}', shortDay(event.date, now), event.start),
+      undo
+    )
+  }
   const saveEvent = async event => {
     const saved = await call('saveEvent', event)
     agenda.reload()
@@ -336,7 +373,7 @@ export default function App() {
     const { messages = [] } = mail.data || {}
     const at = messages.findIndex(m => m.uid === message.uid)
     if (dialog?.type === 'message') setDialog(null)
-    if (reading?.uid === message.uid) setReading(messages[at + 1] || messages[at - 1] || null)
+    if (reading?.uid === message.uid) setReading(at < 0 ? null : messages[at + 1] || messages[at - 1] || null)
     mail.mutate(data => data && { unread: Math.max(0, data.unread - (at >= 0 && messages[at].unread ? 1 : 0)), messages: data.messages.filter(m => m.uid !== message.uid) })
     act(
       async () => {
@@ -451,6 +488,15 @@ export default function App() {
     )
   }
 
+  // Afspraken buiten de maand die je bekijkt: voor een vrij moment, je dagplan en je studieplan.
+  const eventsBetween = (fromDay, toDay) => call('agenda', { fromDay, toDay, once: true }).then(data => placed(data).events)
+  const [near, setNear] = useState(null)
+  const span = { day: 3, newExam: 180 }[dialog?.type]
+  useEffect(() => {
+    setNear(null)
+    if (span) eventsBetween(today, addDays(today, span)).then(setNear, () => {})
+  }, [span, today])
+
   const busy = agenda.loading || tasks.loading || news.loading || mail.loading
   const close = () => setDialog(null)
   const openSettings = page => setDialog({ type: 'settings', page })
@@ -468,7 +514,7 @@ export default function App() {
   const planDay = part => setDialog({ type: 'day', part })
   const go = useRef()
   go.current = page => {
-    const special = ['plan', 'close', 'session'].includes(page)
+    const special = SPECIAL.includes(page)
     selectTab(sections.includes(page) ? page : 'home')
     if (special) focus.reload()
     if (page === 'session') setFocusOpen(true)
@@ -476,9 +522,13 @@ export default function App() {
   }
   useEffect(() => {
     if (!ready) return
-    if (['plan', 'close', 'session'].includes(pageFromUrl())) go.current(pageFromUrl())
+    if (SPECIAL.includes(pageFromUrl())) go.current(pageFromUrl())
     onNotice(page => go.current(page))
   }, [ready])
+  const endWelcome = () => {
+    setWelcome(false)
+    setPrefs({ welcomed: true })
+  }
   const savePlan = (list, days) => {
     const before = (tasks.data || []).filter(t => list.some(x => x.id === t.id))
     const fresh = list.filter(t => !before.some(x => x.id === t.id))
@@ -681,6 +731,7 @@ export default function App() {
   }
 
   return (
+    <Trouble.Provider value={toast?.error ? toast.text : null}>
     <Subjects value={subjects}>
       <div className="app">
         <header className="top">
@@ -813,11 +864,11 @@ export default function App() {
             on={dialog.on}
             duration={prefs.duration}
             onClose={close}
-            onSaved={event => {
+            onSaved={(event, saved) => {
               close()
-              if (dialog.task?.id) act(() => deleteTasks([dialog.task]))
               if (!event.id) setDay(event.date)
               agenda.reload()
+              if (dialog.task?.id) planned(dialog.task, saved)
             }}
             onDelete={event => {
               close()
@@ -831,7 +882,7 @@ export default function App() {
             today={today}
             onClose={close}
             onSave={async task => {
-              if (await act(() => saveTasks([task]), !task.id && tr('Taak toegevoegd'))) close()
+              if (await act(() => saveTasks([task], [dialog.task]), !task.id && tr('Taak toegevoegd'))) close()
             }}
             onDelete={list => {
               close()
@@ -839,11 +890,12 @@ export default function App() {
             }}
             onNewSubject={askSubject}
             onFocus={startFocus}
-            onSchedule={task => {
+            onSchedule={async task => {
               const minutes = task.minutes || prefs.duration
               const { dayStart, dayEnd } = prefs
               const from = task.date > today ? task.date : today
-              const free = findSlot(agenda.data?.events || [], from, { now: Date.now(), minutes, dayStart, dayEnd }) || { date: from, start: '09:00' }
+              const events = await eventsBetween(from, addDays(from, 15))
+              const free = findSlot(events, from, { now: Date.now(), minutes, dayStart, dayEnd }) || { date: from, start: '09:00' }
               setDialog({
                 type: 'event',
                 event: { title: task.title, note: task.note, repeat: task.repeat || '', ...free, end: addMinutes(free.start, minutes) },
@@ -858,7 +910,7 @@ export default function App() {
             part={dialog.part}
             now={now}
             tasks={tasks.data}
-            events={agenda.data?.events || []}
+            events={near || agenda.data?.events || []}
             sessions={sessions}
             prefs={prefs}
             onSave={savePlan}
@@ -879,11 +931,16 @@ export default function App() {
             draft={dialog.draft}
             from={settings.mail?.user}
             onClose={close}
-            onSent={({ saved }) => {
-              close()
-              setToast({ text: saved ? tr('Verstuurd') : tr('Verstuurd, maar niet bewaard bij je verzonden mail.') })
+            onSent={({ saved, rejected = [] }) => {
+              setDialog(open => (open === dialog ? null : open)) // je kunt intussen al iets anders geopend hebben
+              setToast(
+                rejected.length > 0
+                  ? { text: tr('Niet afgeleverd bij {0}. De anderen kregen je mail wel.', rejected.join(', ')), error: true }
+                  : { text: saved ? tr('Verstuurd') : tr('Verstuurd, maar niet bewaard bij je verzonden mail.') }
+              )
               mail.reload()
             }}
+            onFailed={text => setToast({ text: `${text} ${tr('Wat je schreef, staat nog klaar.')}`, error: true })}
           />
         )}
         {dialog?.type === 'readAll' && (
@@ -910,7 +967,7 @@ export default function App() {
           <NewExam
             today={today}
             now={now}
-            busyOn={key => eventsOnDay(agenda.data?.events || [], key).length}
+            busyOn={key => eventsOnDay(near || agenda.data?.events || [], key).length}
             onSave={saveExam}
             onNewSubject={askSubject}
             onClose={close}
@@ -947,6 +1004,27 @@ export default function App() {
           <Settings settings={settings} start={dialog.page} onPrefs={setPrefs} onChange={settingsChanged} onClose={close} />
         )}
         {subjectDialog}
+        {welcome && settings && (
+          <Welcome
+            prefs={prefs}
+            guess={settings.guessLanguage}
+            connected={{ exam: exams.length > 0, agenda: settings.calendars.length > 0, mail: Boolean(settings.mail), notices: false }}
+            onPrefs={setPrefs}
+            onTasks={async titles => {
+              const list = titles.map((title, i) => ({ id: crypto.randomUUID(), title, note: '', date: today, done: '', important: false, top: today, rank: i + 1 }))
+              return (await act(async () => {
+                await saveTasks(list)
+                setPrefs({ plannedDay: today })
+              })) && list
+            }}
+            onOpen={key => (key === 'exam' ? setDialog({ type: 'newExam' }) : openSettings(key))}
+            onStart={task => {
+              endWelcome()
+              startFocus(task)
+            }}
+            onClose={endWelcome}
+          />
+        )}
         {focusOpen && timer && (
           <FocusScreen
             focus={focus}
@@ -960,10 +1038,11 @@ export default function App() {
             onFinishTask={finishTask}
             onPark={title => act(() => saveTasks([{ title, date: '' }]))}
             onAction={(action, minutes) => act(() => focus.act(action, minutes))}
-          onStop={stopFocus}
+            onStop={stopFocus}
           />
         )}
       </div>
     </Subjects>
+    </Trouble.Provider>
   )
 }
