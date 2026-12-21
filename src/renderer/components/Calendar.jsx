@@ -12,7 +12,8 @@ function Chip({ event, day, onEdit }) {
   const starts = !event.allDay && dayKey(new Date(event.start)) === day
   const content = (
     <>
-      {starts && <time>{time(event.start)}</time>} {event.title}
+      <span>{event.title}</span>
+      {starts && <time>{time(event.start)}</time>}
     </>
   )
   return event.form ? (
@@ -28,7 +29,7 @@ function Chip({ event, day, onEdit }) {
 
 const TaskChip = ({ task, onTask }) => (
   <button className="chip todo-chip" title={`Taak: ${task.title}`} onClick={() => onTask(task)}>
-    {task.title}
+    <span>{task.title}</span>
   </button>
 )
 

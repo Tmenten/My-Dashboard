@@ -1,8 +1,8 @@
 {
   "name": "mijn-dashboard",
   "productName": "Mijn Dashboard",
-  "version": "2.2.0",
-  "description": "Je agenda, taken, nieuws en e-mail in één overzicht",
+  "version": "2.3.0",
+  "description": "Studeer en werk met focus: je dag, taken, examens en agenda in één overzicht",
   "main": "build/main.js",
   "private": true,
   "engines": {

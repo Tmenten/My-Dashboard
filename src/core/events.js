@@ -40,6 +40,9 @@ function cleanTask(input) {
   const steps = (Array.isArray(input.steps) ? input.steps : [])
     .map(step => ({ title: text(step?.title, 200), done: step?.done === true }))
     .filter(step => step.title)
+  if (text(input.subject, 60)) task.subject = text(input.subject, 60)
+  if (text(input.exam, 60)) task.exam = text(input.exam, 60)
+  if (Number.isInteger(input.minutes) && input.minutes >= 5 && input.minutes <= 600) task.minutes = input.minutes
   if (steps.length > 0) task.steps = steps.slice(0, MAX_STEPS)
   if (task.date && Object.hasOwn(REPEATS, input.repeat)) {
     task.repeat = input.repeat
@@ -49,4 +52,27 @@ function cleanTask(input) {
   return task
 }
 
-module.exports = { cleanEvent, cleanTask, cleanColor: color }
+// Een vak of project, om taken en focustijd bij elkaar te houden.
+function cleanSubject(input) {
+  const name = text(input.name, 60)
+  if (!name) throw new UserError('Geef het vak of project een naam.')
+  return { name, color: color(input.color) ?? 0 }
+}
+
+// Een examen of deadline. Het studieplan zelf bestaat uit gewone taken met dit nummer erbij.
+function cleanExam(input) {
+  const title = text(input.title, 100)
+  if (!title) throw new UserError('Geef het examen of de deadline een naam.')
+  if (!isDay(input.date)) throw new UserError('Kies de dag van het examen.')
+  const weekdays = [0, 1, 2, 3, 4, 5, 6].filter(day => !Array.isArray(input.weekdays) || input.weekdays.includes(day))
+  return { title, date: input.date, subject: text(input.subject, 60), weekdays }
+}
+
+// Een afgeronde focussessie uit een back-up; ongeldige regels vallen weg.
+function cleanSession(input) {
+  const { start, minutes } = input || {}
+  if (!Number.isInteger(start) || !Number.isInteger(minutes) || minutes < 1 || minutes > 600 || !isDay(input.day)) return null
+  return { start, day: input.day, minutes, task: text(input.task, 60), title: text(input.title, 200), subject: text(input.subject, 60) }
+}
+
+module.exports = { cleanEvent, cleanTask, cleanSubject, cleanExam, cleanSession, cleanColor: color }

@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const { spawn } = require('node:child_process')
-const { setup, fill, checkSaved } = require('./scenario')
+const { setup, fill, focusOn, checkSaved } = require('./scenario')
 const { checkMail } = require('./mail-scenario')
 const { checkOffline } = require('./offline-scenario')
 const { checkWidgets } = require('./widget-scenario')
@@ -40,18 +40,19 @@ async function main() {
     }
     assert.equal((await fetch(url)).status, 403)
 
-    await fill(await open(), base, 'web-')
+    const first = await open()
+    await fill(first, base, 'web-')
+    await focusOn(first, 'web-')
     await stop(child)
     child = await start()
     const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
     if (process.env.SMOKE_SHOTS) await phone.screenshot({ path: path.join(process.env.SMOKE_SHOTS, 'web-telefoon.png'), fullPage: true })
     const width = await phone.evaluate(() => document.documentElement.scrollWidth)
     assert.ok(width <= 390, `te breed voor een telefoon: ${width}`)
-    // Home toont elk onderdeel zonder scrollen; een widget brengt je naar het onderdeel zelf.
+    // Home begint met de dag van nu en toont elk onderdeel; een widget brengt je naar het onderdeel zelf.
+    await phone.locator('.now-card').getByRole('heading').waitFor()
     for (const name of ['Agenda', 'Taken', 'E-mail', 'Nieuws']) await phone.locator('.widget h2', { hasText: name }).waitFor()
     await phone.locator('.widget').getByText('Testbericht 1').waitFor()
-    const [last, bar] = await Promise.all(['[data-widget=news]', '.tabbar'].map(s => phone.locator(s).boundingBox()))
-    assert.ok(last.y + last.height <= bar.y, `widgets passen niet: ${last.y + last.height} boven ${bar.y}`)
     const home = await phone.locator('.tabbar .home').boundingBox()
     assert.ok(Math.abs(home.x + home.width / 2 - 195) < 2, 'Home staat niet in het midden')
     await phone.locator('.widget h2', { hasText: 'Agenda' }).getByRole('button').click()

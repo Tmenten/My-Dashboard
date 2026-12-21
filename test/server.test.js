@@ -89,7 +89,7 @@ test('taken en voorkeuren worden bewaard en verhuizen mee in de back-up', async 
   service.savePrefs({ theme: 'dark', accent: 'onzin', sections: [{ id: 'mail', on: true }, { id: 'news', on: false }] })
   const { prefs } = service.savePrefs({ name: 'Thijs' })
   assert.deepEqual([prefs.theme, prefs.accent, prefs.name], ['dark', 'blue', 'Thijs'])
-  assert.deepEqual(prefs.sections.map(s => `${s.id}:${s.on}`), ['mail:true', 'news:false', 'agenda:true', 'tasks:true'])
+  assert.deepEqual(prefs.sections.map(s => `${s.id}:${s.on}`), ['mail:true', 'news:false', 'agenda:true', 'tasks:true', 'focus:true'])
 
   const other = makeService(tempFolder(t))
   other.importData(JSON.parse(JSON.stringify(service.exportData())))
@@ -101,4 +101,26 @@ test('taken en voorkeuren worden bewaard en verhuizen mee in de back-up', async 
   service.saveEvent({ title: 'Les', date: '2026-12-01', start: '09:00', end: '10:00', repeat: 'week' })
   const { events } = await service.agenda({ fromDay: '2026-12-14', toDay: '2026-12-28' })
   assert.deepEqual(events.map(e => e.on), ['2026-12-15', '2026-12-22'])
+})
+
+test('vakken, examens en focustijd verhuizen mee, en Focus krijgt een plek in de balk', t => {
+  const service = makeService(tempFolder(t))
+  const subject = service.saveSubject({ name: 'Biologie', color: 2 })
+  const exam = service.saveExam({ title: 'Examen biologie', subject: subject.id, date: '2027-01-15' })
+  service.saveTasks([{ title: 'H1: leren', date: '2026-12-22', exam: exam.id, subject: subject.id, minutes: 50 }])
+  service.saveSession({ start: 1766300400000, day: '2026-12-21', minutes: 25, title: 'H1', subject: subject.id })
+  const backup = JSON.parse(JSON.stringify(service.exportData()))
+  const other = makeService(tempFolder(t))
+  other.importData(backup)
+  other.importData(backup)
+  const { subjects, exams, sessions } = other.exportData()
+  assert.deepEqual([subjects.length, exams.length, sessions.length], [1, 1, 1])
+  assert.deepEqual([other.tasks()[0].exam, other.tasks()[0].minutes], [exams[0].id, 50])
+  other.importData({ type: 'mijn-dashboard' }) // een oude back-up zonder vakken wist niets
+  assert.equal(other.exportData().subjects.length, 1)
+
+  const order = sections => service.savePrefs({ sections: sections.map(id => ({ id, on: true })) }).prefs.sections.map(s => s.id).join()
+  assert.equal(order(['agenda', 'tasks', 'news', 'mail']), 'agenda,tasks,focus,mail,news')
+  assert.equal(order(['tasks', 'agenda', 'news', 'mail']), 'tasks,focus,agenda,news,mail')
+  assert.equal(order(['news', 'focus', 'tasks', 'agenda', 'mail']), 'news,focus,tasks,agenda,mail')
 })

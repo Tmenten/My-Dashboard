@@ -1,7 +1,8 @@
 const { cleanHomes } = require('./widgets')
 
 // Alles wat je zelf kunt instellen, met de beginwaarde voorop.
-const SECTIONS = ['agenda', 'tasks', 'news', 'mail']
+const SECTIONS = ['agenda', 'tasks', 'focus', 'mail', 'news']
+const OLD_ORDER = 'agenda,tasks,news,mail'
 const CHOICES = {
   theme: ['auto', 'light', 'dark'],
   accent: ['blue', 'purple', 'green', 'orange', 'pink', 'graphite'],
@@ -12,10 +13,16 @@ const CHOICES = {
   duration: [60, 15, 30, 45, 90, 120],
   dayStart: [7, 0, 5, 6, 8, 9, 10],
   dayEnd: [22, 17, 18, 19, 20, 21, 23, 24],
+  focusMinutes: [25, 15, 20, 30, 40, 45, 50, 60, 90],
+  breakMinutes: [5, 3, 10, 15, 20],
+  longBreakMinutes: [15, 10, 20, 30],
+  focusRounds: [4, 2, 3, 5, 6],
+  dailyGoal: [120, 30, 60, 90, 180, 240, 300, 360],
+  focusSound: ['off', 'noise', 'rain', 'waves'],
   refresh: [10, 5, 30, 60],
   mailCount: [25, 50, 100]
 }
-const SWITCHES = { solid: false, markRead: true, mailImages: true, newsImages: true, newsSummaries: true }
+const SWITCHES = { solid: false, markRead: true, mailImages: true, newsImages: true, newsSummaries: true, nowCard: true, calmFocus: true, focusChime: true }
 const TEXTS = { name: 40, newsHide: 300 }
 
 // Maakt van opgeslagen of ingestuurde voorkeuren altijd een volledige, geldige set.
@@ -27,7 +34,11 @@ function cleanPrefs(input) {
   for (const [key, max] of Object.entries(TEXTS)) prefs[key] = typeof given[key] === 'string' ? given[key].slice(0, max) : ''
 
   const listed = (Array.isArray(given.sections) ? given.sections : []).filter(s => SECTIONS.includes(s?.id))
-  const order = [...new Set([...listed.map(s => s.id), ...SECTIONS])]
+  // Wie de volgorde nooit veranderde, krijgt de nieuwe. Bij een eigen volgorde komt Focus na Taken.
+  const known = listed.map(s => s.id)
+  if (known.join() === OLD_ORDER) known.length = 0
+  else if (known.includes('tasks') && !known.includes('focus')) known.splice(known.indexOf('tasks') + 1, 0, 'focus')
+  const order = [...new Set([...known, ...SECTIONS])]
   prefs.sections = order.map(id => ({ id, on: listed.find(s => s.id === id)?.on !== false }))
   if (!prefs.sections.some(s => s.on)) prefs.sections[0].on = true
   prefs.homes = cleanHomes(given.homes, prefs.sections.filter(s => !s.on).map(s => s.id))

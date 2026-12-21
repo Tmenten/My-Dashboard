@@ -1,5 +1,14 @@
 # Wat er nieuw is
 
+## 2.3
+
+- Focus: sessies met pauzes, een scherm zonder afleiding, achtergrondgeluid en een plek om gedachten te parkeren.
+- Examens en deadlines: het dashboard maakt een studieplan met herhaling en verdeelt het over je dagen.
+- Vakken en projecten, je focustijd per dag en per week, en een dagdoel.
+- Bovenaan Home zie je wat er nu is en waarmee je het best begint.
+- Plan een taak in en ze komt op het eerste vrije moment in je agenda.
+- Op een computer heeft de agenda één kalender, en werken de terugknop van je browser en links naar een onderdeel.
+
 ## 2.2
 
 - Taken kunnen terugkomen en stappen hebben. Typ "vuilnis elke maandag" en het staat klaar.

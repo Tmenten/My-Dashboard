@@ -57,11 +57,12 @@ export const move = (day, months) => {
 
 export default function Agenda({
   data, error, loading, reload, now, day, prefs, tasks, showTasks, taskActions,
-  onDay, onView, onNew, onEdit, onAdd, onDetails
+  onDay, onView, onNew, onEdit, onAdd, onDetails, beside
 }) {
   const [month, setMonth] = useState(false)
   const today = dayKey(now)
-  const view = prefs.agendaView
+  // Naast de grote kalender is dit alleen de gekozen dag: bladeren en de week staan daar al.
+  const view = beside && prefs.agendaView === 'week' ? 'list' : prefs.agendaView
   const all = data?.events || []
   const events = eventsOnDay(all, day)
   const dayTasks = tasksOnDay(tasks, day, today)
@@ -113,49 +114,55 @@ export default function Agenda({
 
   return (
     <section className="panel agenda" aria-label="Agenda">
-      <div className="month">
-        <h2>
-          <button aria-expanded={month} title={month ? 'Toon één week' : 'Toon de hele maand'} onClick={() => setMonth(!month)}>
-            {capitalize(monthAndYear(fromKey(day)))}
-            <Icon name="chevron" />
-          </button>
-        </h2>
-        {day !== today && (
-          <button className="text" onClick={() => onDay(today)}>
-            Vandaag
-          </button>
-        )}
-        <button className="round" onClick={() => step(-1)} aria-label={`Vorige ${unit}`}>
-          <Icon name="left" />
-        </button>
-        <button className="round" onClick={() => step(1)} aria-label={`Volgende ${unit}`}>
-          <Icon name="right" />
-        </button>
-      </div>
-
-      <nav className="week" aria-label="Kies een dag">
-        {days.map((key, index) => {
-          const n = eventsOnDay(all, key).length
-          const open = tasksOnDay(tasks, key, today).filter(t => !t.done).length
-          const classes = ['day', key === today && 'today', month && key.slice(0, 7) !== day.slice(0, 7) && 'other']
-          return (
-            <button
-              key={key}
-              className={classes.filter(Boolean).join(' ')}
-              aria-current={key === day ? 'date' : undefined}
-              aria-label={`${weekday(fromKey(key))} ${dayAndMonth(fromKey(key))}, ${count(n, 'afspraak', 'afspraken')}, ${count(open, 'taak', 'taken')}`}
-              onClick={() => onDay(key)}
-            >
-              {index < 7 && <span>{shortWeekday(fromKey(key))}</span>}
-              <b>{fromKey(key).getDate()}</b>
-              <i className="dots">
-                {n > 0 && <i />}
-                {open > 0 && <i className="ring" />}
-              </i>
+      {beside ? (
+        <h2>{dayName(day, now)}</h2>
+      ) : (
+        <>
+          <div className="month">
+            <h2>
+              <button aria-expanded={month} title={month ? 'Toon één week' : 'Toon de hele maand'} onClick={() => setMonth(!month)}>
+                {capitalize(monthAndYear(fromKey(day)))}
+                <Icon name="chevron" />
+              </button>
+            </h2>
+            {day !== today && (
+              <button className="text" onClick={() => onDay(today)}>
+                Vandaag
+              </button>
+            )}
+            <button className="round" onClick={() => step(-1)} aria-label={`Vorige ${unit}`}>
+              <Icon name="left" />
             </button>
-          )
-        })}
-      </nav>
+            <button className="round" onClick={() => step(1)} aria-label={`Volgende ${unit}`}>
+              <Icon name="right" />
+            </button>
+          </div>
+
+          <nav className="week" aria-label="Kies een dag">
+            {days.map((key, index) => {
+              const n = eventsOnDay(all, key).length
+              const open = tasksOnDay(tasks, key, today).filter(t => !t.done).length
+              const classes = ['day', key === today && 'today', month && key.slice(0, 7) !== day.slice(0, 7) && 'other']
+              return (
+                <button
+                  key={key}
+                  className={classes.filter(Boolean).join(' ')}
+                  aria-current={key === day ? 'date' : undefined}
+                  aria-label={`${weekday(fromKey(key))} ${dayAndMonth(fromKey(key))}, ${count(n, 'afspraak', 'afspraken')}, ${count(open, 'taak', 'taken')}`}
+                  onClick={() => onDay(key)}
+                >
+                  {index < 7 && <span>{shortWeekday(fromKey(key))}</span>}
+                  <b>{fromKey(key).getDate()}</b>
+                  <i className="dots">
+                    {n > 0 && <i />}
+                    {open > 0 && <i className="ring" />}
+                  </i>
+                </button>
+              )
+            })}
+          </nav>
+        </>
+      )}
 
       <QuickAdd
         label="Afspraak toevoegen"
@@ -169,7 +176,7 @@ export default function Agenda({
       />
 
       <div className="segments" role="group" aria-label="Weergave">
-        {Object.entries(VIEWS).map(([key, label]) => (
+        {Object.entries(VIEWS).filter(([key]) => !beside || key !== 'week').map(([key, label]) => (
           <button key={key} aria-pressed={view === key} onClick={() => onView(key)}>
             {label}
           </button>

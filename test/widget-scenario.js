@@ -69,7 +69,7 @@ async function checkWidgets(phone, desk) {
   await button(phone, 'Klaar').click()
 
   // Lang drukken start het bewerken, en de vinger sleept de widget mee
-  await phone.evaluate(() => scrollTo(0, 0))
+  await phone.evaluate(() => scrollBy(0, document.querySelector('[data-widget=tasks]').getBoundingClientRect().top - 150))
   await phone.waitForTimeout(400)
   const touch = await phone.context().newCDPSession(phone)
   const send = (type, points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points })
@@ -104,7 +104,7 @@ async function checkWidgets(phone, desk) {
   await desk.locator('.widget').first().waitFor()
   assert.deepEqual(await ids(desk), before)
   await button(desk, 'Home aanpassen').click()
-  const [a, b] = [await middle(desk, 'mail'), await middle(desk, 'agenda')]
+  const [a, b] = [await middle(desk, 'agenda'), await middle(desk, 'tasks')]
   await desk.mouse.move(a.x, a.y)
   await desk.mouse.down()
   for (const point of path12(a, b)) {
@@ -114,7 +114,7 @@ async function checkWidgets(phone, desk) {
   await desk.waitForTimeout(350)
   await desk.mouse.move(b.x + 1, b.y)
   await desk.mouse.up()
-  assert.equal((await ids(desk))[0], 'mail')
+  assert.equal((await ids(desk))[0], 'agenda')
   assert.equal(await desk.locator('dialog[open]').count(), 0)
 }
 

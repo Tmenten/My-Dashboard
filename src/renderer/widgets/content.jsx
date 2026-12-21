@@ -91,8 +91,11 @@ function TasksWidget({ widget, home }) {
   )
 }
 
+const Calm = ({ home }) => <p>Stil tot je sessie klaar is{home.calm.until && ` om ${time(home.calm.until)}`}.</p>
+
 function MailWidget({ widget, home }) {
   const { mail } = home
+  if (home.calm) return <Calm home={home} />
   const all = mail.data?.messages || []
   const messages = [...all.filter(m => m.unread), ...all.filter(m => !m.unread)].slice(0, ROWS[widget.size])
   if (mail.data === null && !mail.error) {
@@ -123,6 +126,7 @@ function MailWidget({ widget, home }) {
 }
 
 function NewsWidget({ widget, home }) {
+  if (home.calm) return <Calm home={home} />
   const { news, prefs, feeds, now } = home
   const items = visibleNews(news.data?.items || [], prefs.newsHide).slice(0, ROWS[widget.size])
   if (feeds.length === 0) {
@@ -241,7 +245,7 @@ export function heading(widget, home) {
     case 'tasks':
       return { info: (home.tasks.data || []).filter(t => !t.done).length, onAdd: () => home.onTask({ date: today }), addLabel: 'Nieuwe taak' }
     case 'mail':
-      return { info: home.mail.data?.unread }
+      return { info: home.calm ? 0 : home.mail.data?.unread }
     case 'month':
       return { title: capitalize(monthAndYear(home.now)) }
     case 'weather':

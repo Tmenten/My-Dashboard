@@ -45,7 +45,7 @@ function Widget({ widget, home, editing, onRemove }) {
 }
 
 // Je eigen beginscherm: widgets toevoegen, verslepen, vergroten en verwijderen.
-export default function Home({ items, onChange, onRemoved, ...given }) {
+export default function Home({ items, top, onChange, onRemoved, ...given }) {
   const [editing, setEditing] = useState(false)
   const [open, setOpen] = useState(null) // { widget } aanpassen, { add } kiezen, { weather } bekijken
   const { grid, shown, wasDragged } = useArrange({ items, editing, onEdit: () => setEditing(true), onOrder: onChange })
@@ -66,6 +66,7 @@ export default function Home({ items, onChange, onRemoved, ...given }) {
 
   return (
     <div className={editing ? 'home-page editing' : 'home-page'}>
+      <div inert={editing}>{top}</div>
       {editing && (
         <div className="edit-bar">
           <button className="glass" onClick={() => setOpen({ add: true })}>

@@ -8,7 +8,9 @@ export default function Tasks({ data, error, loading, reload, now, today, durati
   const list = (title, tasks, options) =>
     tasks.length > 0 && (
       <section>
-        <h3>{title}</h3>
+        <h3>
+          {title} <span className="unread-count">{tasks.length}</span>
+        </h3>
         <ul className="tasks">
           {tasks.map(task => (
             <TaskRow key={task.id} task={task} now={now} today={today} {...actions} {...options} />
@@ -22,7 +24,6 @@ export default function Tasks({ data, error, loading, reload, now, today, durati
     <section className="panel todo" aria-labelledby="tasks-title">
       <h2 id="tasks-title">
         Taken
-        {open > 0 && <span className="unread-count">{open} open</span>}
       </h2>
       <QuickAdd
         label="Taak toevoegen"

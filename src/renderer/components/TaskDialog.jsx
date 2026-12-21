@@ -1,8 +1,12 @@
 import { useRef, useState } from 'react'
 import { addDays } from '../../shared/dates'
+import { duration } from '../../shared/focus'
+import { SubjectSelect } from '../subjects.jsx'
 import Dialog from './Dialog.jsx'
 import { RepeatOptions } from './EventDialog.jsx'
 import Icon from './Icon.jsx'
+
+const ESTIMATES = [15, 25, 30, 45, 50, 60, 90, 120, 180]
 
 // De stappen van een taak: afvinken, aanpassen of een nieuwe erbij typen.
 function Steps({ steps, onChange }) {
@@ -60,7 +64,7 @@ function Steps({ steps, onChange }) {
   )
 }
 
-export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, onClose }) {
+export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, onNewSubject, onFocus, onClose }) {
   const [form, setForm] = useState({ title: '', note: '', date: '', done: '', important: false, repeat: '', steps: [], ...task })
   const set = changes => setForm(old => ({ ...old, ...changes }))
   // Een andere datum of herhaling begint de reeks opnieuw vanaf die dag.
@@ -114,6 +118,20 @@ export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, 
               <RepeatOptions />
             </select>
           </label>
+          <SubjectSelect value={form.subject} onChange={subject => set({ subject })} onNew={onNewSubject} />
+          <label>
+            Duurt ongeveer
+            <select value={form.minutes || ''} onChange={e => set({ minutes: Number(e.target.value) || undefined })}>
+              <option value="">Weet ik niet</option>
+              {[...new Set([...ESTIMATES, ...(form.minutes ? [form.minutes] : [])])]
+                .sort((a, b) => a - b)
+                .map(n => (
+                  <option key={n} value={n}>
+                    {duration(n)}
+                  </option>
+                ))}
+            </select>
+          </label>
           <label>
             Belangrijk
             <input type="checkbox" role="switch" checked={form.important} onChange={e => set({ important: e.target.checked })} />
@@ -122,8 +140,13 @@ export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, 
         {form.repeat && <p className="hint">Vink je de taak af, dan staat de volgende keer vanzelf klaar.</p>}
         <div className="group">
           <button type="button" className="text" disabled={!form.title.trim()} onClick={() => onSchedule(form)}>
-            Inplannen op een uur
+            Inplannen op een vrij moment
           </button>
+          {task.id && !task.done && (
+            <button type="button" className="text" onClick={() => onFocus(task)}>
+              Start focus
+            </button>
+          )}
           {task.id && (
             <button type="button" className="danger" onClick={() => onDelete([task])}>
               Verwijderen
