@@ -14,7 +14,8 @@ export default function TaskRow({ task, now, today, showDate, onToggle, onEdit, 
     task.date && !task.done && (late || showDate) && `${late ? tr('Van ') : ''}${shortDay(task.date, now)}`,
     !task.done && REPEATS[task.repeat],
     stepsDone(task),
-    !task.exam && task.note.split('\n')[0]
+    // Bij een studieblok staat eerst een vaste tip; toon alleen wat je er zelf bij schreef.
+    task.exam ? task.note.split('\n').slice(1).at(-1) : task.note.split('\n')[0]
   ].filter(Boolean)
   return (
     <li className={task.done ? 'task done' : 'task'} data-color={subject?.color}>

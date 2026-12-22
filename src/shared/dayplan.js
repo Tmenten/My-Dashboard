@@ -29,8 +29,14 @@ function planDays(part, now) {
 // Open taken die een nieuwe dag nodig hebben: bij het plannen die van vroeger, bij het afsluiten ook die van vandaag.
 const leftovers = (tasks, target) => tasksOnDay(tasks, target, target).filter(t => !t.done && t.date < target)
 
+// Gedachten die je tijdens het focussen opzij zette en die nog geen dag hebben.
+const parkedOn = (tasks, from) => tasks.filter(t => !t.done && !t.date && t.parked >= from)
+
 // De taken van de dag, met je keuzes voor wat bleef liggen ({ nummer: dag of '' }).
-const planned = (tasks, target, moves) => tasksOnDay(tasks, target, target).filter(t => !t.done && (moves[t.id] ?? target) === target)
+const planned = (tasks, target, moves) => [
+  ...tasksOnDay(tasks, target, target).filter(t => !t.done && (moves[t.id] ?? target) === target),
+  ...tasks.filter(t => !t.done && !t.date && moves[t.id] === target)
+]
 
 // Alleen wat verandert: andere dagen, en je eerste, tweede en derde taak.
 function applyPlan(tasks, target, { moves, picks }) {
@@ -40,7 +46,9 @@ function applyPlan(tasks, target, { moves, picks }) {
     if (task.done) continue
     const next = { ...task }
     if (late.has(task.id)) next.date = moves[task.id] ?? target
+    else if (!task.date && moves[task.id]) next.date = moves[task.id]
     if (!next.date) Object.assign(next, { repeat: undefined, since: undefined })
+    else if (next.parked) next.parked = undefined
     const rank = next.date === target ? picks.indexOf(task.id) + 1 : 0
     if (rank > 0) Object.assign(next, { top: target, rank })
     else if (task.top === target) Object.assign(next, { top: undefined, rank: undefined })
@@ -59,4 +67,4 @@ function budget(tasks, events, target, now, { focusMinutes, dayStart, dayEnd }) 
   }
 }
 
-module.exports = { MAX_PICKS, applyPlan, budget, dayPhase, isEvening, leftovers, planDays, planned }
+module.exports = { MAX_PICKS, applyPlan, parkedOn, budget, dayPhase, isEvening, leftovers, planDays, planned }

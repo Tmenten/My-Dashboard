@@ -2,6 +2,7 @@ import { tr } from '../../shared/i18n'
 import { addDays, eventsOnDay, dayKey } from '../../shared/dates'
 import { dayPhase } from '../../shared/dayplan'
 import { duration } from '../../shared/focus'
+import { examNear } from '../../shared/studyplan'
 import { currentMoment } from '../../shared/slots'
 import { groupTasks } from '../../shared/tasks'
 import { time } from '../format'
@@ -30,14 +31,26 @@ function DayLine({ events, sessions, now, from, to }) {
   )
 }
 
+const SHORTEST = 10
+
 // Bovenaan Home: waar je nu in zit, en wat je het best eerst doet.
-export default function NowCard({ agenda, tasks, sessions, focus, prefs, now, onStart, onChoose, onOpen, onNewTask, onPlan }) {
+export default function NowCard({ agenda, tasks, exams, onExam, sessions, focus, prefs, now, onStart, onChoose, onOpen, onNewTask, onPlan }) {
   const today = dayKey(now)
   const events = eventsOnDay(agenda.data?.events || [], today).filter(e => !e.allDay)
   const { busy, next } = currentMoment(events, now.getTime())
-  const task = groupTasks(tasks.data || [], today).today[0]
+  const near = examNear(exams, now)
+  // Een examen dat nog niet het eerstvolgende is, staat er apart bij.
+  const isShown = [busy, next].some(e => e?.form?.exam === near.today?.id)
+  const ahead = near.today ? near.today.start && !isShown && near.today : near.tomorrow
+  // Voor een examen begint, stelt de app geen nieuwe leerstof meer voor.
+  const open = groupTasks(tasks.data || [], today).today.filter(t => t.exam !== near.today?.id || !t.exam)
+  // Staat een taak als afspraak in je agenda, dan is ze nu aan de beurt.
+  const task = (busy && open.find(t => t.title === busy.title)) || open[0]
   const free = next ? Math.round((next.start - now) / 60000) : 0
-  const minutes = task?.minutes || prefs.focusMinutes
+  // Een sessie past in de tijd tot je volgende afspraak, in stappen van vijf minuten.
+  const limit = busy && task?.title === busy.title ? Math.floor((busy.end - now) / 300000) * 5 : busy || !next ? Infinity : Math.floor(free / 5) * 5
+  const wanted = task?.minutes || prefs.focusMinutes
+  const minutes = limit >= SHORTEST ? Math.min(wanted, limit) : wanted
   const { timer } = focus
 
   const phase = dayPhase(now, prefs)
@@ -74,7 +87,10 @@ export default function NowCard({ agenda, tasks, sessions, focus, prefs, now, on
 
   let title
   let detail
-  if (busy) {
+  if (near.today && !near.today.start) {
+    title = near.today.title
+    detail = next ? tr('Vandaag is het zover. Om {0}: {1}', time(next.start), next.title) : tr('Vandaag is het zover. Succes!')
+  } else if (busy) {
     title = busy.title
     detail = tr('Nog tot {0}{1}', time(busy.end), next ? tr(', daarna {0} om {1}', next.title, time(next.start)) : '')
   } else if (next && now.getHours() < 6) {
@@ -99,6 +115,13 @@ export default function NowCard({ agenda, tasks, sessions, focus, prefs, now, on
       <div className="now-moment">
         <h2>{agenda.data ? title : tr('Je dag laden')}</h2>
         {agenda.data && <p>{detail}</p>}
+        {agenda.data && ahead && (
+          <button className="now-exam" onClick={() => onExam(ahead)}>
+            {ahead === near.today
+              ? tr('Vandaag om {0}: {1}', ahead.start, ahead.title)
+              : ahead.start ? tr('Morgen om {0}: {1}', ahead.start, ahead.title) : tr('Morgen: {0}', ahead.title)}
+          </button>
+        )}
       </div>
       <DayLine events={events} sessions={sessions.filter(s => s.day === today)} now={now} from={prefs.dayStart} to={prefs.dayEnd} />
       <div className="now-next">

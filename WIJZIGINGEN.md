@@ -1,5 +1,16 @@
 # Wat er nieuw is
 
+## 2.8
+
+- Test jezelf: maak vragen per vak. Wat je niet wist, komt snel terug, wat je kent pas later, en altijd voor je examen.
+- Een slimmer studieplan: het houdt rekening met je afspraken en je andere examens, vermijdt te volle dagen en zegt het als je tijd tekortkomt. Verandert de datum, dan schuiven de blokken mee.
+- Bleven er studieblokken liggen, dan verdeel je alles met één tik opnieuw. Na je examen ruim je op wat nog open stond.
+- Een examen kan een uur en een lokaal hebben en staat in je agenda. De avond ervoor en op de dag zelf zie je het bovenaan.
+- Focus: begin met vijf minuten, zie waar je was gebleven, laat een moeilijk stuk terugkomen, en sla een pauze over zonder te stoppen. De startknop past in de tijd tot je volgende afspraak.
+- Vergat je de timer, voeg dan je studietijd toe. Sessies kun je ook wijzigen.
+- Snel plannen verstaat veel meer: "om half drie", "morgenavond 8 uur", "elke maandag en woensdag", "over een week", "woensdag 13 januari".
+- Bij het afsluiten van je dag zie je de gedachten die je parkeerde.
+
 ## 2.7
 
 - Een kennismaking voor wie begint: je taal, je drie dingen van vandaag, en wat je wilt koppelen.

@@ -63,12 +63,12 @@ function duration(minutes) {
   return rest ? tr('{0} u {1}', hours, rest) : tr('{0} u', hours)
 }
 
-// 25:00, en 1:05:00 vanaf een uur
+// 25:00, 4:59, en 1:05:00 vanaf een uur
 function clock(ms, up) {
   const seconds = up ? Math.floor(ms / 1000) : Math.ceil(ms / 1000)
   const pad = n => String(n).padStart(2, '0')
   const [h, m, s] = [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60]
-  return h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`
+  return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`
 }
 
 module.exports = { MINUTE, spent, left, endsAt, isRunning, startTimer, pause, resume, extend, settle, logOf, breakAfter, total, duration, clock }

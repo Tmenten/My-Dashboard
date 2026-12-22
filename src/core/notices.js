@@ -16,7 +16,7 @@ const clockTime = ms => new Date(ms).toTimeString().slice(0, 5)
 
 function morning({ events, tasks, exams, today, now, details }) {
   if (!details) return tr('Je dag staat klaar.')
-  const timed = eventsOnDay(events, today).filter(e => !e.allDay && e.start > now)
+  const timed = eventsOnDay(events, today).filter(e => !e.allDay && e.start > now && !e.form?.exam)
   const open = groupTasks(tasks, today).today
   const exam = [...exams].filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0]
   const days = exam && Math.round((fromKey(exam.date) - fromKey(today)) / 86400000)
@@ -24,7 +24,7 @@ function morning({ events, tasks, exams, today, now, details }) {
     timed.length === 1 && tr('Om {0}: {1}.', clockTime(timed[0].start), timed[0].title),
     timed.length > 1 && tr('{0}, eerst {1} om {2}.', count(timed.length, 'afspraak', 'afspraken'), timed[0].title, clockTime(timed[0].start)),
     open.length > 0 && tr('{0}. Begin met {1}.', count(open.length, 'taak', 'taken'), open[0].title),
-    exam && days === 0 && tr('Vandaag: {0}. Succes!', exam.title),
+    exam && days === 0 && (exam.start ? tr('Vandaag om {0}: {1}. Succes!', exam.start, exam.title) : tr('Vandaag: {0}. Succes!', exam.title)),
     exam && days > 0 && days <= EXAM_SOON && tr('Nog {0} tot {1}.', count(days, 'dag', 'dagen'), exam.title)
   ].filter(Boolean)
   return lines.join(' ') || tr('Je dag is nog leeg. Wat wil je af krijgen?')
@@ -117,7 +117,7 @@ function createNotifier({ store, send, publicKey = () => null, clock = Date.now 
       const { devices } = store.data.push
       if (devices.length > 0) {
         // Wijzigde je zelf iets, dan telt dat meteen.
-        const own = [store.data.events, store.data.calendars]
+        const own = [store.data.events, store.data.calendars, store.data.exams]
         if (Math.abs(now - agenda.at) >= AGENDA_EVERY || own.some((list, i) => list !== agenda.own[i])) {
           const today = dayKey(new Date(now))
           const { events } = await service.agenda({ fromDay: today, toDay: addDays(today, 2) })

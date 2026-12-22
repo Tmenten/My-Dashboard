@@ -19,18 +19,20 @@ export function SubjectTag({ id }) {
 }
 
 // `onNew(gebruik)` opent het venster voor een nieuw vak, en kiest het daarna meteen.
-export function SubjectSelect({ value, onChange, onNew }) {
+// `suggest` is een vak dat nog niet bestaat: [waarde, naam].
+export function SubjectSelect({ value, onChange, onNew, suggest }) {
   const subjects = useContext(Subjects)
   return (
     <label>
       {tr('Vak of project')}
-      <select value={subjects.some(s => s.id === value) ? value : ''} onChange={event => (event.target.value === '+' ? onNew(onChange) : onChange(event.target.value))}>
+      <select value={subjects.some(s => s.id === value) || (suggest && suggest[0] === value) ? value : ''} onChange={event => (event.target.value === '+' ? onNew(onChange) : onChange(event.target.value))}>
         <option value="">{tr('Geen')}</option>
         {subjects.map(s => (
           <option key={s.id} value={s.id}>
             {s.name}
           </option>
         ))}
+        {suggest && <option value={suggest[0]}>{tr('{0} (nieuw)', suggest[1])}</option>}
         {onNew && <option value="+">{tr('Nieuw')}</option>}
       </select>
     </label>

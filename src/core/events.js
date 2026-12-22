@@ -5,15 +5,15 @@ const { REPEATS } = require('../shared/repeat')
 const MAX_STEPS = 50
 const COLORS = 6
 const isDay = value => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(value)
+const clock = value => (/^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : '')
 const text = (value, max) => String(value || '').trim().slice(0, max)
 const color = value => (Number.isInteger(value) && value >= 0 && value < COLORS ? value : null)
 
 // Controleert een afspraak uit het formulier en geeft een schone versie terug.
 function cleanEvent(input) {
   const title = text(input.title, 200)
-  const time = value => (/^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : '')
-  const start = time(input.start)
-  const end = start ? time(input.end) : ''
+  const start = clock(input.start)
+  const end = start ? clock(input.end) : ''
   if (!title) throw new UserError(tr('Geef de afspraak een naam.'))
   if (!isDay(input.date)) throw new UserError(tr('Kies een datum.'))
   if (end && end < start) throw new UserError(tr('De eindtijd ligt voor de begintijd.'))
@@ -46,6 +46,7 @@ function cleanTask(input) {
   if (Number.isInteger(input.minutes) && input.minutes >= 5 && input.minutes <= 600) task.minutes = input.minutes
   // Bij het plannen gekozen als eerste, tweede of derde taak van die dag.
   if (isDay(input.top)) Object.assign(task, { top: input.top, rank: [1, 2, 3].includes(input.rank) ? input.rank : 3 })
+  if (isDay(input.parked) && !task.date) task.parked = input.parked // een gedachte van tijdens het focussen
   if (steps.length > 0) task.steps = steps.slice(0, MAX_STEPS)
   if (task.date && Object.hasOwn(REPEATS, input.repeat)) {
     task.repeat = input.repeat
@@ -68,7 +69,22 @@ function cleanExam(input) {
   if (!title) throw new UserError(tr('Geef het examen of de deadline een naam.'))
   if (!isDay(input.date)) throw new UserError(tr('Kies de dag van het examen.'))
   const weekdays = [0, 1, 2, 3, 4, 5, 6].filter(day => !Array.isArray(input.weekdays) || input.weekdays.includes(day))
-  return { title, date: input.date, subject: text(input.subject, 60), weekdays }
+  const exam = { title, date: input.date, subject: text(input.subject, 60), weekdays }
+  const start = clock(input.start)
+  const end = start ? clock(input.end) : ''
+  if (end && end <= start) throw new UserError(tr('De eindtijd ligt voor de begintijd.'))
+  if (start) Object.assign(exam, { start, end })
+  if (text(input.location, 200)) exam.location = text(input.location, 200)
+  return exam
+}
+
+// Een vraag met antwoord. `level` zegt hoe goed je hem kent, `due` wanneer hij terugkomt.
+function cleanCard(input, today) {
+  const front = text(input.front, 500)
+  const back = text(input.back, 1000)
+  if (!front || !back) throw new UserError(tr('Vul een vraag en een antwoord in.'))
+  const level = Number.isInteger(input.level) && input.level >= 0 && input.level <= 6 ? input.level : 0
+  return { front, back, subject: text(input.subject, 60), level, due: isDay(input.due) ? input.due : today }
 }
 
 // Een afgeronde focussessie uit een back-up; ongeldige regels vallen weg.
@@ -78,4 +94,4 @@ function cleanSession(input) {
   return { start, day: input.day, minutes, task: text(input.task, 60), title: text(input.title, 200), subject: text(input.subject, 60) }
 }
 
-module.exports = { cleanEvent, cleanTask, cleanSubject, cleanExam, cleanSession, cleanColor: color }
+module.exports = { cleanEvent, cleanTask, cleanSubject, cleanExam, cleanCard, cleanSession, cleanColor: color }

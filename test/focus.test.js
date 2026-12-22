@@ -44,7 +44,7 @@ test('pauzes en weergave', () => {
   const prefs = { focusRounds: 4, breakMinutes: 5, longBreakMinutes: 15 }
   assert.deepEqual([1, 3, 4, 8].map(n => breakAfter(n, prefs)), [5, 5, 15, 15])
   assert.deepEqual([45, 60, 95].map(duration), ['45 min', '1 u', '1 u 35'])
-  assert.deepEqual([clock(25 * MINUTE), clock(59001), clock(65 * MINUTE), clock(59900, true)], ['25:00', '01:00', '1:05:00', '00:59'])
+  assert.deepEqual([clock(25 * MINUTE), clock(59001), clock(65 * MINUTE), clock(59900, true)], ['25:00', '1:00', '1:05:00', '0:59'])
 })
 
 test('vrije momenten zitten tussen je afspraken', () => {

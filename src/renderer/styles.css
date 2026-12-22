@@ -651,7 +651,7 @@ button.slot:active:not(:disabled) { transform: none; }
 .budget p + .meter { margin-top: 0.9rem; }
 .budget .meter + p { margin-top: 0.5rem; }
 .budget p > span { display: block; }
-.budget b { margin-right: 0.35rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.budget b { margin-right: 0.35rem; color: var(--label); font-variant-numeric: tabular-nums; }
 
 /* Vakken en projecten */
 .postpone span { display: none; }
@@ -705,16 +705,19 @@ button.slot:active:not(:disabled) { transform: none; }
 .bar-space { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 9.4rem; margin-bottom: 0.35rem; padding-top: 1.4rem; border-bottom: 1px solid var(--separator); }
 .bar-space i { flex: none; width: min(100%, 1.7rem); border-radius: 0.3rem 0.3rem 0 0; background: var(--tint-fill); }
 .bar-space small { margin-bottom: 0.2rem; font-size: 0.72rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.week-bars button { width: 100%; padding-bottom: 0.3rem; border-radius: 0.8rem; font-weight: inherit; }
+.week-bars button:disabled { opacity: 1; }
+.week-bars .ahead { opacity: 0.55; }
 .week-bars .today { font-weight: 700; color: var(--label); }
+.week-bars [aria-pressed='true'] > span:last-child { display: inline-block; padding: 0 0.6rem; border-radius: 0.8rem; background: var(--press); color: var(--label); }
 .subject-list li > * { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; width: 100%; min-height: 3.1rem; padding: 0.4rem 0; text-align: left; }
 .subject-list small, .sessions small { color: var(--second); font-variant-numeric: tabular-nums; }
 .subject-list .meter { grid-column: 1 / -1; margin-top: 0.25rem; }
 .subject-list .subject { overflow-wrap: anywhere; }
-.sessions li { display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; }
+.sessions button { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 2.75rem; text-align: left; overflow-wrap: anywhere; }
 .sessions li + li { border-top: 1px solid var(--separator); }
 .sessions time { color: var(--second); font-variant-numeric: tabular-nums; }
-.sessions .round { width: 2.2rem; margin-right: -0.5rem; color: var(--second); }
-.sessions .round .icon { width: 1rem; }
+.sessions + .quiet, .section-head + .quiet { padding-top: 0.2rem; }
 .calm { display: grid; align-content: center; justify-items: center; gap: 1rem; min-height: 18rem; text-align: center; }
 .calm p { max-width: 26rem; color: var(--second); }
 .plan h3, #exam-form > h3 { margin: 0 1.1rem 0.5rem; font-size: 1.1rem; font-weight: 700; }
@@ -758,6 +761,7 @@ button.slot:active:not(:disabled) { transform: none; }
 .focus-buttons .light { background: #fff; color: #14304a; }
 .focus-steps { width: min(100%, 26rem); max-height: 11rem; overflow-y: auto; text-align: left; }
 .focus-steps li, .finished-task { display: flex; align-items: center; gap: 0.3rem; }
+.focus-hint { max-width: 32rem; font-size: 0.95rem; text-wrap: balance; }
 .focus-screen .tick { margin: 0; }
 .focus-screen .tick[aria-checked='true'] i { background: #ffc83d; color: #14304a; }
 .park { display: flex; align-items: center; width: min(100%, 26rem); min-height: 3.1rem; padding: 0 0.3rem 0 1.2rem; border-radius: 1.6rem; background: rgb(255 255 255 / 0.1); }
@@ -769,7 +773,12 @@ button.slot:active:not(:disabled) { transform: none; }
   .sky { min-height: 8.5rem; }
   .focus-screen > header { align-self: start; }
 }
-.finished-task { text-align: left; }
+.finished-task { width: 100%; min-height: 2.9rem; text-align: left; line-height: 1.25; }
+.finished-list { max-width: 26rem; }
+.finished-task .tick { flex: none; }
+.finished-task[aria-checked='true'] .tick i { background: #ffc83d; color: #14304a; box-shadow: none; }
+.digits.worked { gap: 0.4rem; }
+.digits.worked span { max-width: 15rem; text-align: center; text-wrap: balance; }
 .finished { display: grid; justify-items: center; gap: 1rem; width: min(100%, 32rem); }
 .finished > input { width: min(100%, 26rem); padding: 0 1.2rem; border-radius: 1.6rem; background: rgb(255 255 255 / 0.12); }
 .finished > input:focus { box-shadow: 0 0 0 2px #ffc83d; }
@@ -905,3 +914,54 @@ button.slot:active:not(:disabled) { transform: none; }
   .welcome .ground { gap: 0.8rem; padding-top: 1rem; }
   .welcome-body li button { min-height: 3.2rem; }
 }
+
+/* Vragen om jezelf te testen */
+.decks { display: grid; gap: 0.5rem; }
+.decks li { display: flex; align-items: center; gap: 0.6rem; padding-right: 0.9rem; border-radius: 1.3rem; background: var(--group); }
+.decks .grow { min-height: 3.6rem; padding: 0.6rem 0 0.6rem 1.1rem; text-align: left; }
+.decks strong { display: block; font-size: 1rem; font-weight: 600; color: var(--label); overflow-wrap: anywhere; }
+.decks small { font-size: 0.85rem; color: var(--second); }
+.decks .test { min-height: 2.75rem; padding: 0 1.1rem; border-radius: 1.4rem; background: #ffc83d; color: #14304a; font-weight: 600; }
+.deck-buttons { justify-content: flex-start; margin-bottom: 1rem; }
+.deck-buttons button { margin: 0; }
+.deck-buttons .filled { background: var(--tint-fill); }
+.deck-buttons .plain { background: var(--group); color: var(--tint); }
+.cards li > button { display: flex; align-items: center; gap: 0.9rem; width: 100%; padding: 0.7rem 1rem; text-align: left; overflow-wrap: anywhere; }
+.cards li small { display: block; font-size: 0.9rem; color: var(--second); }
+.cards form .row { justify-content: space-between; }
+.known { flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: conic-gradient(var(--tint) calc(var(--known) * 360deg), transparent 0); box-shadow: inset 0 0 0 1.5px var(--second); }
+.quiz .sky { grid-template-rows: 1fr auto; padding-top: calc(env(safe-area-inset-top) + 4rem); }
+.quiz .arc { width: min(80vw, 27rem, (100dvh - 34rem) * 1.9); margin: 0 0 -0.6rem; }
+.quiz .arc circle { transition: cx 0.6s cubic-bezier(0.3, 0.7, 0.2, 1), cy 0.6s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.quiz-count { padding-right: 0.6rem; font-variant-numeric: tabular-nums; }
+.question { align-self: center; max-width: 40rem; padding: 0 1.5rem 1rem; text-align: center; font-size: clamp(1.5rem, 5.6vw, 2.4rem); font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.question h2 { font-size: inherit; }
+.question [data-long='true'] { font-size: 1.25rem; font-weight: 500; line-height: 1.4; letter-spacing: 0; }
+.quiz .ground { align-content: space-between; }
+.quiz .ground .answer { align-self: center; max-width: 36rem; color: #fff; font-size: 1.5rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; white-space: pre-line; }
+.quiz .ground .answer[data-long='true'] { font-size: 1.1rem; font-weight: 400; line-height: 1.45; }
+.quiz .focus-buttons { flex-wrap: nowrap; width: min(100%, 26rem); }
+.quiz .focus-buttons button { flex: 1; }
+.quiz .start.wide { width: min(100%, 26rem); margin: 0; }
+@media (max-height: 640px) {
+  .quiz .arc { display: none; }
+}
+
+/* Studieplan: wat aandacht vraagt, plannen op één regel, en een examen dat eraan komt */
+.nudge { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 0.4rem 0 0.6rem; padding: 0.2rem 0.6rem 0.2rem 1.1rem; border-radius: 1.3rem; background: color-mix(in srgb, #ffc83d 26%, var(--group)); font-size: 0.93rem; }
+.nudge .text { flex: none; font-weight: 600; }
+.filled.wide + .plan { margin-top: 1.2rem; }
+.digits.worked strong { font-size: clamp(2.8rem, min(13vw, 12vh), 6.5rem); }
+.focus-screen > header { align-self: start; }
+.plans > .task > .icon { flex: none; width: 1rem; color: var(--second); }
+.plan h3 span { font-size: 0.9rem; font-weight: 400; color: var(--second); }
+.plan > .weekdays { display: flex; margin-bottom: 1rem; padding: 0.3rem 1.1rem; border-radius: 1.4rem; background: var(--group); }
+.past .group { margin: 0.2rem 0 0; }
+.past small { color: var(--second); }
+.small-start { display: block; width: 100%; margin-top: 0.3rem; font-size: 0.95rem; }
+.now-exam { min-height: 2.4rem; margin-top: 0.2rem; color: #ffd873; font-weight: 600; text-align: left; }
+.day-form .section-head { min-height: 0; margin: 0 0 0.4rem; }
+.day-form .section-head .text { min-height: 2rem; }
+.broken { display: grid; place-items: center; min-height: 100dvh; }
+.broken .panel { display: grid; gap: 1rem; justify-items: start; max-width: 28rem; }
+.broken h1 { font-size: 1.6rem; }

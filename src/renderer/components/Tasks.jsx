@@ -1,12 +1,15 @@
 import { tr } from '../../shared/i18n'
 import { isEvening } from '../../shared/dayplan'
 import { groupTasks } from '../../shared/tasks'
+import { count, shortDay } from '../format'
 import Empty from './Empty.jsx'
+import Icon from './Icon.jsx'
+import Nudge from './Nudge.jsx'
 import Problems from './Problems.jsx'
 import QuickAdd from './QuickAdd.jsx'
 import TaskRow from './TaskRow.jsx'
 
-export default function Tasks({ data, error, loading, reload, now, today, duration, actions, onAdd, onDetails, onPlan, full }) {
+export default function Tasks({ data, error, loading, reload, now, today, duration, actions, onAdd, onDetails, onPlan, full, exams, onExam, onReplan, onClean }) {
   const groups = groupTasks(data || [], today)
   const rows = (tasks, options) => (
     <ul className="tasks">
@@ -25,6 +28,9 @@ export default function Tasks({ data, error, loading, reload, now, today, durati
       </section>
     )
   const evening = isEvening(now)
+  // Een studieplan is lang: van elk examen staat er één regel, met het eerstvolgende blok.
+  const soon = groups.soon.filter(t => !exams.some(e => e.id === t.exam))
+  const plans = exams.map(exam => ({ exam, blocks: groups.soon.filter(t => t.exam === exam.id) })).filter(p => p.blocks.length > 0)
   const open = groups.today.length + groups.soon.length + groups.someday.length
 
   return (
@@ -52,6 +58,7 @@ export default function Tasks({ data, error, loading, reload, now, today, durati
                 {evening ? tr('Dag afsluiten') : tr('Plan je dag')}
               </button>
             </header>
+            <Nudge tasks={data || []} exams={exams} today={today} onReplan={onReplan} onClean={onClean} />
             {groups.today.length > 0 ? (
               rows(groups.today)
             ) : !data ? (
@@ -63,7 +70,23 @@ export default function Tasks({ data, error, loading, reload, now, today, durati
             )}
           </section>
         )}
-        {list(tr('Binnenkort'), groups.soon, { showDate: true, onPostpone: undefined })}
+        {list(tr('Binnenkort'), soon, { showDate: true, onPostpone: undefined })}
+        {plans.length > 0 && (
+          <section>
+            <h3>{tr('Studieplannen')}</h3>
+            <ul className="tasks plans">
+              {plans.map(({ exam, blocks }) => (
+                <li key={exam.id} className="task">
+                  <button className="task-text" onClick={() => onExam(exam)}>
+                    <span>{exam.title}</span>
+                    <small>{tr('nog {0}, volgende {1}: {2}', count(blocks.length, 'blok', 'blokken'), shortDay(blocks[0].date, now), blocks[0].title)}</small>
+                  </button>
+                  <Icon name="right" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {list(tr('Ooit'), groups.someday, { onPostpone: undefined })}
         {groups.done.length > 0 && (
           <details open={full || undefined}>
