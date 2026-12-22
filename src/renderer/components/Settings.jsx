@@ -413,6 +413,7 @@ function MailPage({ settings, onPrefs, onChange }) {
       <MailSettings mail={mail} onChange={next => onChange(next, 'mail')} />
       <div className="group">
         <Switch label={tr('Op gelezen zetten bij openen')} checked={prefs.markRead} onChange={markRead => onPrefs({ markRead })} />
+        <Switch label={tr('Belangrijk en reclame apart')} checked={prefs.mailGroups} onChange={mailGroups => onPrefs({ mailGroups })} />
         <Switch label={tr('Afbeeldingen in e-mails laden')} checked={prefs.mailImages} onChange={mailImages => onPrefs({ mailImages })} />
         <Select
           label={tr('Toon de laatste')}

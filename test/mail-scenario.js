@@ -22,8 +22,8 @@ h1{font-family:Georgia,serif;color:#12305c;margin:0 0 12px}</style>
 <img src="https://foto.voorbeeld.be/volg.gif" width="1" height="1"></body></html>`
 
 const messages = [
-  { uid: 1, from: 'Winkel', subject: 'Winterkorting', unread: true, body: { html: newsletter, text: '' } },
-  { uid: 2, from: 'Dienst', subject: 'Bevestig je adres', unread: true, body: { html: '', text: `Klik hier: ${LONG}\n\nGroeten` } }
+  { uid: 1, from: 'Winkel', address: 'winkel@voorbeeld.be', kind: 'bulk', subject: 'Winterkorting', unread: true, body: { html: newsletter, text: '' } },
+  { uid: 2, from: 'Dienst', address: 'info@voorbeeld.be', kind: 'normal', subject: 'Bevestig je adres', unread: true, body: { html: '', text: `Klik hier: ${LONG}\n\nGroeten` } }
 ]
 
 async function checkMail(page, shot = () => {}) {
@@ -66,6 +66,7 @@ async function checkMail(page, shot = () => {}) {
     const tab = page.locator(':is(.tabbar, .topnav) button', { hasText: 'E-mail' })
     await page.locator('.panel, .widget').first().waitFor()
     if (await tab.count()) await tab.click()
+    await page.locator('.mail summary', { hasText: 'Reclame en nieuwsbrieven (1)' }).click() // staat apart, onderaan
     await page.getByRole('button', { name }).click()
   }
 
@@ -158,6 +159,25 @@ async function checkMail(page, shot = () => {}) {
   await button('Ongedaan maken').click()
   await row.waitFor()
   assert.deepEqual(calls.splice(0), [['moveMessage', { uid: 2, to: 'trash' }], ['restoreMessage', { uid: 77, from: 'trash' }]])
+
+  // Een afzender altijd bij belangrijk, en een mail naar de spammap
+  const more = async name => {
+    if (!(await page.locator('dialog[open]').count())) await row.click()
+    await page.getByRole('heading', { name: 'Bevestig je adres' }).waitFor()
+    await button('Meer').click()
+    await button(name).click()
+  }
+  await more('Afzender altijd belangrijk')
+  await page.getByText('Dienst staat voortaan bij belangrijk').waitFor()
+  await page.locator('.mail h3', { hasText: 'Belangrijk' }).waitFor({ state: 'attached' })
+  await shot('mail-belangrijk')
+  await more('Afzender weer automatisch')
+  await page.locator('.mail h3', { hasText: 'Belangrijk' }).waitFor({ state: 'detached' })
+  await more('Dit is spam')
+  await page.getByText('Naar je spammap').waitFor()
+  await button('Ongedaan maken').click()
+  await row.waitFor()
+  assert.deepEqual(calls.splice(0), [['moveMessage', { uid: 2, to: 'junk' }], ['restoreMessage', { uid: 77, from: 'junk' }]])
 
   // Alles in één keer op gelezen, met het aantal erbij
   await button('Opruimen: veel tegelijk op gelezen').click()

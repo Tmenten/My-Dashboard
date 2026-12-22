@@ -2,6 +2,7 @@ import { tr } from '../../shared/i18n'
 import { addDays, dayKey, eventsOnDay, fromKey, mondayOf } from '../../shared/dates'
 import { Fragment } from 'react'
 import { dueCards } from '../../shared/cards'
+import { groupMail, waiting } from '../../shared/mail-kind'
 import { groupTasks } from '../../shared/tasks'
 import { openLink } from '../api'
 import { useSubject } from '../subjects.jsx'
@@ -181,7 +182,9 @@ const Calm = ({ home }) => <p>{home.calm.until ? tr('Stil tot je sessie klaar is
 function MailWidget({ widget, home }) {
   const { mail } = home
   if (home.calm) return <Calm home={home} />
-  const all = mail.data?.messages || []
+  // Reclame hoort niet op je beginscherm. Belangrijk staat voorop.
+  const groups = groupMail(mail.data?.messages || [], home.prefs.mailSenders)
+  const all = home.prefs.mailGroups ? [...groups.important, ...groups.normal] : mail.data?.messages || []
   const messages = [...all.filter(m => m.unread), ...all.filter(m => !m.unread)].slice(0, ROWS[widget.size])
   if (mail.data === null && !mail.error) {
     return (
@@ -190,7 +193,7 @@ function MailWidget({ widget, home }) {
       </Empty>
     )
   }
-  if (messages.length === 0) return state(mail, 'mail', tr('Je inbox is leeg.'))
+  if (messages.length === 0) return state(mail, 'mail', mail.data?.messages.length > 0 ? tr('Alleen reclame en nieuwsbrieven.') : tr('Je inbox is leeg.'))
   return (
     <ul>
       {messages.map(message => (
@@ -326,7 +329,7 @@ export function heading(widget, home) {
     case 'tasks':
       return { info: groupTasks(home.tasks.data || [], today).today.length, onAdd: () => home.onTask({ date: today }), addLabel: tr('Nieuwe taak') }
     case 'mail':
-      return { info: home.calm ? 0 : home.mail.data?.unread }
+      return { info: home.calm ? 0 : waiting(home.mail.data, home.prefs) }
     case 'month':
       return { title: capitalize(monthAndYear(home.now)) }
     case 'weather':

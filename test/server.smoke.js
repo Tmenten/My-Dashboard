@@ -104,6 +104,8 @@ async function main() {
     await calendar.locator('.week-column').nth(6).locator('.block', { hasText: 'Brunch' }).waitFor()
     // Een afspraak verslepen, en weer terug
     const moved = calendar.locator('.week-column').nth(5).locator('.block', { hasText: 'Brunch' })
+    // Afhankelijk van het uur staat het blok onderaan, half buiten beeld: scrol er eerst heen, zoals een mens.
+    await calendar.locator('.block', { hasText: 'Brunch' }).evaluate(e => e.scrollIntoView({ block: 'center' }))
     const [block, saturday] = [await calendar.locator('.block', { hasText: 'Brunch' }).boundingBox(), await calendar.locator('.week-column').nth(5).boundingBox()]
     await desk.mouse.move(block.x + 20, block.y + 10)
     await desk.mouse.down()

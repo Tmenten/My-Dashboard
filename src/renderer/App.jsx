@@ -7,6 +7,7 @@ import { blockId } from '../shared/blocks'
 import { catchUp, isEvening } from '../shared/dayplan'
 import { MINUTE, breakAfter, duration, endsAt, isRunning, spent } from '../shared/focus'
 import { dueCards } from '../shared/cards'
+import { groupMail, waiting, withSender } from '../shared/mail-kind'
 import { findSlot } from '../shared/slots'
 import { extraReview, replanAll } from '../shared/studyplan'
 import { toggleTask, withChanges } from '../shared/tasks'
@@ -461,7 +462,9 @@ export default function App() {
 
   // Weg uit de inbox: meteen van het scherm, en terug als je je bedenkt. Op een groot scherm opent de volgende.
   const moveMail = (message, to) => {
-    const { messages = [] } = mail.data || {}
+    const { messages: all = [] } = mail.data || {}
+    const groups = prefs.mailGroups && groupMail(all, prefs.mailSenders)
+    const messages = groups ? [...groups.important, ...groups.normal, ...groups.bulk] : all // zoals je ze ziet
     const at = messages.findIndex(m => m.uid === message.uid)
     if (dialog?.type === 'message') setDialog(null)
     if (reading?.uid === message.uid) setReading(at < 0 ? null : messages[at + 1] || messages[at - 1] || null)
@@ -474,7 +477,7 @@ export default function App() {
           mail.reload()
         }
       },
-      to === 'trash' ? tr('Naar de prullenbak') : tr('Gearchiveerd'),
+      { trash: tr('Naar de prullenbak'), junk: tr('Naar je spammap') }[to] || tr('Gearchiveerd'),
       async ({ undo }) => {
         if (!undo) throw new Error(tr('Dit bericht staat al in de andere map. Haal het terug in je mailapp.'))
         await call('restoreMessage', { uid: undo, from: to })
@@ -493,7 +496,20 @@ export default function App() {
       }
     })
   const compose = draft => setDialog({ type: 'compose', draft })
-  const mailActions = { onRead: markRead, onReply: compose, onMove: moveMail }
+  const chooseSender = ({ address, name }, kind) => {
+    const before = prefs.mailSenders
+    if (dialog?.type === 'message') setDialog(null) // op een telefoon zie je zo waar de mail nu staat
+    const save = async mailSenders => {
+      edits.current++
+      setSettings(await call('savePrefs', { mailSenders }))
+    }
+    act(
+      () => save(withSender(before, address, kind)),
+      { important: tr('{0} staat voortaan bij belangrijk', name), bulk: tr('{0} staat voortaan bij reclame', name) }[kind] || tr('{0} wordt weer automatisch ingedeeld', name),
+      () => save(before)
+    )
+  }
+  const mailActions = { onRead: markRead, onReply: compose, onMove: moveMail, senders: prefs.mailSenders, onSender: chooseSender }
 
   // Focus: een sessie starten, en na elke ronde kiezen wat er komt.
   const { timer } = focus
@@ -869,6 +885,8 @@ export default function App() {
       <Mail
         key="mail"
         {...mail}
+        groups={prefs.mailGroups}
+        senders={prefs.mailSenders}
         now={now}
         openUid={!compact && tab === 'mail' ? reading?.uid : undefined}
         onOpen={message => (!compact && tab === 'mail' ? setReading(message) : setDialog({ type: 'message', message }))}
@@ -927,7 +945,7 @@ export default function App() {
   const inBar = sections.slice(0, IN_BAR)
   const half = Math.ceil(inBar.length / 2)
   const tabButton = id => {
-    const n = id === 'mail' && !calm ? mail.data?.unread : 0
+    const n = id === 'mail' && !calm ? waiting(mail.data, prefs) : 0
     return (
       <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => selectTab(id)}>
         <Icon name={TABS[id].icon} />
@@ -957,7 +975,7 @@ export default function App() {
                   <Brief
                     events={agenda.data.events}
                     tasks={tasks.data || []}
-                    unread={calm ? 0 : mail.data?.unread || 0}
+                    unread={calm ? 0 : waiting(mail.data, prefs)}
                     name={prefs.name}
                     day={day}
                     now={now}

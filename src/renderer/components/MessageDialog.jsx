@@ -4,6 +4,7 @@ import { call, openLink } from '../api'
 import { addresses, forwardSubject, forwarded, quote, replySubject } from '../../shared/reply'
 import { capitalize, fullDate } from '../format'
 import { useLoader } from '../useLoader'
+import { ownKind } from '../../shared/mail-kind'
 import Attachments from './Attachments.jsx'
 import Dialog from './Dialog.jsx'
 import Icon from './Icon.jsx'
@@ -18,7 +19,7 @@ const Action = ({ icon, label, title = label, onClick }) => (
 )
 
 // De inhoud van een mail: in een venster, of naast de lijst op de volledige pagina.
-export function Message({ message, images, onRead, onTask, onReply, onMove, onClose }) {
+export function Message({ message, images, onRead, onTask, onReply, onMove, onClose, senders, onSender }) {
   const { data, error, loading, reload } = useLoader(useCallback(() => call('message', message.uid), [message.uid]))
   const [failure, setFailure] = useState(null)
   const [more, setMore] = useState(false)
@@ -52,6 +53,12 @@ export function Message({ message, images, onRead, onTask, onReply, onMove, onCl
       subject: forwardSubject(data.subject),
       quote: forwarded({ from: message.from, address: data.address, date: fullDate(message.date), subject: data.subject, text: data.text })
     })
+  const address = message.address || data?.address
+  const own = ownKind({ address }, senders)
+  const choose = kind => {
+    setMore(false)
+    onSender({ address, name: message.from }, kind)
+  }
   const isRead = data?.read || !message.unread
 
   return (
@@ -83,6 +90,24 @@ export function Message({ message, images, onRead, onTask, onReply, onMove, onCl
               </button>
               <button className="text" onClick={() => mark(!isRead)}>
                 {isRead ? tr('Zet op ongelezen') : tr('Zet op gelezen')}
+              </button>
+              {address && own !== 'important' && (
+                <button className="text" onClick={() => choose('important')}>
+                  {tr('Afzender altijd belangrijk')}
+                </button>
+              )}
+              {address && own !== 'bulk' && (
+                <button className="text" onClick={() => choose('bulk')}>
+                  {tr('Afzender altijd bij reclame')}
+                </button>
+              )}
+              {own && (
+                <button className="text" onClick={() => choose('')}>
+                  {tr('Afzender weer automatisch')}
+                </button>
+              )}
+              <button className="text danger" onClick={() => onMove(message, 'junk')}>
+                {tr('Dit is spam')}
               </button>
               {data.webLink && (
                 <button className="text" onClick={() => openLink(data.webLink)}>
