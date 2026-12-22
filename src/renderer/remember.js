@@ -1,5 +1,6 @@
 // Onthoudt de laatste antwoorden op dit toestel. Zo staat er meteen iets op het scherm, en zie je
 // zonder verbinding wat je het laatst zag. E-mail wordt hier nooit bewaard.
+// Een antwoord geldt enkel voor de versie die het bewaarde: na een update kan de vorm anders zijn.
 import { dayKey } from '../shared/dates'
 
 const PREFIX = 'laatst:'
@@ -13,7 +14,8 @@ const keyOf = (name, input) => {
 const keys = () => Object.keys(localStorage).filter(key => key.startsWith(PREFIX))
 const read = key => {
   try {
-    return JSON.parse(localStorage.getItem(key))
+    const kept = JSON.parse(localStorage.getItem(key))
+    return kept?.version === APP_VERSION ? kept : null
   } catch {
     return null
   }
@@ -32,7 +34,7 @@ export function remember(name, input, data) {
       const same = other.startsWith(`${PREFIX}${name}:`) && other !== key
       if (same && (name === 'agenda' || !(Date.now() - read(other)?.at < MAX_AGE))) localStorage.removeItem(other)
     }
-    localStorage.setItem(key, JSON.stringify({ at: Date.now(), data }))
+    localStorage.setItem(key, JSON.stringify({ at: Date.now(), version: APP_VERSION, data }))
   } catch {
     // Vol of geblokkeerd: dan gewoon zonder.
   }

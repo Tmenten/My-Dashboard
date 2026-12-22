@@ -116,9 +116,9 @@ function TasksWidget({ widget, home }) {
 // Hoeveel dagen je nog hebt, hoe ver je plan staat, en jezelf testen.
 function StudyWidget({ widget, home }) {
   const today = dayKey(home.now)
-  const { exams, cards } = home.study.data || {}
-  const due = dueCards(cards || [], today)
-  const coming = (exams || []).filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date))
+  const { exams = [], cards = [] } = home.study.data || {}
+  const due = dueCards(cards, today)
+  const coming = exams.filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date))
   if (coming.length + due.length === 0) {
     if (home.study.data && !cards.length) {
       return (

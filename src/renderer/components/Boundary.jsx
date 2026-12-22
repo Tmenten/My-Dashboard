@@ -1,5 +1,6 @@
 import { Component } from 'react'
 import { tr } from '../../shared/i18n'
+import { forget } from '../remember'
 
 // Gaat er in het scherm iets stuk, dan zie je geen lege pagina maar een weg terug. Je gegevens staan op de server.
 export default class Boundary extends Component {
@@ -24,6 +25,8 @@ export default class Boundary extends Component {
           <button
             className="filled"
             onClick={() => {
+              // Lag het aan iets dat dit toestel onthield, dan begint het nu met een schone lei.
+              forget()
               window.location.hash = ''
               window.location.reload()
             }}
