@@ -40,11 +40,11 @@ function Sources({ title, items, label, placeholder, add, remove, onChange, chil
             {item.name}
             <button
               className="danger"
-              aria-label={tr('{0} verwijderen', item.name)}
+              aria-label={tr('Verwijderen: {0}', item.name)}
               disabled={busy}
               onClick={() => run(async () => onChange(await call(remove, item.id)))}
             >
-              {tr('Verwijder')}
+              {tr('Verwijderen')}
             </button>
           </div>
         ))}
@@ -443,6 +443,8 @@ function NewsPage({ settings, onPrefs, onChange }) {
   )
 }
 
+const KEYBOARD = window.matchMedia('(hover: hover)').matches // een aanraakscherm heeft er geen
+
 const PAGES = {
   look: { title: tr('Uiterlijk'), icon: 'look', Page: Look },
   layout: { title: tr('Indeling'), icon: 'layout', Page: Layout },
@@ -454,7 +456,7 @@ const PAGES = {
   backup: { title: tr('Back-up'), icon: 'backup', Page: ({ onChange }) => <Backup onChange={next => onChange(next, 'all')} /> }
 }
 
-export default function Settings({ settings, start, onPrefs, onChange, onClose }) {
+export default function Settings({ settings, start, onPrefs, onChange, onShortcuts, onClose }) {
   const [page, setPage] = useState(start)
   const { title, Page } = PAGES[page] || {}
   return (
@@ -471,6 +473,13 @@ export default function Settings({ settings, start, onPrefs, onChange, onClose }
                 <Icon name="right" />
               </button>
             ))}
+            {KEYBOARD && (
+              <button className="link" onClick={onShortcuts}>
+                <Icon name="keyboard" />
+                <span className="grow">{tr('Sneltoetsen')}</span>
+                <Icon name="right" />
+              </button>
+            )}
           </nav>
         )}
       </div>

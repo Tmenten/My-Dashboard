@@ -37,7 +37,7 @@ async function checkWidgets(phone, desk) {
   await phone.getByRole('button', { name: /België/ }).click()
   await button(phone, 'Opslaan').click()
   await phone.locator('[data-widget=weather]').getByText('7°').first().waitFor()
-  await button(phone, 'Widget').click()
+  await button(phone, 'Widget toevoegen').click()
   await phone.getByRole('button', { name: /^Link/ }).click()
   await phone.getByLabel('Naam').fill('Mijn site')
   await phone.getByLabel('Webadres').fill('javascript:alert(1)')
@@ -45,14 +45,14 @@ async function checkWidgets(phone, desk) {
   await phone.getByText('Dit is geen geldig webadres.').waitFor()
   await phone.getByLabel('Webadres').fill('voorbeeld.be/start')
   await button(phone, 'Opslaan').click()
-  await button(phone, 'Widget').click()
+  await button(phone, 'Widget toevoegen').click()
   await phone.getByRole('button', { name: /^Notitie/ }).click()
   await phone.getByRole('textbox', { name: 'Notitie' }).fill('Sleutels ophalen')
   await button(phone, 'Breed').click()
   await button(phone, 'Opslaan').click()
   assert.equal(await phone.locator('.widget[data-kind=note]').getAttribute('data-size'), 'm')
 
-  await button(phone, 'Widget').click()
+  await button(phone, 'Widget toevoegen').click()
   await phone.getByRole('button', { name: /^SMC Terminal/ }).click()
   await phone.getByLabel('Webadres').fill('smc.voorbeeld.be')
   await button(phone, 'Opslaan').click()
@@ -104,6 +104,7 @@ async function checkWidgets(phone, desk) {
   await desk.locator('.widget').first().waitFor()
   assert.deepEqual(await ids(desk), before)
   await button(desk, 'Home aanpassen').click()
+  await desk.waitForTimeout(600) // de pagina schuift eerst naar boven
   const [a, b] = [await middle(desk, 'agenda'), await middle(desk, 'tasks')]
   await desk.mouse.move(a.x, a.y)
   await desk.mouse.down()

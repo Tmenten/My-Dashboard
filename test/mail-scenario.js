@@ -70,7 +70,7 @@ async function checkMail(page, shot = () => {}) {
   await page.waitForTimeout(1200)
   await shot('mail-opmaak')
   assert.equal(await page.evaluate(() => window.hacked), undefined)
-  assert.equal(await page.title(), 'Mijn Dashboard')
+  assert.equal(await page.title(), 'E-mail | Mijn Dashboard')
   assert.deepEqual([...new Set(requested)], ['https://foto.voorbeeld.be/kop.png'])
   assert.equal(await mail.locator('iframe, script, input, [onload], [onerror]').count(), 0)
   assert.equal(await mail.getByText('Uitschrijven').getAttribute('href'), null)

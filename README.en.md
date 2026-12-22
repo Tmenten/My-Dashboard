@@ -68,6 +68,7 @@ Already have a Debian or Ubuntu server? Run `server/installeer.sh` there as root
 - **Calendar**: see your day as a list or by hour, or the whole week. Events can repeat and have a colour, location and note. You can also connect your Google Calendar through its secret iCal address. A connected calendar is read-only.
 - **Tasks**: tick off, move to tomorrow or plan them at a time. What you don't finish shows up under today again the next day. A task can have steps, and can repeat.
 - **Search**: the magnifying glass (or Cmd + K) searches your events, tasks, inbox and the news.
+- **Keyboard shortcuts** on a computer: N adds a task, A an event, F opens focus, P plans your day, 1 to 6 pick a section and Cmd + Z undoes your last action. Press ? for the full list.
 - **Without a connection**: the dashboard opens right away with what you saw last time. Changes need a connection.
 - **Languages**: Dutch and English. The app starts in the language of your device; change it in Settings, Appearance.
 - **Customise**: light or dark, colour, background, text size, and which parts you see and in what order. The settings apply to all your devices that use the same server.

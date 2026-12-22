@@ -3,10 +3,12 @@ import { REPEATS } from '../../shared/repeat'
 import { isLate, stepsDone } from '../../shared/tasks'
 import { shortDay } from '../format'
 import { useSubject } from '../subjects.jsx'
+import { useTick } from '../useTick'
 import Icon from './Icon.jsx'
 
 export default function TaskRow({ task, now, today, showDate, onToggle, onEdit, onPostpone, onFocus }) {
   const subject = useSubject(task.subject)
+  const { checked, ticked, onClick } = useTick(task, onToggle)
   const late = isLate(task, today)
   const rank = !task.done && task.top === today ? task.rank : 0
   const details = [
@@ -18,15 +20,15 @@ export default function TaskRow({ task, now, today, showDate, onToggle, onEdit, 
     task.exam ? task.note.split('\n').slice(1).at(-1) : task.note.split('\n')[0]
   ].filter(Boolean)
   return (
-    <li className={task.done ? 'task done' : 'task'} data-color={subject?.color}>
+    <li className={checked ? 'task done' : 'task'} data-ticked={ticked || undefined} data-color={subject?.color}>
       <button
         className="tick"
         role="checkbox"
-        aria-checked={Boolean(task.done)}
+        aria-checked={checked}
         aria-label={tr('{0} klaar', task.title)}
-        onClick={() => onToggle(task)}
+        onClick={onClick}
       >
-        <i>{task.done && <Icon name="check" />}</i>
+        <i>{checked && <Icon name="check" />}</i>
       </button>
       <button className="task-text" title={tr('Taak wijzigen')} onClick={() => onEdit(task)}>
         <span>
@@ -35,7 +37,11 @@ export default function TaskRow({ task, now, today, showDate, onToggle, onEdit, 
               {rank}
             </b>
           )}
-          {task.important && <b className="important">{tr('Belangrijk')} </b>}
+          {task.important && (
+            <b className="important" role="img" aria-label={tr('Belangrijk')} title={tr('Belangrijk')}>
+              !
+            </b>
+          )}
           {task.title}
         </span>
         {details.length > 0 && <small className={late ? 'late' : undefined}>{details.join(' · ')}</small>}

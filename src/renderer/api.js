@@ -13,6 +13,7 @@ export class Offline extends Error {}
 
 // Deze komen direct uit het geheugen van de server. Duurt dat zo lang, dan is er geen verbinding.
 const QUICK = { settings: 8000, tasks: 8000 }
+for (const name of ['savePrefs', 'saveTasks', 'deleteTasks', 'saveEvent', 'deleteEvent', 'study', 'saveSubject', 'deleteSubject', 'saveExam', 'deleteExam', 'saveSession', 'deleteSession', 'saveCards', 'deleteCards', 'gradeCard']) QUICK[name] = 15000
 
 async function askServer(name, input) {
   let response

@@ -37,7 +37,7 @@ export function Compose({ draft, from, onSent, onFailed, onClose }) {
   const wrong = [...addresses(form.to).wrong, ...addresses(form.cc).wrong]
 
   return (
-    <Dialog title={draft.uid ? tr('Antwoord') : tr('Nieuwe e-mail')} onClose={onClose} form="compose-form" submit={[tr('Verstuur'), 'up']} busy={busy} wide>
+    <Dialog title={draft.uid ? tr('Antwoord') : tr('Nieuwe e-mail')} onClose={onClose} form="compose-form" submit={[tr('Verstuur'), 'up']} busy={busy} keeps wide>
       <form
         id="compose-form"
         className="compose"
@@ -58,7 +58,7 @@ export function Compose({ draft, from, onSent, onFailed, onClose }) {
         <div className="group">
           <label>
             {tr('Aan')}
-            <input type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" value={form.to} onChange={e => set({ to: e.target.value })} autoFocus={!draft.uid} required placeholder="naam@voorbeeld.be" />
+            <input type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" value={form.to} onChange={e => set({ to: e.target.value })} data-autofocus={!draft.uid || undefined} required placeholder="naam@voorbeeld.be" />
           </label>
           {withCc && (
             <label>

@@ -1,5 +1,16 @@
 # Wat er nieuw is
 
+## 2.9
+
+- Een afgevinkte taak blijft heel even staan, zodat je ziet dat ze klaar is. Nog eens tikken haalt het vinkje weer weg.
+- Sluit je een venster waarin je iets wijzigde, dan vraagt de app eerst of dat weg mag.
+- Sneltoetsen op een computer: N voor een taak, A voor een afspraak, F voor focus, en ? voor de hele lijst. Cmd + Z maakt je laatste actie ongedaan.
+- 's Avonds stelt Home voor om je dag af te sluiten in plaats van nog een taak te beginnen.
+- Je voortgang toont vandaag als een zon die naar je dagdoel klimt, en het dagdoel staat bij de weekbalken.
+- Rustiger beeld: een lichtere maandkalender, taken in drie kolommen op een computer, de groet als titel, en op een telefoon vervaagt de inhoud netjes onder de knoppen.
+- Beter te bedienen met een toetsenbord, een schermlezer, grote letters en extra contrast.
+- Lukt bewaren niet, dan krijg je je tekst terug, en twee keer tikken maakt niets dubbel.
+
 ## 2.8
 
 - Test jezelf: maak vragen per vak. Wat je niet wist, komt snel terug, wat je kent pas later, en altijd voor je examen.

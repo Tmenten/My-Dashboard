@@ -124,6 +124,19 @@ async function fill(page, base, prefix = '') {
   await page.getByRole('checkbox', { name: 'Melk kopen klaar' }).click()
   await page.locator('.task.done').waitFor({ state: 'attached' })
 
+  // Sneltoets voor een nieuwe taak. Sluiten met iets getypt vraagt eerst of dat weg mag.
+  const box = page.locator('dialog')
+  await page.locator('main').focus()
+  await page.keyboard.press('n')
+  await box.getByLabel('Taak', { exact: true }).fill('Half idee')
+  await page.keyboard.press('Escape')
+  await box.getByRole('button', { name: 'Verder bewerken' }).click()
+  assert.equal(await box.getByLabel('Taak', { exact: true }).inputValue(), 'Half idee')
+  await box.getByRole('button', { name: 'Sluiten' }).click()
+  await box.getByRole('button', { name: 'Weggooien' }).click()
+  await box.waitFor({ state: 'detached' })
+  assert.equal(await page.getByText('Half idee').count(), 0)
+
   // Een taak die terugkomt, met een stap: afvinken zet de volgende keer klaar, en ongedaan maken haalt hem weg
   const todo = page.locator('.todo')
   await todo.getByLabel('Snel toevoegen').fill('planten elke dag')
@@ -177,7 +190,7 @@ async function quizMe(page, prefix) {
   await page.getByRole('button', { name: 'Vragen toevoegen' }).first().click()
   await dialog.locator('select').selectOption({ label: 'Biologie' })
   await dialog.locator('textarea').fill('Wat maakt energie? = Mitochondriën\nWaar zit DNA? = In de celkern')
-  await dialog.getByRole('button', { name: 'Opslaan' }).click()
+  await dialog.getByRole('button', { name: 'Bewaren' }).click()
   await dialog.getByRole('button', { name: /^Test jezelf/ }).click()
   await key('Nog niet')
   await key('Wist ik')

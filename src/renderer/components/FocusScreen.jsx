@@ -1,6 +1,7 @@
 import { tr } from '../../shared/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { MINUTE, breakAfter, clock, duration, isRunning, left, spent } from '../../shared/focus'
+import { giveBack } from '../focus-place'
 import { time } from '../format'
 import { ambient, unlock } from '../sound'
 import { useClock } from '../useFocus'
@@ -123,6 +124,8 @@ function Finished({ timer, task, prefs, early, onNext, onResume, onFinishTask })
   const [busy, setBusy] = useState(false)
   const worked = early || timer.was === 'focus'
   const rest = breakAfter(timer.round, prefs)
+  const head = useRef(null)
+  useEffect(() => head.current.focus({ preventScroll: true }), [])
   const choose = async next => {
     setBusy(true)
     if (worked && task && (done || hard || note.trim()) && !(await onFinishTask(task, { done, hard, note: done ? '' : note.trim() }))) return setBusy(false)
@@ -138,7 +141,7 @@ function Finished({ timer, task, prefs, early, onNext, onResume, onFinishTask })
   )
   return (
     <div className="finished">
-      <p>{early ? tr('Even afronden, dan pik je het later zo weer op.') : worked ? tr('Mooi. Sta even op, drink iets en kijk in de verte.') : tr('Klaar voor ronde {0}?', timer.round + 1)}</p>
+      <p ref={head} tabIndex={-1}>{early ? tr('Even afronden, dan pik je het later zo weer op.') : worked ? tr('Mooi. Sta even op, drink iets en kijk in de verte.') : tr('Klaar voor ronde {0}?', timer.round + 1)}</p>
       {worked && task && (
         <div className="finished-list">
           {tick(done, setDone, tr('{0} is af', task.title))}
@@ -203,7 +206,9 @@ export default function FocusScreen({ focus, task, prefs, notice, onClose, onPre
   useEffect(() => ambient(sound), [sound])
   useEffect(() => () => ambient('off'), [])
   useEffect(() => {
+    const opener = document.activeElement
     if (!ref.current.open) ref.current.showModal()
+    return () => giveBack(opener)
   }, [])
   // Minder dan een minuut telt niet mee, dan valt er ook niets af te ronden.
   const stop = async () => {
@@ -262,17 +267,20 @@ export default function FocusScreen({ focus, task, prefs, notice, onClose, onPre
           {notice}
         </p>
       )}
+      <p className="visually-hidden" role="status">
+        {timer.phase === 'done' ? (timer.was === 'break' ? tr('Je pauze is voorbij.') : tr('Je sessie is klaar.')) : ''}
+      </p>
       <div className="sky">
         <Arc progress={progress} />
         <div className={over && phase === 'focus' ? 'digits worked' : 'digits'} data-long={!over && (timer.length ? rest : spent(timer, now)) >= 3600000}>
           {over ? (
             phase === 'focus' ? (
               <>
-                <strong role="status">{duration(Math.max(1, Math.round(spent(timer, now) / MINUTE)))}</strong>
+                <strong>{duration(Math.max(1, Math.round(spent(timer, now) / MINUTE)))}</strong>
                 <span>{goal(focus.today + (early ? spent(timer, now) / MINUTE : 0), prefs.dailyGoal)}</span>
               </>
             ) : (
-              <strong role="status">{tr('Uitgerust')}</strong>
+              <strong>{tr('Uitgerust')}</strong>
             )
           ) : (
             <>
@@ -342,9 +350,6 @@ export function FocusPill({ focus, onOpen }) {
   const name = (done ? timer.was : timer.phase) === 'break' ? tr('Pauze') : timer.title || tr('Focus')
   useEffect(() => {
     document.title = `${text} ${name}`
-    return () => {
-      document.title = tr('Mijn Dashboard')
-    }
   }, [text, name])
   return (
     <button className="focus-pill glass" aria-label={tr('Focus openen: {0}, {1}', name, text)} onClick={onOpen}>

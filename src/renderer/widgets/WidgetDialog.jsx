@@ -57,7 +57,7 @@ function PlacePicker({ widget, onPick }) {
 }
 
 // Nieuwe widget kiezen, of een bestaande aanpassen.
-export default function WidgetDialog({ widget: start, isNew, onSave, onMove, onRemove, onClose }) {
+export default function WidgetDialog({ widget: start, isNew, onSave, place, onMove, onRemove, onClose }) {
   const [widget, setWidget] = useState(start)
   const [error, setError] = useState(null)
   const set = changes => setWidget({ ...widget, ...changes })
@@ -170,11 +170,14 @@ export default function WidgetDialog({ widget: start, isNew, onSave, onMove, onR
         {!isNew && (
           <div className="group">
             <div className="row">
-              <span className="grow">{tr('Verplaatsen')}</span>
-              <button type="button" className="move" aria-label={tr('Naar voren')} onClick={() => onMove(widget.id, -1)}>
+              <span className="grow">
+                {tr('Verplaatsen')}
+                <small role="status">{tr('Plek {0} van {1}', ...place)}</small>
+              </span>
+              <button type="button" className="move" aria-label={tr('Naar voren')} disabled={place[0] === 1} onClick={() => onMove(widget.id, -1)}>
                 <Icon name="up" />
               </button>
-              <button type="button" className="move" aria-label={tr('Naar achteren')} onClick={() => onMove(widget.id, 1)}>
+              <button type="button" className="move" aria-label={tr('Naar achteren')} disabled={place[0] === place[1]} onClick={() => onMove(widget.id, 1)}>
                 <Icon name="down" />
               </button>
             </div>
