@@ -1,5 +1,12 @@
 # Wat er nieuw is
 
+## 3.2
+
+- E-mail staat in groepen: Belangrijk bovenaan, dan Overig, en Reclame en nieuwsbrieven dichtgeklapt onderaan. Bij Gmail volgt de app wat Gmail zelf belangrijk of reclame vindt. Een mail met een ster staat altijd bij Belangrijk.
+- Je kiest zelf per afzender: open een mail, tik op Meer en zet de afzender altijd bij belangrijk of bij reclame.
+- "Dit is spam" bij Meer verplaatst een mail naar je spammap. Dat kun je ongedaan maken.
+- De widget E-mail op Home toont geen reclame meer, en het rode bolletje telt ze niet mee. Liever alles door elkaar? Zet "Belangrijk en reclame apart" uit bij Instellingen, E-mail.
+
 ## 3.1
 
 - E-mail is veel sneller. De app meldt zich niet meer bij elke tik opnieuw aan bij je mailserver, je vorige lijst staat er meteen, en je tien nieuwste mails worden vooraf opgehaald. Ze komen daarbij niet op gelezen.

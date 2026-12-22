@@ -1,6 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { imapServer } = require('./imap-server')
+const { cleanSenders, groupMail, isNewsletter, waiting, withSender } = require('../src/shared/mail-kind')
 const { forgetMail, getMail, getMessage, knownMail, loadMail, markMessage, getAttachment, moveMessage } = require('../src/core/mail')
 
 const b64 = data => Buffer.from(data).toString('base64')
@@ -82,4 +83,44 @@ test('een map die er niet is, geeft een duidelijke fout en de lijn blijft bruikb
   const { account } = await imapServer(t, [html(1, '<p>Een</p>')])
   await assert.rejects(moveMessage(account, 1, 'archive'), /archief/)
   assert.equal((await getMail(account)).messages.length, 1)
+})
+
+const kinds = data => Object.fromEntries(data.messages.map(m => [m.uid, m.kind]))
+
+test('Gmail zegt zelf wat belangrijk en wat reclame is, en een ster wint altijd', async t => {
+  t.after(forgetMail)
+  const { log, account } = await imapServer(
+    t,
+    [
+      html(1, 'a', { labels: ['\\Important'] }),
+      html(2, 'b', { promo: true, labels: ['\\Important'] }),
+      html(3, 'c', { header: 'List-Unsubscribe: <https://x.be>\r\n' }),
+      html(4, 'd', { promo: true, flagged: true }),
+      html(5, 'e')
+    ],
+    { gmail: true }
+  )
+  assert.deepEqual(kinds(await getMail(account)), { 1: 'important', 2: 'bulk', 3: 'normal', 4: 'important', 5: 'normal' })
+  log.length = 0
+  await getMail(account)
+  assert.ok(!log.some(l => /X-GM-RAW/.test(l)), 'wat Gmail al zei, vragen we niet opnieuw')
+})
+
+test('bij een andere dienst telt of het een nieuwsbrief is', async t => {
+  t.after(forgetMail)
+  const { account } = await imapServer(t, [html(1, 'a', { flagged: true }), html(2, 'b', { header: 'List-Unsubscribe: <https://x.be>\r\n' }), html(3, 'c', { header: 'Precedence: bulk\r\n' }), html(4, 'd')])
+  assert.deepEqual(kinds(await getMail(account)), { 1: 'important', 2: 'bulk', 3: 'bulk', 4: 'normal' })
+  assert.equal(isNewsletter('List-Unsubscribe:\r\n'), false)
+})
+
+test('je eigen keuze per afzender gaat voor, en niets verdwijnt', () => {
+  const messages = [{ uid: 1, address: 'Noor@x.be', kind: 'bulk' }, { uid: 2, address: 'winkel@y.be', kind: 'important' }, { uid: 3, address: '' }]
+  const senders = withSender(withSender({}, 'noor@X.be ', 'important'), 'winkel@y.be', 'bulk')
+  const uids = groups => Object.values(groups).map(list => list.map(m => m.uid))
+  assert.deepEqual(uids(groupMail(messages, senders)), [[1], [3], [2]])
+  assert.deepEqual(uids(groupMail(messages, withSender(senders, 'NOOR@x.be', ''))), [[], [3], [1, 2]])
+  assert.deepEqual(cleanSenders({ 'A@b.be': 'bulk', geen: 'bulk', 'c@d.be': 'raar', '__proto__@x.be': 'important' }), { 'a@b.be': 'bulk', '__proto__@x.be': 'important' })
+  assert.deepEqual(cleanSenders(['a@b.be']), {})
+  const data = { unread: 9, messages: [{ unread: true, kind: 'bulk' }, { unread: false, kind: 'bulk' }, { unread: true, kind: 'normal' }] }
+  assert.deepEqual([waiting(data, { mailGroups: true }), waiting(data, { mailGroups: false }), waiting(undefined, {})], [8, 9, 0])
 })

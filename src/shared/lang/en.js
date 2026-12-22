@@ -845,5 +845,18 @@ module.exports = {
   'Je examens en de vragen van vandaag': 'Your exams and today\'s flashcards',
   'Zet je examen erin en je leerstof wordt verdeeld.': 'Add your exam and your material gets spread out.',
   'Alles herhaald voor vandaag.': 'All reviewed for today.',
-  '{0} d': '{0} d'
+  '{0} d': '{0} d',
+  'Belangrijk en reclame apart': 'Separate important mail and promotions',
+  'Overig': 'Other',
+  'Reclame en nieuwsbrieven ({0})': 'Promotions and newsletters ({0})',
+  'Alleen reclame en nieuwsbrieven.': 'Only promotions and newsletters.',
+  'Afzender altijd belangrijk': 'Always important sender',
+  'Afzender altijd bij reclame': 'Always put sender in promotions',
+  'Afzender weer automatisch': 'Sort sender automatically again',
+  'Dit is spam': 'This is spam',
+  'Naar je spammap': 'Moved to spam',
+  '{0} staat voortaan bij belangrijk': '{0} is now always important',
+  '{0} staat voortaan bij reclame': '{0} now goes to promotions',
+  '{0} wordt weer automatisch ingedeeld': '{0} is sorted automatically again',
+  'Je mailbox heeft geen map voor spam.': 'Your mailbox has no spam folder.'
 }

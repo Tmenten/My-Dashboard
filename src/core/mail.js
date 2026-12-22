@@ -1,4 +1,5 @@
 const { tr } = require('../shared/i18n')
+const { isNewsletter, kindOf } = require('../shared/mail-kind')
 const { UserError } = require('./errors')
 const { SMALL, readBody } = require('./mail-body')
 const { hangUpAll, onLine, onOwnLine } = require('./mail-line')
@@ -41,14 +42,19 @@ const person = address => address?.name || address?.address || tr('Onbekende afz
 
 async function listMessages(client, range, options) {
   const messages = []
-  for await (const m of client.fetch(range, { uid: true, flags: true, envelope: true, internalDate: true, size: true }, options)) {
+  const wanted = { uid: true, flags: true, envelope: true, internalDate: true, size: true, labels: true, headers: ['list-unsubscribe', 'precedence'] }
+  for await (const m of client.fetch(range, wanted, options)) {
     messages.push({
       uid: m.uid,
       from: person(m.envelope.from?.[0]),
+      address: m.envelope.from?.[0]?.address || '',
       subject: m.envelope.subject || tr('Geen onderwerp'),
       date: new Date(m.internalDate || m.envelope.date || 0).getTime(),
       unread: !m.flags.has('\\Seen'),
-      size: m.size || 0
+      size: m.size || 0,
+      flagged: m.flags.has('\\Flagged'),
+      important: Boolean(m.labels?.has('\\Important')),
+      newsletter: isNewsletter(m.headers)
     })
   }
   return messages.sort((a, b) => b.date - a.date)
@@ -64,8 +70,25 @@ function searchMail(account, text) {
       : { or: [{ from: text }, { subject: text }, { body: text }] }
     const found = (await client.search(query, { uid: true })) || []
     if (found.length === 0) return []
-    return listMessages(client, found.slice(-MAX_FOUND).join(), { uid: true })
+    return withKind(account, client, await listMessages(client, found.slice(-MAX_FOUND).join(), { uid: true }))
   })
+}
+
+// Belangrijk, reclame of gewoon. Gmail weet zelf welke mails reclame of sociale media zijn, en dat gaat voor.
+// Elders telt of het een nieuwsbrief is. Wat we al aan Gmail vroegen, onthouden we.
+const promos = new Map()
+async function withKind(account, client, messages) {
+  const plain = messages.map(({ flagged, important, newsletter, ...m }) => ({ ...m, kind: kindOf({ flagged, important, newsletter }) }))
+  if (!client.capabilities.has('X-GM-EXT-1') || messages.length === 0) return plain
+  const key = m => bodyKey(account, client, m.uid)
+  const fresh = messages.filter(m => !promos.has(key(m)))
+  if (fresh.length > 0) {
+    const found = await client.search({ uid: fresh.map(m => m.uid).join(), gmraw: '{category:promotions category:social}' }, { uid: true })
+    if (!found) return plain
+    for (const m of fresh) promos.set(key(m), found.includes(m.uid))
+    while (promos.size > 1000) promos.delete(promos.keys().next().value)
+  }
+  return messages.map((m, i) => ({ ...plain[i], kind: kindOf({ flagged: m.flagged, important: m.important, promo: promos.get(key(m)) }) }))
 }
 
 // Wat we al ophaalden, zodat de lijst en je mails er meteen staan. Dit blijft in het geheugen en komt nooit op schijf.
@@ -101,7 +124,8 @@ function getMail(account, limit = 25) {
     if (reused) await client.noop() // vraagt of er intussen iets bijkwam
     const total = client.mailbox.exists
     const unseen = (await client.search({ seen: false }, { uid: true })) || []
-    const messages = total > 0 ? await listMessages(client, `${Math.max(1, total - limit + 1)}:*`) : []
+    const listed = total > 0 ? await listMessages(client, `${Math.max(1, total - limit + 1)}:*`) : []
+    const messages = await withKind(account, client, listed)
     return { messages, unread: unseen.length }
   })
 }
@@ -119,6 +143,7 @@ const knownMail = account => (list && list.user === sameUser(account) ? list.dat
 function forgetMail() {
   list = null
   bodies.clear()
+  promos.clear()
   hangUpAll()
 }
 
@@ -139,6 +164,7 @@ function markMessage(account, uid, read) {
 const FOLDERS = {
   archive: { use: '\\Archive', name: /^(archive|archief)$/i, missing: () => tr('Je mailbox heeft geen map voor je archief.') },
   trash: { use: '\\Trash', name: /^(trash|deleted( items| messages)?|bin|prullenbak|prullenmand|verwijderde items)$/i, missing: () => tr('Je mailbox heeft geen prullenbak.') },
+  junk: { use: '\\Junk', name: /^(junk( e-?mail)?|spam|ongewenste e-?mail)$/i, missing: () => tr('Je mailbox heeft geen map voor spam.') },
   sent: { use: '\\Sent', name: /^(sent( items| messages)?|verzonden( items)?)$/i, missing: () => '' }
 }
 
@@ -160,7 +186,7 @@ const NOT_CHANGED = () => new UserError(tr('Dit kon niet worden aangepast in je 
 
 // Verplaatst een bericht naar je archief of prullenbak. `undo` is het nummer daar, om het terug te halen.
 async function moveMessage(account, uid, to) {
-  if (!['archive', 'trash'].includes(to)) throw new UserError(tr('Deze map bestaat niet.'))
+  if (!['archive', 'trash', 'junk'].includes(to)) throw new UserError(tr('Deze map bestaat niet.'))
   return withInbox(
     account,
     async client => {

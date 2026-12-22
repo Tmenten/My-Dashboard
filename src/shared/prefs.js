@@ -1,3 +1,4 @@
+const { cleanSenders } = require('./mail-kind')
 const { cleanHomes } = require('./widgets')
 
 // Alles wat je zelf kunt instellen, met de beginwaarde voorop.
@@ -27,7 +28,7 @@ const CHOICES = {
   refresh: [10, 5, 30, 60],
   mailCount: [25, 50, 100]
 }
-const SWITCHES = { welcomed: false, solid: false, markRead: true, mailImages: true, newsImages: true, newsSummaries: true, nowCard: true, calmFocus: true, planBlocks: false, quizFlip: false, quizType: false, focusChime: true, noticeFocus: true, noticeDetails: true }
+const SWITCHES = { welcomed: false, solid: false, markRead: true, mailImages: true, mailGroups: true, newsImages: true, newsSummaries: true, nowCard: true, calmFocus: true, planBlocks: false, quizFlip: false, quizType: false, focusChime: true, noticeFocus: true, noticeDetails: true }
 const TEXTS = { name: 40, newsHide: 300, plannedDay: 10, closedDay: 10 }
 
 // Maakt van opgeslagen of ingestuurde voorkeuren altijd een volledige, geldige set.
@@ -37,6 +38,8 @@ function cleanPrefs(input) {
   for (const [key, values] of Object.entries(CHOICES)) prefs[key] = values.includes(given[key]) ? given[key] : values[0]
   for (const [key, start] of Object.entries(SWITCHES)) prefs[key] = typeof given[key] === 'boolean' ? given[key] : start
   for (const [key, max] of Object.entries(TEXTS)) prefs[key] = typeof given[key] === 'string' ? given[key].slice(0, max) : ''
+
+  prefs.mailSenders = cleanSenders(given.mailSenders)
 
   const listed = (Array.isArray(given.sections) ? given.sections : []).filter(s => SECTIONS.includes(s?.id))
   // Wie de volgorde nooit veranderde, krijgt de nieuwe. Bij een eigen volgorde komt Focus na Taken.
