@@ -1,12 +1,14 @@
 const { tr } = require('../shared/i18n')
 const { randomUUID } = require('node:crypto')
 const { UserError } = require('./errors')
-const { cleanExam, cleanSession, cleanSubject } = require('./events')
+const { cleanCard, cleanExam, cleanSession, cleanSubject } = require('./events')
 const { cleanPrefs } = require('../shared/prefs')
+const { grade } = require('../shared/cards')
 const { addDays, dayKey } = require('../shared/dates')
 const { extend, logOf, pause, resume, settle, startTimer } = require('../shared/focus')
 
 const MAX_SESSIONS = 5000
+const MAX_CARDS = 5000
 const HISTORY_DAYS = 120
 const text = (value, max) => String(value || '').trim().slice(0, max)
 
@@ -34,8 +36,8 @@ function focusMethods(store, clock = Date.now) {
 
   const study = () => {
     const since = addDays(dayKey(new Date(clock())), -HISTORY_DAYS)
-    const { subjects, exams, sessions } = store.data
-    return { subjects, exams, sessions: sessions.filter(s => s.day >= since) }
+    const { subjects, exams, cards, sessions } = store.data
+    return { subjects, exams, cards, sessions: sessions.filter(s => s.day >= since) }
   }
 
   const put = (list, clean) => input => {
@@ -90,6 +92,29 @@ function focusMethods(store, clock = Date.now) {
     deleteSubject: drop('subjects'),
     saveExam: put('exams', cleanExam),
     deleteExam: drop('exams'),
+    saveCards: list => {
+      const today = dayKey(new Date(clock()))
+      const saved = list.map(card => ({ id: String(card.id || randomUUID()), ...cleanCard(card, today) }))
+      const given = new Map(saved.map(card => [card.id, card]))
+      const known = new Set(store.data.cards.map(card => card.id))
+      const cards = [...store.data.cards.map(card => given.get(card.id) || card), ...saved.filter(card => !known.has(card.id))]
+      if (cards.length > MAX_CARDS) throw new UserError(tr('Je hebt te veel vragen. Verwijder eerst vragen die je niet meer nodig hebt.'))
+      store.update({ cards })
+      return study()
+    },
+    gradeCard: ({ id, known }) => {
+      const { cards, exams } = store.data
+      const today = dayKey(new Date(clock()))
+      const card = cards.find(c => c.id === id)
+      if (!card) return study()
+      const exam = exams.filter(e => card.subject && e.subject === card.subject && e.date > today).map(e => e.date).sort()[0]
+      store.update({ cards: cards.map(c => (c === card ? grade(card, known === true, today, exam) : c)) })
+      return study()
+    },
+    deleteCards: ids => {
+      store.update({ cards: store.data.cards.filter(card => !ids.includes(card.id)) })
+      return study()
+    },
     saveSession: input => {
       store.update({ sessions: mergeSessions(store.data.sessions, [input]) })
       return study()

@@ -36,6 +36,7 @@ export function dayName(key, now) {
 
 // "vandaag", "morgen" of "do 24 dec", voor midden in een zin.
 export function shortDay(key, now) {
+  if (!key) return tr('ooit')
   const today = dayKey(now)
   if (key === today) return tr('vandaag')
   if (key === addDays(today, 1)) return tr('morgen')

@@ -3,14 +3,17 @@ import { useState } from 'react'
 import { addDays, dayKey, fromKey, mondayOf } from '../../shared/dates'
 import { duration, total } from '../../shared/focus'
 import { groupTasks } from '../../shared/tasks'
-import { count, dayAndMonth, shortDate, shortWeekday, time, weekday } from '../format'
+import { capitalize, dayAndMonth, shortDate, shortWeekday, time, weekday } from '../format'
 import { SubjectSelect, SubjectTag } from '../subjects.jsx'
 import { useCompact } from '../useCompact'
+import { Decks } from './Cards.jsx'
 import Empty from './Empty.jsx'
 import Icon from './Icon.jsx'
+import Nudge from './Nudge.jsx'
 import Problems from './Problems.jsx'
 
 const SUGGESTED = 5
+const SMALL = 5 // beginnen is het moeilijkste, dus maak het klein
 const SUGGESTED_COMPACT = 3
 
 // Kies één ding, kies hoe lang, en begin.
@@ -96,12 +99,18 @@ function Start({ tasks, today, prefs, focus, onStart, onOpen, onNewSubject }) {
         <Icon name="play" />
         {length ? tr('Start {0}', duration(length)) : tr('Start')}
       </button>
+      {length !== SMALL && (
+        <button type="button" className="text small-start" onClick={() => onStart(task || { title: own?.trim() || '', subject }, SMALL, length || prefs.focusMinutes)}>
+          {tr('Geen zin? Begin met {0} minuten', SMALL)}
+        </button>
+      )}
     </form>
   )
 }
 
-function Exams({ exams, tasks, today, onExam, onNewExam }) {
+function Exams({ exams, tasks, today, onExam, onNewExam, onReplan, onClean }) {
   const shown = exams.filter(e => e.date >= addDays(today, -1)).sort((a, b) => a.date.localeCompare(b.date))
+  const past = exams.filter(e => e.date < addDays(today, -1)).sort((a, b) => b.date.localeCompare(a.date))
   return (
     <section aria-labelledby="exams-title">
       <header className="section-head">
@@ -110,6 +119,7 @@ function Exams({ exams, tasks, today, onExam, onNewExam }) {
           <Icon name="plus" />
         </button>
       </header>
+      <Nudge tasks={tasks} exams={exams} today={today} onReplan={onReplan} onClean={onClean} />
       {shown.length === 0 && (
         <Empty icon="calendar" action={tr('Studieplan maken')} onAction={onNewExam}>
           {tr('Zet je examen erin, dan verdeelt het dashboard je leerstof over de dagen die je nog hebt.')}
@@ -130,7 +140,7 @@ function Exams({ exams, tasks, today, onExam, onNewExam }) {
                 <span className="grow">
                   <strong>{exam.title}</strong>
                   <small>
-                    {weekday(fromKey(exam.date))} {dayAndMonth(fromKey(exam.date))} <SubjectTag id={exam.subject} />
+                    {weekday(fromKey(exam.date))} {dayAndMonth(fromKey(exam.date))}{exam.start && ` ${tr('om {0}', exam.start)}`} <SubjectTag id={exam.subject} />
                   </small>
                   {own.length > 0 && (
                     <span className="meter" role="img" aria-label={tr('{0} van {1} blokken klaar', done, own.length)}>
@@ -144,37 +154,60 @@ function Exams({ exams, tasks, today, onExam, onNewExam }) {
           )
         })}
       </ul>
+      {past.length > 0 && (
+        <details className="past">
+          <summary>{tr('Voorbij ({0})', past.length)}</summary>
+          <div className="group">
+            {past.map(exam => (
+              <button key={exam.id} onClick={() => onExam(exam)}>
+                <span className="grow">{exam.title}</span>
+                <small>{shortDate(fromKey(exam.date))}</small>
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
     </section>
   )
 }
 
 // Focustijd per dag. De stippellijn is je dagdoel.
-function Week({ sessions, monday, today, goal }) {
+function Week({ sessions, monday, today, goal, picked, onPick }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
   const minutes = days.map(key => total(sessions.filter(s => s.day === key)))
   const top = Math.max(goal * 1.15, ...minutes)
   return (
     <ol className="week-bars" style={{ '--goal': goal / top }}>
       {days.map((key, i) => (
-        <li key={key} className={key === today ? 'today' : undefined} title={`${weekday(fromKey(key))} ${dayAndMonth(fromKey(key))}: ${duration(minutes[i])}`}>
-          <span className="bar-space">
-            {minutes[i] > 0 && <small>{duration(minutes[i])}</small>}
-            <i style={{ height: `${(minutes[i] / top) * 100}%` }} />
-          </span>
-          <span>{shortWeekday(fromKey(key))}</span>
+        <li key={key} className={[key === today && 'today', key > today && 'ahead'].filter(Boolean).join(' ') || undefined}>
+          <button
+            type="button"
+            disabled={key > today}
+            aria-pressed={key === picked}
+            aria-label={`${weekday(fromKey(key))} ${dayAndMonth(fromKey(key))}: ${duration(minutes[i])}`}
+            onClick={() => onPick(key)}
+          >
+            <span className="bar-space">
+              {minutes[i] > 0 && <small>{duration(minutes[i])}</small>}
+              <i style={{ height: `${(minutes[i] / top) * 100}%` }} />
+            </span>
+            <span>{shortWeekday(fromKey(key))}</span>
+          </button>
         </li>
       ))}
     </ol>
   )
 }
 
-function Progress({ study, focus, prefs, now, onSubject, onNewSubject, onDeleteSession }) {
+function Progress({ study, focus, prefs, now, onSubject, onNewSubject, onSession }) {
   const today = dayKey(now)
   const thisWeek = mondayOf(today)
   const [monday, setMonday] = useState(thisWeek)
   const { subjects, sessions } = study
   const week = sessions.filter(s => s.day >= monday && s.day < addDays(monday, 7))
-  const todays = sessions.filter(s => s.day === today).reverse()
+  const [picked, setPicked] = useState(null) // een dag uit de week, anders vandaag
+  const day = picked && picked >= monday && picked < addDays(monday, 7) ? picked : today
+  const listed = sessions.filter(s => s.day === day).reverse()
   const bySubject = [...subjects, { id: '', name: tr('Zonder vak') }]
     .map(s => ({ ...s, minutes: total(week.filter(x => (s.id ? x.subject === s.id : !subjects.some(y => y.id === x.subject)))) }))
     .filter(s => s.id || s.minutes > 0)
@@ -200,7 +233,7 @@ function Progress({ study, focus, prefs, now, onSubject, onNewSubject, onDeleteS
           <Icon name="right" />
         </button>
       </header>
-      <Week sessions={sessions} monday={monday} today={today} goal={prefs.dailyGoal} />
+      <Week sessions={sessions} monday={monday} today={today} goal={prefs.dailyGoal} picked={day} onPick={setPicked} />
 
       <header className="section-head">
         <h3>{tr('Vakken en projecten')}</h3>
@@ -226,28 +259,31 @@ function Progress({ study, focus, prefs, now, onSubject, onNewSubject, onDeleteS
         })}
       </ul>
 
-      {todays.length > 0 && (
-        <>
-          <h3>{tr('{0} vandaag', count(todays.length, 'sessie', 'sessies'))}</h3>
-          <ul className="sessions">
-            {todays.map(s => (
-              <li key={s.start}>
-                <time>{time(s.start)}</time>
-                <span className="grow">{s.title || tr('Focus')}</span>
-                <small>{duration(s.minutes)}</small>
-                <button className="round" aria-label={tr('Sessie van {0} verwijderen', time(s.start))} title={tr('Verwijderen')} onClick={() => onDeleteSession(s)}>
-                  <Icon name="close" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <header className="section-head">
+        <h3>
+          {day === today ? tr('Vandaag') : `${capitalize(weekday(fromKey(day)))} ${shortDate(fromKey(day))}`}
+        </h3>
+        <button className="round" aria-label={tr('Studietijd toevoegen')} title={tr('Studietijd toevoegen')} onClick={() => onSession({ day })}>
+          <Icon name="plus" />
+        </button>
+      </header>
+      {listed.length === 0 && <p className="quiet">{tr('Geen sessies. Vergat je de timer, voeg je tijd dan hier toe.')}</p>}
+      <ul className="sessions">
+        {listed.map(s => (
+          <li key={s.start}>
+            <button onClick={() => onSession(s)}>
+              <time>{time(s.start)}</time>
+              <span className="grow">{s.title || tr('Focus')}</span>
+              <small>{duration(s.minutes)}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
 
-export default function FocusPage({ study, tasks, focus, prefs, now, error, onRetry, onStart, onOpen, onExam, onNewExam, onSubject, onNewSubject, onDeleteSession }) {
+export default function FocusPage({ study, tasks, focus, prefs, now, error, onRetry, onStart, onOpen, onExam, onNewExam, onReplan, onClean, onSession, onSubject, onNewSubject, onDeck, onTest, onNewCards }) {
   const today = dayKey(now)
   return (
     <>
@@ -255,9 +291,10 @@ export default function FocusPage({ study, tasks, focus, prefs, now, error, onRe
         <h2 id="focus-title">{tr('Waar werk je aan?')}</h2>
         <Problems error={error} onRetry={onRetry} />
         <Start tasks={tasks} today={today} prefs={prefs} focus={focus} onStart={onStart} onOpen={onOpen} onNewSubject={onNewSubject} />
-        <Exams exams={study.exams} tasks={tasks} today={today} onExam={onExam} onNewExam={onNewExam} />
+        <Exams exams={study.exams} tasks={tasks} today={today} onExam={onExam} onNewExam={onNewExam} onReplan={onReplan} onClean={onClean} />
+        <Decks cards={study.cards || []} subjects={study.subjects} today={today} onOpen={onDeck} onTest={onTest} onNew={onNewCards} />
       </section>
-      <Progress study={study} focus={focus} prefs={prefs} now={now} onSubject={onSubject} onNewSubject={onNewSubject} onDeleteSession={onDeleteSession} />
+      <Progress study={study} focus={focus} prefs={prefs} now={now} onSubject={onSubject} onNewSubject={onNewSubject} onSession={onSession} />
     </>
   )
 }

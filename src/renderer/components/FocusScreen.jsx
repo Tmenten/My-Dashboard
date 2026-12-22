@@ -1,6 +1,6 @@
 import { tr } from '../../shared/i18n'
 import { useEffect, useRef, useState } from 'react'
-import { breakAfter, clock, duration, isRunning, left, spent } from '../../shared/focus'
+import { MINUTE, breakAfter, clock, duration, isRunning, left, spent } from '../../shared/focus'
 import { time } from '../format'
 import { ambient, unlock } from '../sound'
 import { useClock } from '../useFocus'
@@ -51,6 +51,9 @@ export function Arc({ progress }) {
     </svg>
   )
 }
+
+// Hoe ver je dag nu staat, onder de tijd die je net werkte.
+const goal = (today, wanted) => (today >= wanted ? tr('gewerkt, je dagdoel is gehaald') : tr('gewerkt, nog {0} tot je dagdoel', duration(wanted - today)))
 
 // Houdt het scherm aan zolang het focusscherm open is en de timer loopt.
 function useAwake(active) {
@@ -112,27 +115,34 @@ function Park({ onPark }) {
 }
 
 // Na een sessie: afvinken, opschrijven waar je bent gebleven, en kiezen wat er komt.
-function Finished({ timer, task, prefs, onNext, onFinishTask }) {
+// `early`: je stopt voor het einde. Dan sluit je af, of je gaat toch verder.
+function Finished({ timer, task, prefs, early, onNext, onResume, onFinishTask }) {
   const [done, setDone] = useState(false)
+  const [hard, setHard] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  const worked = timer.was === 'focus'
+  const worked = early || timer.was === 'focus'
   const rest = breakAfter(timer.round, prefs)
   const choose = async next => {
     setBusy(true)
-    if (worked && task && (done || note.trim()) && !(await onFinishTask(task, { done, note: note.trim() }))) return setBusy(false)
+    if (worked && task && (done || hard || note.trim()) && !(await onFinishTask(task, { done, hard, note: done ? '' : note.trim() }))) return setBusy(false)
     if (!(await onNext(next, done))) setBusy(false)
   }
+  const tick = (checked, set, label) => (
+    <button type="button" className="finished-task" role="checkbox" aria-checked={checked} onClick={() => set(!checked)}>
+      <span className="tick">
+        <i>{checked && <Icon name="check" />}</i>
+      </span>
+      <span>{label}</span>
+    </button>
+  )
   return (
     <div className="finished">
-      <h2>{worked ? tr('{0} gewerkt', duration(Math.round(timer.ran / 60000))) : tr('De pauze is voorbij')}</h2>
-      <p>{worked ? tr('Mooi. Sta even op, drink iets en kijk in de verte.') : tr('Klaar voor ronde {0}?', timer.round + 1)}</p>
+      <p>{early ? tr('Even afronden, dan pik je het later zo weer op.') : worked ? tr('Mooi. Sta even op, drink iets en kijk in de verte.') : tr('Klaar voor ronde {0}?', timer.round + 1)}</p>
       {worked && task && (
-        <div className="finished-task">
-          <button type="button" className="tick" role="checkbox" aria-checked={done} aria-label={tr('{0} klaar', task.title)} onClick={() => setDone(!done)}>
-            <i>{done && <Icon name="check" />}</i>
-          </button>
-          <span>{tr('{0} is klaar', task.title)}</span>
+        <div className="finished-list">
+          {tick(done, setDone, tr('{0} is af', task.title))}
+          {task.exam && tick(hard, setHard, tr('Dit was moeilijk, laat het nog eens terugkomen'))}
         </div>
       )}
       {worked && task && !done && (
@@ -145,23 +155,30 @@ function Finished({ timer, task, prefs, onNext, onFinishTask }) {
         />
       )}
       <div className="focus-buttons">
-        {worked ? (
+        {early ? (
           <>
-            <button className="light" disabled={busy} onClick={() => choose('break')}>
-              {tr('Pauze van {0} min', rest)}
+            <button className="light" disabled={busy} onClick={() => choose('stop')}>
+              {tr('Sessie afsluiten')}
             </button>
-            <button disabled={busy} onClick={() => choose('focus')}>
-              {done ? tr('Volgende taak') : tr('Nog een ronde')}
+            <button disabled={busy} onClick={onResume}>
+              {tr('Verder werken')}
             </button>
           </>
         ) : (
-          <button className="light" disabled={busy} onClick={() => choose('focus')}>
-            {tr('Start ronde {0}', timer.round + 1)}
-          </button>
+          <>
+            {worked && (
+              <button className="light" disabled={busy} onClick={() => choose('break')}>
+                {tr('Pauze van {0} min', rest)}
+              </button>
+            )}
+            <button className={worked ? undefined : 'light'} disabled={busy} onClick={() => choose('focus')}>
+              {!worked ? tr('Start ronde {0}', timer.round + 1) : done ? tr('Volgende taak') : tr('Nog een ronde')}
+            </button>
+            <button disabled={busy} onClick={() => choose('stop')}>
+              {tr('Klaar voor nu')}
+            </button>
+          </>
         )}
-        <button disabled={busy} onClick={() => choose('stop')}>
-          {tr('Klaar')}
-        </button>
       </div>
     </div>
   )
@@ -172,8 +189,12 @@ export default function FocusScreen({ focus, task, prefs, notice, onClose, onPre
   const { timer } = focus
   const now = useClock(focus)
   const running = isRunning(timer)
+  const [ending, setEnding] = useState(null) // je wilt stoppen voor de tijd om is: de start van die sessie
+  const early = ending === timer.startedAt && timer.phase === 'focus'
+  const over = timer.phase === 'done' || early
   const rest = left(timer, now)
   const phase = timer.phase === 'done' ? timer.was : timer.phase
+  const hint = task?.note.split('\n').filter(Boolean).slice(-2).join(' ') // de studietip, en waar je bent gebleven
   const progress = timer.phase === 'done' ? 1 : timer.length ? 1 - rest / timer.length : Math.min(0.97, spent(timer, now) / OPEN_ARC)
   const [sky, horizon, ground] = between(phase === 'break' ? REST : DAY, progress)
   const sound = running && timer.phase === 'focus' ? prefs.focusSound : 'off'
@@ -184,6 +205,14 @@ export default function FocusScreen({ focus, task, prefs, notice, onClose, onPre
   useEffect(() => {
     if (!ref.current.open) ref.current.showModal()
   }, [])
+  // Minder dan een minuut telt niet mee, dan valt er ook niets af te ronden.
+  const stop = async () => {
+    if (spent(timer, now) < MINUTE) return onStop()
+    if (!running || (await onAction('pause'))) setEnding(timer.startedAt)
+  }
+  const resume = async () => {
+    if (await onAction('resume')) setEnding(null)
+  }
   const toggle = () => {
     unlock()
     onAction(running ? 'pause' : 'resume')
@@ -200,7 +229,7 @@ export default function FocusScreen({ focus, task, prefs, notice, onClose, onPre
         onClose()
       }}
       onKeyDown={event => {
-        if (event.key !== ' ' || timer.phase === 'done' || event.target.closest('input, button, select')) return
+        if (event.key !== ' ' || over || event.target.closest('input, button, select')) return
         event.preventDefault()
         toggle()
       }}
@@ -235,8 +264,17 @@ export default function FocusScreen({ focus, task, prefs, notice, onClose, onPre
       )}
       <div className="sky">
         <Arc progress={progress} />
-        <div className="digits" data-long={(timer.length ? rest : spent(timer, now)) >= 3600000}>
-          {timer.phase !== 'done' && (
+        <div className={over && phase === 'focus' ? 'digits worked' : 'digits'} data-long={!over && (timer.length ? rest : spent(timer, now)) >= 3600000}>
+          {over ? (
+            phase === 'focus' ? (
+              <>
+                <strong role="status">{duration(Math.max(1, Math.round(spent(timer, now) / MINUTE)))}</strong>
+                <span>{goal(focus.today + (early ? spent(timer, now) / MINUTE : 0), prefs.dailyGoal)}</span>
+              </>
+            ) : (
+              <strong role="status">{tr('Uitgerust')}</strong>
+            )
+          ) : (
             <>
               <strong role="timer" aria-label={timer.length ? tr('Resterende tijd') : tr('Gewerkte tijd')}>
                 {timer.length ? clock(rest, false) : clock(spent(timer, now), true)}
@@ -250,12 +288,13 @@ export default function FocusScreen({ focus, task, prefs, notice, onClose, onPre
       </div>
 
       <div className="ground">
-        {timer.phase === 'done' ? (
-          <Finished timer={timer} task={task} prefs={prefs} onNext={onNext} onFinishTask={onFinishTask} />
+        {over ? (
+          <Finished timer={timer} task={task} prefs={prefs} early={early} onNext={(next, done) => (early ? onStop() : onNext(next, done))} onResume={resume} onFinishTask={onFinishTask} />
         ) : (
           <>
             <h2>{timer.phase === 'break' ? tr('Pauze') : timer.title || tr('Focus')}</h2>
             {timer.phase === 'break' && <p>{tr('Laat je scherm even los. Je telefoon ook.')}</p>}
+            {timer.phase === 'focus' && hint && <p className="focus-hint">{hint}</p>}
             {timer.phase === 'focus' && task?.steps?.length > 0 && (
               <ul className="focus-steps">
                 {task.steps.map((step, index) => (
@@ -269,11 +308,22 @@ export default function FocusScreen({ focus, task, prefs, notice, onClose, onPre
               </ul>
             )}
             <div className="focus-buttons">
-              <button className="light" onClick={toggle}>
-                {running ? tr('Pauzeren') : tr('Verder')}
-              </button>
-              {timer.length > 0 && timer.phase === 'focus' && <button onClick={() => onAction('extend', 5)}>{tr('+5 min')}</button>}
-              <button onClick={onStop}>{timer.phase === 'break' ? tr('Pauze overslaan') : tr('Stoppen')}</button>
+              {timer.phase === 'break' ? (
+                <>
+                  <button className="light" onClick={() => onNext('focus')}>
+                    {tr('Pauze overslaan')}
+                  </button>
+                  <button onClick={onStop}>{tr('Klaar voor nu')}</button>
+                </>
+              ) : (
+                <>
+                  <button className="light" onClick={toggle}>
+                    {running ? tr('Pauzeren') : tr('Verder')}
+                  </button>
+                  {timer.length > 0 && <button onClick={() => onAction('extend', 5)}>{tr('+5 min')}</button>}
+                  <button onClick={stop}>{tr('Stoppen')}</button>
+                </>
+              )}
             </div>
             {timer.phase === 'focus' && <Park onPark={onPark} />}
           </>

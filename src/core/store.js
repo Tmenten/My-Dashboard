@@ -6,6 +6,7 @@ const DEFAULTS = {
   tasks: [],
   subjects: [],
   exams: [],
+  cards: [], // vragen om jezelf te testen
   sessions: [], // afgeronde focussessies
   focus: null, // de timer die nu loopt
   prefs: {},

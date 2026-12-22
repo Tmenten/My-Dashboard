@@ -167,6 +167,26 @@ async function fill(page, base, prefix = '') {
   await shot('5-gevuld')
 }
 
+// Vragen maken en jezelf testen: één goed, één fout. De foute komt terug tot je ze kent.
+async function quizMe(page, prefix) {
+  const dialog = page.locator('dialog')
+  const key = async name => {
+    await page.keyboard.press('Enter')
+    await dialog.getByRole('button', { name }).click()
+  }
+  await page.getByRole('button', { name: 'Vragen toevoegen' }).first().click()
+  await dialog.locator('select').selectOption({ label: 'Biologie' })
+  await dialog.locator('textarea').fill('Wat maakt energie? = Mitochondriën\nWaar zit DNA? = In de celkern')
+  await dialog.getByRole('button', { name: 'Opslaan' }).click()
+  await dialog.getByRole('button', { name: /^Test jezelf/ }).click()
+  await key('Nog niet')
+  await key('Wist ik')
+  await key('Wist ik')
+  if (shots) await page.screenshot({ path: path.join(shots, `${prefix}7b-test.png`) })
+  await dialog.getByRole('button', { name: 'Klaar' }).click()
+  await dialog.waitFor({ state: 'detached' })
+}
+
 // Een focussessie, een gedachte parkeren, een vak en een examen met studieplan.
 async function focusOn(page, prefix = '') {
   const shot = name => shots && page.screenshot({ path: path.join(shots, `${prefix}${name}.png`) })
@@ -184,6 +204,8 @@ async function focusOn(page, prefix = '') {
   await dialog.getByLabel('Naam').fill('Examen biologie')
   await dialog.getByLabel('Vak of project').selectOption({ label: 'Biologie' })
   await dialog.getByLabel('Wanneer').fill(new Date(Date.now() + 14 * 86400000).toLocaleDateString('sv'))
+  await dialog.getByLabel('Van', { exact: true }).fill('09:00')
+  await dialog.getByLabel('Lokaal of plaats').fill('Aula 3')
   await dialog.getByLabel('Onderdelen').fill('Celbouw\nDNA')
   await dialog.getByText('Celbouw: leren').waitFor()
   await dialog.getByText('Celbouw: herhalen').waitFor()
@@ -191,6 +213,16 @@ async function focusOn(page, prefix = '') {
   await button('Plan bewaren').click()
   await page.locator('.exams').getByText('Examen biologie').waitFor()
   await page.locator('.exams').getByText(/^0\/\d+$/).waitFor()
+
+  // Het examen staat ook als afspraak in de agenda, en opent daar
+  await page.keyboard.press('/')
+  await dialog.getByLabel('Zoek in alles').fill('examen bio')
+  await dialog.getByRole('button', { name: /Examen biologie.*09:00.*Aula 3/ }).click()
+  await dialog.getByRole('button', { name: 'Examen en open blokken verwijderen' }).waitFor()
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'detached' })
+
+  await quizMe(page, prefix)
 
   await page.getByRole('radio', { name: /Celbouw: leren/ }).click()
   await page.getByRole('button', { name: /^Start 50 min/ }).click()

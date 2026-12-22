@@ -1,7 +1,7 @@
 const { tr } = require('../shared/i18n')
 const { randomUUID } = require('node:crypto')
 const { UserError } = require('./errors')
-const { cleanEvent, cleanTask, cleanColor, cleanSubject, cleanExam } = require('./events')
+const { cleanEvent, cleanTask, cleanColor, cleanSubject, cleanExam, cleanCard } = require('./events')
 const { focusMethods, mergeSessions } = require('./focus')
 const { parseUrl } = require('./fetch-text')
 const { getAgenda, findCalendar, pickEvents } = require('./calendar')
@@ -12,6 +12,7 @@ const { getSmc } = require('./smc')
 const { cleanPrefs } = require('../shared/prefs')
 const { addDays, dayKey } = require('../shared/dates')
 const { mergeChanges } = require('../shared/tasks')
+const { examEvents } = require('../shared/studyplan')
 const { finder } = require('../shared/search')
 const { setLanguage } = require('../shared/i18n')
 
@@ -34,6 +35,9 @@ function createService({ store, fetchImpl, secrets, notifier }) {
 
   // Elke agenda heeft een kleur: zelf gekozen, of de volgende uit de rij.
   const coloured = calendars => calendars.map((c, i) => ({ ...c, color: c.color ?? 1 + (i % 5) }))
+
+  // Je eigen afspraken, met je examens erbij.
+  const localEvents = () => [...store.data.events, ...examEvents(store.data.exams, store.data.subjects)]
 
   // Wat het venster mag weten: geen wachtwoord en geen geheime agenda-adressen.
   function settings() {
@@ -95,6 +99,7 @@ function createService({ store, fetchImpl, secrets, notifier }) {
       feeds: sources('feeds'),
       subjects: merge('subjects', cleanSubject),
       exams: merge('exams', cleanExam),
+      cards: merge('cards', card => cleanCard(card, dayKey(new Date()))),
       sessions: mergeSessions(store.data.sessions, input.sessions),
       tasks: [...store.data.tasks.filter(t => !restoredTasks.has(t.id)), ...tasks],
       ...(input.prefs && { prefs: cleanPrefs(input.prefs) })
@@ -109,17 +114,17 @@ function createService({ store, fetchImpl, secrets, notifier }) {
     settings,
     agenda: ({ fromDay, toDay, force }) => {
       if (![fromDay, toDay].every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new UserError(tr('Kies een geldige dag.'))
-      const { events, calendars } = store.data
-      return getAgenda({ localEvents: events, calendars: coloured(calendars).filter(c => !c.hidden), fromDay, toDay, force }, fetchImpl)
+      const { calendars } = store.data
+      return getAgenda({ localEvents: localEvents(), calendars: coloured(calendars).filter(c => !c.hidden), fromDay, toDay, force }, fetchImpl)
     },
     // Afspraken van een jaar terug tot een jaar vooruit, en alle taken.
     search: async query => {
       const matches = finder(String(query || '').slice(0, 200))
       const now = Date.now()
       const today = dayKey(new Date(now))
-      const { events, tasks, calendars } = store.data
+      const { tasks, calendars } = store.data
       const agenda = await getAgenda(
-        { localEvents: events, calendars: coloured(calendars).filter(c => !c.hidden), fromDay: addDays(today, -366), toDay: addDays(today, 366) },
+        { localEvents: localEvents(), calendars: coloured(calendars).filter(c => !c.hidden), fromDay: addDays(today, -366), toDay: addDays(today, 366) },
         fetchImpl
       )
       return {
@@ -220,8 +225,8 @@ function createService({ store, fetchImpl, secrets, notifier }) {
     },
 
     exportData: () => {
-      const { events, tasks, subjects, exams, sessions, calendars, feeds, prefs } = store.data
-      return { type: BACKUP_TYPE, version: 3, events, tasks, subjects, exams, sessions, calendars, feeds, prefs: cleanPrefs(prefs) }
+      const { events, tasks, subjects, exams, cards, sessions, calendars, feeds, prefs } = store.data
+      return { type: BACKUP_TYPE, version: 3, events, tasks, subjects, exams, cards, sessions, calendars, feeds, prefs: cleanPrefs(prefs) }
     },
     importData
   }

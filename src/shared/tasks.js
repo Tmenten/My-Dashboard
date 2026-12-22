@@ -54,7 +54,7 @@ function toggleTask(task, tasks, today) {
 }
 
 // Zet bij elke taak welke velden anders zijn dan in `from`. Een taak die daar niet in staat, is helemaal nieuw.
-const FIELDS = ['title', 'note', 'date', 'done', 'important', 'steps', 'subject', 'exam', 'minutes', 'top', 'rank', 'repeat', 'since']
+const FIELDS = ['title', 'note', 'date', 'done', 'important', 'steps', 'subject', 'exam', 'minutes', 'top', 'rank', 'repeat', 'since', 'parked']
 const empty = value => !value || (Array.isArray(value) && value.length === 0)
 const same = (a, b) => (empty(a) && empty(b)) || JSON.stringify(a) === JSON.stringify(b)
 function withChanges(list, from) {

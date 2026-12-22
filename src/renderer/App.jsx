@@ -1,15 +1,16 @@
 import { tr } from '../shared/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { addDays, dayKey, eventsOnDay, mondayOf, placeInZone } from '../shared/dates'
-import { addMinutes } from '../shared/quick'
+import { addDays, dayKey, mondayOf, placeInZone } from '../shared/dates'
+import { addMinutes, parseQuick } from '../shared/quick'
 import { cleanPrefs } from '../shared/prefs'
-import { MINUTE, breakAfter, endsAt, isRunning, spent } from '../shared/focus'
+import { MINUTE, breakAfter, duration, endsAt, isRunning, spent } from '../shared/focus'
+import { dueCards } from '../shared/cards'
 import { findSlot } from '../shared/slots'
-import { replan } from '../shared/studyplan'
+import { extraReview, replanAll } from '../shared/studyplan'
 import { toggleTask, withChanges } from '../shared/tasks'
 import { REPEATS } from '../shared/repeat'
 import { Offline, call, onConnection, recall } from './api'
-import { dayName, fullDay, shortDay, when } from './format'
+import { count, dayName, fullDay, shortDay, when } from './format'
 import { applyLook, followDevice } from './look'
 import { unlock } from './sound'
 import { Subjects } from './subjects.jsx'
@@ -22,6 +23,7 @@ import { useLoader } from './useLoader'
 import Agenda, { move } from './components/Agenda.jsx'
 import Brief, { greeting } from './components/Brief.jsx'
 import Calendar from './components/Calendar.jsx'
+import { DeckDialog, NewCards, Quiz } from './components/Cards.jsx'
 import { Compose, ReadAll } from './components/Compose.jsx'
 import DayDialog from './components/DayDialog.jsx'
 import { Trouble } from './components/Dialog.jsx'
@@ -38,6 +40,7 @@ import NowCard from './components/NowCard.jsx'
 import Problems from './components/Problems.jsx'
 import Search from './components/Search.jsx'
 import Settings from './components/Settings.jsx'
+import SessionDialog from './components/SessionDialog.jsx'
 import SubjectDialog from './components/SubjectDialog.jsx'
 import TaskDialog from './components/TaskDialog.jsx'
 import Tasks from './components/Tasks.jsx'
@@ -51,7 +54,8 @@ const TABS = {
   mail: { label: tr('E-mail'), icon: 'mail' }
 }
 const DEFAULTS = cleanPrefs({})
-const NO_STUDY = { subjects: [], exams: [], sessions: [] }
+const NO_STUDY = { subjects: [], exams: [], sessions: [], cards: [] }
+const NOTHING = []
 const IN_BAR = 4 // zoveel onderdelen passen er naast Home in de balk van een telefoon
 // Elk onderdeel heeft een eigen adres, zodat de terugknop en vernieuwen doen wat je verwacht.
 const SPECIAL = ['plan', 'close', 'session']
@@ -103,7 +107,7 @@ export default function App() {
   const mail = useLoader(useCallback(() => call('mail'), []))
   const study = useLoader(useCallback(() => call('study'), []), () => recall('study'))
   const focus = useFocus({ sound: prefs.focusChime, onLogged: study.reload })
-  const { subjects, exams, sessions } = study.data || NO_STUDY
+  const { subjects, exams, sessions, cards = [] } = study.data || NO_STUDY
 
   // Open je de app op je telefoon terwijl een sessie loopt, dan ben je meteen terug op het focusscherm.
   const returned = useRef(false)
@@ -345,11 +349,15 @@ export default function App() {
   const often = item => (item.repeat ? tr('{0} vanaf ', REPEATS[item.repeat].toLowerCase()) : '')
   const quickAdd = item =>
     item.kind === 'event'
-      ? act(() => saveEvent(item), tr('Afspraak {0}{1} om {2}', often(item), shortDay(item.date, now), item.start), deleteEvents)
+      ? act(
+          () => Promise.all([item.date, ...(item.also || [])].map(date => saveEvent({ ...item, date }))),
+          tr('Afspraak {0}{1} om {2}', often(item), [item.date, ...(item.also || [])].map(date => shortDay(date, now)).join(tr(' en ')), item.start),
+          list => Promise.all(list.map(deleteEvents))
+        )
       : act(
           async () => {
             const known = new Set((tasks.data || []).map(t => t.id))
-            const all = await call('saveTasks', [item])
+            const all = await call('saveTasks', [item.date, ...(item.also || [])].map(date => ({ ...item, date })))
             tasks.reload()
             return all.filter(t => !known.has(t.id) && t.title === item.title)
           },
@@ -396,14 +404,20 @@ export default function App() {
 
   // Focus: een sessie starten, en na elke ronde kiezen wat er komt.
   const { timer } = focus
+  const working = timer?.phase === 'focus' && isRunning(timer)
   const focusTask = timer?.task ? (tasks.data || []).find(t => t.id === timer.task && !t.done) : undefined
-  const startFocus = (task, minutes = task.minutes || prefs.focusMinutes) => {
+  // `work`: hoe lang een volgende ronde duurt, als deze een korte aanloop is.
+  const startFocus = (task, minutes = task.minutes || prefs.focusMinutes, work = undefined) => {
     unlock()
     setDialog(null)
-    return act(async () => {
-      await focus.start({ minutes: Math.min(240, minutes), task: task.id, title: task.title, subject: task.subject })
-      setFocusOpen(true)
-    })
+    const worked = working ? Math.round(spent(timer, Date.now() + focus.offset) / MINUTE) : 0
+    return act(
+      async () => {
+        await focus.start({ minutes: Math.min(240, minutes), work, task: task.id, title: task.title, subject: task.subject })
+        setFocusOpen(true)
+      },
+      worked > 0 ? tr('Je vorige sessie is bewaard: {0}', duration(worked)) : undefined
+    )
   }
   const nextFocus = (next, taskDone) =>
     act(async () => {
@@ -416,11 +430,17 @@ export default function App() {
       if (next === 'focus') selectTab(sections.includes('focus') ? 'focus' : 'home')
       return null
     })
-  const finishTask = (task, { done, note }) =>
+  // Eén regel over waar je bent gebleven: de nieuwe vervangt de vorige.
+  const finishTask = (task, { done, note, hard }) =>
     act(async () => {
-      const noted = note ? { ...task, note: tr('{0}Gebleven bij: {1}', task.note ? `${task.note}\n` : '', note) } : task
+      const mark = tr('Gebleven bij: {0}', '').trim()
+      const rest = task.note.split('\n').filter(line => line && !line.startsWith(mark))
+      const noted = note ? { ...task, note: [...rest, tr('Gebleven bij: {0}', note)].join('\n') } : task
       if (done) await toggle(noted, tasks.data || [])
-      else await saveTasks([noted])
+      else if (note) await saveTasks([noted])
+      const exam = hard && exams.find(e => e.id === task.exam)
+      const again = exam && extraReview(task, exam, today)
+      if (again) await saveTasks([again])
     })
   const stopFocus = () =>
     act(
@@ -432,8 +452,15 @@ export default function App() {
       },
       timer?.phase === 'focus' && spent(timer, Date.now() + focus.offset) >= MINUTE ? tr('Sessie gestopt. Je tijd telt mee.') : undefined
     )
-  const working = timer?.phase === 'focus' && isRunning(timer)
   const calm = prefs.calmFocus && working && peek !== timer.startedAt ? { until: endsAt(timer) } : null
+
+  // Een gedachte die je opzij zet. Staat er een dag of uur in, dan komt ze meteen op de juiste plek.
+  const park = text =>
+    act(async () => {
+      const item = parseQuick(text, { day: '', today, duration: prefs.duration })
+      if (item?.kind === 'event') return saveEvent(item)
+      return saveTasks([item?.date ? item : { title: text, date: '', parked: today }])
+    })
 
   // Vakken, examens en sessies
   const change = async (name, input) => {
@@ -459,31 +486,75 @@ export default function App() {
       }}
     />
   )
-  const saveExam = (exam, plan) =>
+  // `newName`: de naam van een vak dat er samen met het examen bij komt.
+  const saveExam = (exam, plan, newName) =>
     act(
       async () => {
-        const saved = await change('saveExam', exam)
-        if (plan.length > 0) await saveTasks(plan.map(task => ({ ...task, exam: saved.id })))
+        const taken = subjects.map(s => s.color)
+        const free = [0, 1, 2, 3, 4, 5].find(c => !taken.includes(c)) ?? subjects.length % 6
+        const subject = newName ? (await change('saveSubject', { id: `vak-${exam.id}`, name: newName, color: free })).id : exam.subject
+        await change('saveExam', { ...exam, subject })
+        if (plan.length > 0) await saveTasks(plan.map(task => ({ ...task, subject, exam: exam.id })))
+        agenda.reload()
         setDialog(null)
       },
       plan.length > 0 ? tr('Plan bewaard: {0} blokken staan bij je taken', plan.length) : tr('Bewaard')
     )
-  const replanExam = (exam, own) => {
-    const moved = replan(own, { today, examDay: exam.date, weekdays: exam.weekdays })
-    if (moved.length === 0) return setToast({ text: tr('Er is geen studiedag meer voor je examen.') })
-    return act(() => saveTasks(moved), tr('Open blokken opnieuw verdeeld'), () => saveTasks(own.filter(t => !t.done)))
+  // Studieblokken opnieuw verdelen, rond je afspraken en je andere examens. Zonder `only` voor elk examen.
+  const spread = async (list, only, from = today) => {
+    const last = list.map(e => e.date).sort().at(-1)
+    const events = last > today ? await eventsBetween(today, last).catch(() => near || agenda.data?.events || []) : []
+    return replanAll(shownTasks.current, list, { today: from, events, now: Date.now(), prefs, only })
   }
+  const replanExams = async (list = exams, only) => {
+    const moved = await spread(list, only)
+    if (moved.length === 0) return setToast({ text: tr('Je studieplan klopt al.') })
+    const before = shownTasks.current.filter(t => moved.some(m => m.id === t.id))
+    return act(() => saveTasks(moved), tr('{0} opnieuw verdeeld', count(moved.length, 'studieblok', 'studieblokken')), () => saveTasks(before))
+  }
+  // Verandert de datum van een examen, dan schuiven de open blokken mee.
+  const updateExam = async exam => {
+    const old = exams.find(e => e.id === exam.id)
+    const open = shownTasks.current.filter(t => t.exam === exam.id && !t.done)
+    const shift = open.length > 0 && exam.date > today && (old.date !== exam.date || String(old.weekdays) !== String(exam.weekdays))
+    const moved = shift ? await spread(exams.map(e => (e.id === exam.id ? exam : e)), [exam.id]) : []
+    const before = shownTasks.current.filter(t => moved.some(m => m.id === t.id))
+    act(
+      async () => {
+        await change('saveExam', exam)
+        if (moved.length > 0) await saveTasks(moved)
+        agenda.reload()
+        setDialog(null)
+      },
+      moved.length > 0 ? tr('Bewaard, en {0} verschoven', count(moved.length, 'studieblok', 'studieblokken')) : tr('Bewaard'),
+      moved.length > 0 ? async () => {
+        await change('saveExam', old)
+        await saveTasks(before)
+        agenda.reload()
+      } : undefined
+    )
+  }
+  const cleanStudy = open => act(() => deleteTasks(open), tr('{0} opgeruimd', count(open.length, 'studieblok', 'studieblokken')), () => saveTasks(open))
+  // Vragen om jezelf te testen. Wat je tijdens een test doet, telt mee als studietijd als er geen sessie loopt.
+  const cardsOf = subject => cards.filter(c => (subject ? c.subject === subject : !subjects.some(s => s.id === c.subject)))
+  const endQuiz = session => {
+    setDialog(null)
+    if (session.minutes > 0 && !timer) act(() => change('saveSession', { ...session, day: dayKey(new Date(session.start)) }).then(focus.reload))
+  }
+  const deleteCard = card => act(() => change('deleteCards', [card.id]), tr('Vraag verwijderd'), () => change('saveCards', [card]))
   const deleteExam = (exam, open) => {
     setDialog(null)
     act(
       async () => {
         await change('deleteExam', exam.id)
         if (open.length > 0) await deleteTasks(open)
+        agenda.reload()
       },
       tr('{0} verwijderd', exam.title),
       async () => {
         await change('saveExam', exam)
         if (open.length > 0) await saveTasks(open)
+        agenda.reload()
       }
     )
   }
@@ -491,19 +562,20 @@ export default function App() {
   // Afspraken buiten de maand die je bekijkt: voor een vrij moment, je dagplan en je studieplan.
   const eventsBetween = (fromDay, toDay) => call('agenda', { fromDay, toDay, once: true }).then(data => placed(data).events)
   const [near, setNear] = useState(null)
-  const span = { day: 3, newExam: 180 }[dialog?.type]
+  const span = { day: 3, newExam: 180, exam: 180 }[dialog?.type]
   useEffect(() => {
     setNear(null)
     if (span) eventsBetween(today, addDays(today, span)).then(setNear, () => {})
   }, [span, today])
 
   const busy = agenda.loading || tasks.loading || news.loading || mail.loading
-  const close = () => setDialog(null)
+  const close = () => setDialog(open => open?.back || null) // na een blok ben je terug bij je examen
   const openSettings = page => setDialog({ type: 'settings', page })
   const newEvent = event => setDialog({ type: 'event', event: { date: day, ...event } })
   const planDetails = item =>
     item?.kind === 'task' ? setDialog({ type: 'task', task: { title: item.title, date: item.date, repeat: item.repeat || '' } }) : newEvent(item)
-  const editEvent = event => setDialog({ type: 'event', event: event.form, on: event.on })
+  const editEvent = event =>
+    setDialog(event.form.exam ? { type: 'exam', id: event.form.exam } : { type: 'event', event: event.form, on: event.on })
   const selectTab = next => {
     setPicked(next)
     if (pageFromUrl() !== next) window.location.hash = next
@@ -563,6 +635,8 @@ export default function App() {
             <NowCard
               agenda={agenda}
               tasks={tasks}
+              exams={exams}
+              onExam={exam => setDialog({ type: 'exam', id: exam.id })}
               sessions={sessions}
               focus={focus}
               prefs={prefs}
@@ -627,6 +701,10 @@ export default function App() {
         actions={taskActions}
         full={!compact && tab === 'tasks'}
         onPlan={planDay}
+        exams={exams}
+        onExam={exam => setDialog({ type: 'exam', id: exam.id })}
+        onReplan={() => replanExams()}
+        onClean={cleanStudy}
         onAdd={quickAdd}
         onDetails={item =>
           item?.kind === 'event' ? newEvent(item) : setDialog({ type: 'task', task: { title: item?.title || '', date: item?.date || '', repeat: item?.repeat || '' } })
@@ -647,11 +725,14 @@ export default function App() {
         onOpen={() => setFocusOpen(true)}
         onExam={exam => setDialog({ type: 'exam', id: exam.id })}
         onNewExam={() => setDialog({ type: 'newExam' })}
+        onReplan={() => replanExams()}
+        onClean={cleanStudy}
+        onSession={session => setDialog({ type: 'session', session })}
         onSubject={({ id, name, color }) => setNewSubject({ subject: { id, name, color } })}
         onNewSubject={askSubject}
-        onDeleteSession={session =>
-          act(() => change('deleteSession', session.start).then(focus.reload), tr('Sessie verwijderd'), () => change('saveSession', session).then(focus.reload))
-        }
+        onDeck={subject => setDialog({ type: 'deck', subject })}
+        onTest={subject => setDialog({ type: 'quiz', subject })}
+        onNewCards={subject => setDialog({ type: 'newCards', subject })}
       />
     ),
     news: () => (
@@ -911,8 +992,11 @@ export default function App() {
             now={now}
             tasks={tasks.data}
             events={near || agenda.data?.events || []}
+            exams={exams}
             sessions={sessions}
             prefs={prefs}
+            spread={(only, from) => spread(exams, only, from)}
+            onEvent={event => act(() => saveEvent(event))}
             onSave={savePlan}
             onClose={close}
           />
@@ -967,10 +1051,63 @@ export default function App() {
           <NewExam
             today={today}
             now={now}
-            busyOn={key => eventsOnDay(near || agenda.data?.events || [], key).length}
+            events={near || agenda.data?.events || NOTHING}
+            tasks={tasks.data || NOTHING}
+            exams={exams}
+            prefs={prefs}
             onSave={saveExam}
             onNewSubject={askSubject}
             onClose={close}
+          />
+        )}
+        {dialog?.type === 'session' && (
+          <SessionDialog
+            session={dialog.session}
+            now={now}
+            onSave={async session => {
+              const old = dialog.session.start
+              const saved = await act(async () => {
+                await change('saveSession', session)
+                if (old && old !== session.start) await change('deleteSession', old)
+                focus.reload()
+              }, old ? undefined : tr('Studietijd toegevoegd'))
+              if (saved) close()
+              return saved
+            }}
+            onDelete={session => {
+              close()
+              act(() => change('deleteSession', session.start).then(focus.reload), tr('Sessie verwijderd'), () => change('saveSession', session).then(focus.reload))
+            }}
+            onNewSubject={askSubject}
+            onClose={close}
+          />
+        )}
+        {dialog?.type === 'deck' && (
+          <DeckDialog
+            subject={dialog.subject}
+            cards={cardsOf(dialog.subject)}
+            onTest={() => setDialog({ type: 'quiz', subject: dialog.subject })}
+            onNew={() => setDialog({ type: 'newCards', subject: dialog.subject })}
+            onSave={card => act(() => change('saveCards', [card]))}
+            onDelete={deleteCard}
+            onClose={close}
+          />
+        )}
+        {dialog?.type === 'newCards' && (
+          <NewCards
+            subject={dialog.subject}
+            onSave={async (list, subject) => (await act(() => change('saveCards', list), tr('{0} bewaard', count(list.length, 'vraag', 'vragen')))) && (setDialog({ type: 'deck', subject }), true)}
+            onNewSubject={askSubject}
+            onClose={close}
+          />
+        )}
+        {dialog?.type === 'quiz' && (
+          <Quiz
+            cards={cardsOf(dialog.subject)}
+            subject={dialog.subject}
+            today={today}
+            onGrade={(card, known) => act(() => change('gradeCard', { id: card.id, known }))}
+            onClose={endQuiz}
           />
         )}
         {dialog?.type === 'exam' && exams.some(e => e.id === dialog.id) && (
@@ -979,10 +1116,13 @@ export default function App() {
             tasks={tasks.data || []}
             today={today}
             now={now}
-            onTask={taskActions.onEdit}
-            onReplan={replanExam}
+            onTask={task => setDialog({ type: 'task', task, back: dialog })}
+            onReplan={form => replanExams(exams.map(e => (e.id === form.id ? form : e)), [form.id])}
+            onClean={cleanStudy}
             onDelete={deleteExam}
-            onSave={exam => saveExam(exam, [])}
+            onSave={updateExam}
+            cards={dueCards(cards, today).filter(c => c.subject && c.subject === exams.find(e => e.id === dialog.id).subject).length}
+            onTest={subject => setDialog({ type: 'quiz', subject })}
             onNewSubject={askSubject}
             onClose={close}
           />
@@ -1011,11 +1151,13 @@ export default function App() {
             connected={{ exam: exams.length > 0, agenda: settings.calendars.length > 0, mail: Boolean(settings.mail), notices: false }}
             onPrefs={setPrefs}
             onTasks={async titles => {
-              const list = titles.map((title, i) => ({ id: crypto.randomUUID(), title, note: '', date: today, done: '', important: false, top: today, rank: i + 1 }))
+              const items = titles.map(title => ({ id: crypto.randomUUID(), note: '', ...(parseQuick(title, { day: today, today, duration: prefs.duration }) || { kind: 'task', title, date: today }) }))
+              const list = items.filter(item => item.kind === 'task').map((task, i) => ({ ...task, done: '', important: false, ...(task.date === today && { top: today, rank: i + 1 }) }))
               return (await act(async () => {
-                await saveTasks(list)
+                if (list.length > 0) await saveTasks(list)
+                for (const event of items.filter(item => item.kind === 'event')) await saveEvent(event)
                 setPrefs({ plannedDay: today })
-              })) && list
+              })) && list.filter(t => t.date === today)
             }}
             onOpen={key => (key === 'exam' ? setDialog({ type: 'newExam' }) : openSettings(key))}
             onStart={task => {
@@ -1036,7 +1178,7 @@ export default function App() {
             onNext={nextFocus}
             onStep={(task, index) => act(() => saveTasks([{ ...task, steps: task.steps.map((s, i) => (i === index ? { ...s, done: !s.done } : s)) }]))}
             onFinishTask={finishTask}
-            onPark={title => act(() => saveTasks([{ title, date: '' }]))}
+            onPark={park}
             onAction={(action, minutes) => act(() => focus.act(action, minutes))}
             onStop={stopFocus}
           />
