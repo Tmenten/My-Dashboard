@@ -1,3 +1,4 @@
+import { scroller } from './scroller'
 import { tr } from '../shared/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { addDays, dayKey, fromKey, mondayOf, placeInZone } from '../shared/dates'
@@ -690,7 +691,7 @@ export default function App() {
     setPicked(next)
     if (pageFromUrl() !== next) window.location.hash = next
     if (next === 'home') setDay(today)
-    window.scrollTo(0, 0)
+    scroller().scrollTo(0, 0)
   }
   // Waar een melding je brengt: een onderdeel, je sessie, of het plannen en afsluiten van je dag.
   const planDay = part => setDialog({ type: 'day', part })
@@ -753,9 +754,16 @@ export default function App() {
     if (!timer) document.title = tab === 'home' ? tr('Mijn Dashboard') : `${TABS[tab].label} | ${tr('Mijn Dashboard')}`
   }, [tab, !timer])
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    const box = scroller()
+    const onScroll = () => setScrolled(box.scrollTop > 12)
+    // Het toetsenbord kan de hele pagina opschuiven. Zet haar terug zodra het dicht is.
+    const settle = () => window.scrollY && !document.activeElement?.matches('input, textarea, select') && window.scrollTo(0, 0)
+    box.addEventListener('scroll', onScroll, { passive: true })
+    window.visualViewport?.addEventListener('resize', settle)
+    return () => {
+      box.removeEventListener('scroll', onScroll)
+      window.visualViewport?.removeEventListener('resize', settle)
+    }
   }, [])
   const openDay = key => {
     close()

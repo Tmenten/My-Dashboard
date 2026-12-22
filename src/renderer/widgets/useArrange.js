@@ -1,3 +1,4 @@
+import { scroller } from '../scroller'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 const HOLD = 450 // zo lang drukken opent de bewerkstand
@@ -57,7 +58,7 @@ export function useArrange({ items, editing, onEdit, onOrder }) {
         const wide = box.scrollHeight > box.clientHeight + 1 && getComputedStyle(box).overflowY !== 'visible'
         const speed = d.y < 90 ? -9 : d.y > innerHeight - 110 ? 9 : 0
         if (!speed) return
-        ;(wide ? box : window).scrollBy(0, speed)
+        ;(wide ? box : scroller()).scrollBy(0, speed)
         follow()
       }, 16)
     }
