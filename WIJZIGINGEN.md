@@ -1,5 +1,12 @@
 # Wat er nieuw is
 
+## 3.0.1
+
+- Opgelost: na een update kon de app vastlopen op gegevens die je toestel nog van de vorige versie bewaarde. "Opnieuw openen" begint nu ook altijd met een schone lei.
+- Is je sessie of je pauze voorbij terwijl je op een andere pagina zit, dan kleurt de balk onderaan geel en zegt ze wat er nu komt.
+- Op een telefoon raken de knoppen bovenaan het paneel eronder niet meer.
+- Vegen werkt ook op een toestel met een aanraakscherm én een muis, zoals een iPad met toetsenbord.
+
 ## 3.0
 
 - E-mail: open bijlagen, stuur ze zelf mee en stuur mails door. Schrijf je over een bijlage die er niet bij zit, dan waarschuwt de app.

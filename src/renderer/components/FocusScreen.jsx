@@ -361,12 +361,13 @@ export function FocusPill({ focus, onOpen }) {
   const now = useClock(focus)
   const done = timer.phase === 'done'
   const text = done ? tr('Klaar') : timer.length ? clock(left(timer, now), false) : clock(spent(timer, now), true)
-  const name = (done ? timer.was : timer.phase) === 'break' ? tr('Pauze') : timer.title || tr('Focus')
+  const rest = (done ? timer.was : timer.phase) === 'break'
+  const name = done ? (rest ? tr('Je pauze is voorbij') : tr('Tijd voor pauze')) : rest ? tr('Pauze') : timer.title || tr('Focus')
   useEffect(() => {
     document.title = `${text} ${name}`
   }, [text, name])
   return (
-    <button className="focus-pill glass" aria-label={tr('Focus openen: {0}, {1}', name, text)} onClick={onOpen}>
+    <button className="focus-pill glass" data-done={done || undefined} aria-label={tr('Focus openen: {0}, {1}', name, text)} onClick={onOpen}>
       <i className={isRunning(timer) ? 'live' : undefined} />
       <b>{text}</b>
       <span>{!isRunning(timer) && !done ? tr('Gepauzeerd') : name}</span>

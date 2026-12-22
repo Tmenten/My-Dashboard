@@ -38,6 +38,17 @@ async function checkOffline(browser, url, owner) {
   await page.waitForFunction(() => Object.keys(localStorage).some(key => key.startsWith('laatst:tasks')))
   assert.ok(!(await kept()).some(name => /mail|message/.test(name)), 'e-mail hoort niet op het toestel te blijven')
 
+  // Na een update staat er nog een antwoord van de vorige versie, zonder de nieuwe velden. Daar mag niets op stuklopen.
+  await page.waitForFunction(() => Object.keys(localStorage).some(key => key.startsWith('laatst:study')))
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage).filter(k => k.startsWith('laatst:'))) {
+      localStorage.setItem(key, JSON.stringify({ at: Date.now(), data: {} }))
+    }
+  })
+  await page.reload()
+  await page.locator('.widget').getByText('Verjaardag Noor').waitFor()
+  await page.waitForFunction(() => Object.keys(localStorage).filter(k => /^laatst:(tasks|study|agenda)/.test(k)).every(k => 'version' in JSON.parse(localStorage.getItem(k))))
+
   await page.context().setOffline(true)
   await page.reload()
   await page.getByText(/Geen verbinding\. .*Je ziet je gegevens van/).waitFor()

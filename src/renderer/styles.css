@@ -260,7 +260,8 @@ main { flex: 1; display: grid; gap: 1rem; min-height: 0; }
 .postpone span { display: none; }
 /* Vegen over een rij: de rij schuift mee en eronder komt wat er gebeurt als je loslaat */
 .task, .messages > li { position: relative; }
-@media (pointer: coarse) { .task, .messages > li { touch-action: pan-y; } }
+/* Altijd, ook op een toestel met een aanraakscherm én een muis: anders neemt de browser de veeg over. */
+.task, .messages > li { touch-action: pan-y pinch-zoom; }
 [data-swiping] > button:active:not(:disabled), :is(.task, .messages > li) > button { transform: translateX(var(--swipe, 0)); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1); }
 [data-swiping] > button { transition: none; }
 [data-swipe] { overflow: clip; }
@@ -878,6 +879,8 @@ button.slot:active:not(:disabled) { transform: none; }
 .focus-pill:active:not(:disabled) { transform: translateX(-50%) scale(0.97); }
 .focus-pill i { flex: none; width: 0.7rem; height: 0.7rem; border-radius: 50%; box-shadow: inset 0 0 0 2px #ffc83d; }
 .focus-pill .live { background: #ffc83d; }
+.focus-pill[data-done] { background: #ffc83d; color: #14304a; font-weight: 600; }
+.focus-pill[data-done] i { display: none; }
 .focus-pill b { font-variant-numeric: tabular-nums; }
 .focus-pill span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.93rem; }
 .app:has(.focus-pill) .toast { margin-bottom: 3.6rem; }
@@ -927,7 +930,7 @@ button.slot:active:not(:disabled) { transform: none; }
     pointer-events: none;
   }
   .app { display: block; height: auto; max-width: 44rem; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 0.75rem) 1rem calc(env(safe-area-inset-bottom) + 6.5rem); }
-  .top { align-items: flex-start; padding: 0 0.35rem 0.9rem; }
+  .top { align-items: flex-start; min-height: 3.7rem; padding: 0 0.35rem 0.9rem; }
   .top > div:first-child { min-width: 0; padding-right: 9rem; }
   .top h1 { padding-top: 0.15rem; font-size: clamp(1.05rem, calc(11vw - 1.05rem), 2.1rem); overflow-wrap: break-word; }
   .top .brief { margin-right: -9rem; padding-top: 0.5rem; }

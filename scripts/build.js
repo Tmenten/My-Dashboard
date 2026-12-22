@@ -31,7 +31,7 @@ async function build() {
       target: 'chrome130',
       jsx: 'automatic',
       minify: true,
-      define: { 'process.env.NODE_ENV': '"production"' }
+      define: { 'process.env.NODE_ENV': '"production"', APP_VERSION: JSON.stringify(pkg.version) }
     })
   ])
 
