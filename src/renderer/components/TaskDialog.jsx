@@ -67,6 +67,8 @@ function Steps({ steps, onChange }) {
 
 export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, onNewSubject, onFocus, onClose }) {
   const [form, setForm] = useState({ title: '', note: '', date: '', done: '', important: false, repeat: '', steps: [], ...task })
+  const [busy, setBusy] = useState(false)
+  const [id] = useState(() => task.id || crypto.randomUUID()) // lukt bewaren pas de tweede keer, dan blijft het één taak
   const set = changes => setForm(old => ({ ...old, ...changes }))
   // Een andere datum of herhaling begint de reeks opnieuw vanaf die dag.
   const setDate = date => set({ date, since: date })
@@ -77,12 +79,14 @@ export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, 
     [tr('Ooit'), '']
   ]
   return (
-    <Dialog title={task.id ? tr('Taak wijzigen') : tr('Nieuwe taak')} onClose={onClose} form="task-form">
+    <Dialog title={task.id ? tr('Taak wijzigen') : tr('Nieuwe taak')} onClose={onClose} form="task-form" busy={busy}>
       <form
         id="task-form"
-        onSubmit={event => {
+        onSubmit={async event => {
           event.preventDefault()
-          onSave(form)
+          if (busy) return
+          setBusy(true)
+          if (!(await onSave({ ...form, id }))) setBusy(false)
         }}
       >
         <div className="group">
@@ -91,7 +95,7 @@ export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, 
             placeholder={tr('Wat moet je doen?')}
             value={form.title}
             onChange={e => set({ title: e.target.value })}
-            autoFocus={!task.id}
+            data-autofocus={!task.id || undefined} 
             required
             maxLength={200}
           />

@@ -118,7 +118,7 @@ export default function Search({ now, news, prefs, hasMail, onEvent, onDay, onTa
             placeholder={tr('Afspraak, taak, e-mail of nieuws')}
             value={text}
             onChange={event => setText(event.target.value)}
-            autoFocus
+            data-autofocus
             autoComplete="off"
             autoCorrect="off"
             enterKeyHint="search"

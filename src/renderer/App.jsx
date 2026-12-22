@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { addDays, dayKey, mondayOf, placeInZone } from '../shared/dates'
 import { addMinutes, parseQuick } from '../shared/quick'
 import { cleanPrefs } from '../shared/prefs'
+import { isEvening } from '../shared/dayplan'
 import { MINUTE, breakAfter, duration, endsAt, isRunning, spent } from '../shared/focus'
 import { dueCards } from '../shared/cards'
 import { findSlot } from '../shared/slots'
@@ -27,6 +28,7 @@ import { DeckDialog, NewCards, Quiz } from './components/Cards.jsx'
 import { Compose, ReadAll } from './components/Compose.jsx'
 import DayDialog from './components/DayDialog.jsx'
 import { Trouble } from './components/Dialog.jsx'
+import Empty from './components/Empty.jsx'
 import EventDialog from './components/EventDialog.jsx'
 import { ExamDetails, NewExam } from './components/ExamDialog.jsx'
 import FocusPage from './components/FocusPage.jsx'
@@ -41,6 +43,7 @@ import Problems from './components/Problems.jsx'
 import Search from './components/Search.jsx'
 import Settings from './components/Settings.jsx'
 import SessionDialog from './components/SessionDialog.jsx'
+import Shortcuts from './components/Shortcuts.jsx'
 import SubjectDialog from './components/SubjectDialog.jsx'
 import TaskDialog from './components/TaskDialog.jsx'
 import Tasks from './components/Tasks.jsx'
@@ -82,6 +85,8 @@ export default function App() {
   const [stamp, setStamp] = useState(0) // telt mee met verversen, voor widgets die zelf laden
   const [online, setOnline] = useState(true)
   const [toast, setToast] = useState(null)
+  const [held, setHeld] = useState(false) // je wijst de melding aan: dan blijft ze staan
+  const [scrolled, setScrolled] = useState(false)
   const [welcome, setWelcome] = useState(false)
   const compact = useCompact()
   const refreshedAt = useRef(Date.now())
@@ -221,26 +226,35 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [started])
 
-  // Cmd + K of / opent het zoeken
+  // Sneltoetsen: zie Shortcuts.jsx. Terwijl je typt of een venster open is, doen ze niets.
+  const keys = useRef({})
   const ready = Boolean(settings)
   useEffect(() => {
     const onKey = event => {
       if (!ready) return
-      const typing = event.target.matches?.('input, textarea, select')
-      const wanted = (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) || (event.key === '/' && !typing)
-      if (!wanted || document.querySelector('dialog[open]')) return
+      if (event.defaultPrevented || event.repeat || document.querySelector('dialog[open]')) return
+      const typing = event.target.matches?.('input, textarea, select, [contenteditable]')
+      const key = event.key.toLowerCase()
+      const command = event.metaKey || event.ctrlKey
+      const run = command ? !event.altKey && !event.shiftKey && (key === 'k' || !typing) && keys.current[`cmd+${key}`] : !typing && !event.altKey && keys.current[key]
+      if (!run) return
       event.preventDefault()
-      setDialog({ type: 'search' })
+      run()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [ready])
 
   useEffect(() => {
-    if (!toast || (toast.error && dialog)) return undefined // een fout blijft staan zolang je venster open is
-    const timer = setTimeout(() => setToast(null), 7000)
+    if (!toast || held || (toast.error && dialog)) return undefined // een fout blijft staan zolang je venster open is
+    const timer = setTimeout(() => setToast(null), toast.undo ? 12000 : 7000)
     return () => clearTimeout(timer)
-  }, [toast, dialog])
+  }, [toast, held, dialog])
+  const undoLast = () => {
+    setToast(null)
+    setHeld(false)
+    toast.undo()
+  }
 
   // Voert iets uit en meldt het onderaan, met een knop om het terug te draaien.
   const act = async (action, text, undo) => {
@@ -263,9 +277,16 @@ export default function App() {
   }
   const setPrefs = (changes, sent = changes) => {
     edits.current++
+    const before = prefs
     setSettings(s => ({ ...s, prefs: { ...s.prefs, ...changes } }))
     act(async () => {
-      await call('savePrefs', sent)
+      try {
+        await call('savePrefs', sent)
+      } catch (error) {
+        // Niet bewaard: toon weer wat er echt staat, behalve wat je intussen opnieuw koos.
+        setSettings(s => ({ ...s, prefs: { ...s.prefs, ...Object.fromEntries(Object.keys(changes).filter(k => s.prefs[k] === changes[k]).map(k => [k, before[k]])) } }))
+        throw error
+      }
       if ('mailCount' in changes) mail.reload()
     })
   }
@@ -519,7 +540,7 @@ export default function App() {
     const shift = open.length > 0 && exam.date > today && (old.date !== exam.date || String(old.weekdays) !== String(exam.weekdays))
     const moved = shift ? await spread(exams.map(e => (e.id === exam.id ? exam : e)), [exam.id]) : []
     const before = shownTasks.current.filter(t => moved.some(m => m.id === t.id))
-    act(
+    return act(
       async () => {
         await change('saveExam', exam)
         if (moved.length > 0) await saveTasks(moved)
@@ -577,6 +598,7 @@ export default function App() {
   const editEvent = event =>
     setDialog(event.form.exam ? { type: 'exam', id: event.form.exam } : { type: 'event', event: event.form, on: event.on })
   const selectTab = next => {
+    setToast(old => (old?.error ? old : null)) // een melding hoort bij de pagina waar je was
     setPicked(next)
     if (pageFromUrl() !== next) window.location.hash = next
     if (next === 'home') setDay(today)
@@ -619,6 +641,25 @@ export default function App() {
       }
     )
   }
+  keys.current = {
+    'cmd+k': () => setDialog({ type: 'search' }),
+    '/': () => setDialog({ type: 'search' }),
+    ...(toast?.undo && { 'cmd+z': undoLast }),
+    n: () => setDialog({ type: 'task', task: { date: tab === 'agenda' ? day : today } }),
+    a: () => newEvent({}),
+    f: () => (timer ? setFocusOpen(true) : selectTab(sections.includes('focus') ? 'focus' : 'home')),
+    p: () => planDay(isEvening(now) ? 'close' : 'plan'),
+    '?': () => setDialog({ type: 'shortcuts' }),
+    ...Object.fromEntries(['home', ...sections].map((id, i) => [String(i + 1), () => selectTab(id)]))
+  }
+  useEffect(() => {
+    if (!timer) document.title = tab === 'home' ? tr('Mijn Dashboard') : `${TABS[tab].label} | ${tr('Mijn Dashboard')}`
+  }, [tab, !timer])
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
   const openDay = key => {
     close()
     if (sections.includes('agenda')) selectTab('agenda')
@@ -699,7 +740,6 @@ export default function App() {
         today={today}
         duration={prefs.duration}
         actions={taskActions}
-        full={!compact && tab === 'tasks'}
         onPlan={planDay}
         exams={exams}
         onExam={exam => setDialog({ type: 'exam', id: exam.id })}
@@ -787,7 +827,7 @@ export default function App() {
             />
           </>
         ) : (
-          <p className="quiet">{tr('Kies links een e-mail om hem hier te lezen.')}</p>
+          <Empty icon="mail">{tr('Kies links een e-mail om hem hier te lezen.')}</Empty>
         )}
       </section>
     )
@@ -814,19 +854,14 @@ export default function App() {
   return (
     <Trouble.Provider value={toast?.error ? toast.text : null}>
     <Subjects value={subjects}>
-      <div className="app">
+      <div className="app" data-scrolled={scrolled || undefined}>
         <header className="top">
           <div>
             {tab === 'home' || (tab === 'agenda' && compact) ? (
               <>
                 <h1>
-                  {!compact && prefs.name && day === today ? `${greeting(now.getHours())} ${prefs.name}` : dayName(day, now)} <span>{fullDay(day)}</span>
+                  {tab === 'home' && day === today ? `${greeting(now.getHours())} ${prefs.name}`.trim() : dayName(day, now)} <span>{fullDay(day)}</span>
                 </h1>
-                {tab === 'home' && compact && prefs.name && (
-                  <p className="brief">
-                    {greeting(now.getHours())} {prefs.name}.
-                  </p>
-                )}
                 {agenda.data && tab !== 'home' && (
                   <Brief
                     events={agenda.data.events}
@@ -888,7 +923,7 @@ export default function App() {
           </p>
         )}
 
-        <main className={compact ? undefined : 'page'} data-page={tab}>
+        <main tabIndex={-1} className={compact ? undefined : 'page'} data-page={tab}>
           {settings && calm && (tab === 'mail' || tab === 'news') ? (
             <section className="panel calm">
               <h2>{timer.title || tr('Je bent aan het focussen')}</h2>
@@ -912,22 +947,24 @@ export default function App() {
 
         {timer && settings && <FocusPill focus={focus} onOpen={() => setFocusOpen(true)} />}
 
-        {toast && (
-          <div className="toast glass" role="status">
-            <span>{toast.text}</span>
-            {toast.undo && (
-              <button
-                className="text"
-                onClick={() => {
-                  setToast(null)
-                  toast.undo()
-                }}
-              >
-                {tr('Ongedaan maken')}
-              </button>
-            )}
-          </div>
-        )}
+        <div role="status">
+          {toast && (
+            <div
+              className="toast glass"
+              onPointerEnter={event => event.pointerType === 'mouse' && setHeld(true)}
+              onPointerLeave={() => setHeld(false)}
+              onFocus={() => setHeld(true)}
+              onBlur={() => setHeld(false)}
+            >
+              <span>{toast.text}</span>
+              {toast.undo && (
+                <button className="text" onClick={undoLast}>
+                  {tr('Ongedaan maken')}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
 
         {compact && settings && (
           <nav className="tabbar glass" aria-label={tr('Onderdelen')}>
@@ -963,7 +1000,9 @@ export default function App() {
             today={today}
             onClose={close}
             onSave={async task => {
-              if (await act(() => saveTasks([task], [dialog.task]), !task.id && tr('Taak toegevoegd'))) close()
+              const saved = await act(() => saveTasks([task], [dialog.task]), !dialog.task.id && tr('Taak toegevoegd'))
+              if (saved) close()
+              return saved
             }}
             onDelete={list => {
               close()
@@ -1140,8 +1179,9 @@ export default function App() {
             onClose={close}
           />
         )}
+        {dialog?.type === 'shortcuts' && <Shortcuts sections={sections.map(id => TABS[id].label)} onClose={close} />}
         {dialog?.type === 'settings' && (
-          <Settings settings={settings} start={dialog.page} onPrefs={setPrefs} onChange={settingsChanged} onClose={close} />
+          <Settings settings={settings} start={dialog.page} onPrefs={setPrefs} onChange={settingsChanged} onShortcuts={() => setDialog({ type: 'shortcuts', back: dialog })} onClose={close} />
         )}
         {subjectDialog}
         {welcome && settings && (

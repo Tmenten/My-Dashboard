@@ -1,5 +1,5 @@
 import { tr } from '../../shared/i18n'
-import { useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { KINDS, heading } from '../widgets/content.jsx'
 import { useArrange } from '../widgets/useArrange'
 import { WeatherDetails } from '../widgets/weather.jsx'
@@ -18,9 +18,16 @@ function Widget({ widget, home, editing, onRemove }) {
       {head.info > 0 && <span>{head.info}</span>}
     </>
   )
+  const body = useRef(null)
+  // Regels die niet meer passen, staan buiten beeld en horen dan ook niet in de tabvolgorde.
+  useLayoutEffect(() => {
+    for (const list of body.current.querySelectorAll('ul')) {
+      for (const row of list.children) row.inert = row.offsetLeft - list.offsetLeft >= list.clientWidth
+    }
+  })
   return (
     <section className="widget" data-widget={widget.id} data-kind={widget.type} data-size={widget.size} aria-label={name}>
-      <div className="widget-body" inert={editing}>
+      <div className="widget-body" ref={body} inert={editing}>
         {widget.type !== 'link' && (
           <header>
             <h2>{head.onOpen ? <button onClick={head.onOpen}>{label}</button> : <span className="static">{label}</span>}</h2>
@@ -51,6 +58,25 @@ export default function Home({ items, top, onChange, onRemoved, ...given }) {
   const [open, setOpen] = useState(null) // { widget } aanpassen, { add } kiezen, { weather } bekijken
   const { grid, shown, wasDragged } = useArrange({ items, editing, onEdit: () => setEditing(true), onOrder: onChange })
   const close = () => setOpen(null)
+  const page = useRef(null)
+  const wasEditing = useRef(false)
+  useEffect(() => {
+    if (editing === wasEditing.current) return undefined
+    wasEditing.current = editing
+    if (!editing) return page.current.querySelector('.edit-home')?.focus({ preventScroll: true })
+    page.current.querySelector('.edit-bar .tinted').focus({ preventScroll: true })
+    return undefined
+  }, [editing])
+  useEffect(() => {
+    if (!editing) return undefined
+    const onKey = event => {
+      if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
+      event.preventDefault()
+      setEditing(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [editing])
   const home = { ...given, onConfigure: widget => setOpen({ widget }), onWeather: weather => setOpen({ weather }) }
   const remove = id => {
     close()
@@ -66,20 +92,20 @@ export default function Home({ items, top, onChange, onRemoved, ...given }) {
   }
 
   return (
-    <div className={editing ? 'home-page editing' : 'home-page'}>
+    <div ref={page} className={editing ? 'home-page editing' : 'home-page'}>
       <div inert={editing}>{top}</div>
       {editing && (
-        <div className="edit-bar">
-          <button className="glass" onClick={() => setOpen({ add: true })}>
+        <div className="edit-bar glass">
+          <button aria-label={tr('Widget toevoegen')} onClick={() => setOpen({ add: true })}>
             <Icon name="plus" />
             {tr('Widget')}
           </button>
-          <button className="glass tinted" onClick={() => setEditing(false)}>
+          <p>{tr('Sleep om te verplaatsen, tik om aan te passen.')}</p>
+          <button className="tinted" onClick={() => setEditing(false)}>
             {tr('Klaar')}
           </button>
         </div>
       )}
-      {editing && <p className="edit-hint">{tr('Sleep om te verplaatsen, tik om aan te passen.')}</p>}
       <div
         className="widgets"
         ref={grid}
@@ -94,7 +120,14 @@ export default function Home({ items, top, onChange, onRemoved, ...given }) {
         ))}
       </div>
       {!editing && (
-        <button className="edit-home" onClick={() => setEditing(true)}>
+        <button
+          className="edit-home"
+          onClick={() => {
+            setEditing(true)
+            const scroller = page.current.closest('main')
+            for (const box of [window, scroller]) box.scrollTo({ top: 0, behavior: 'smooth' })
+          }}
+        >
           {items.length > 0 ? tr('Home aanpassen') : tr('Widgets toevoegen')}
         </button>
       )}
@@ -104,6 +137,7 @@ export default function Home({ items, top, onChange, onRemoved, ...given }) {
           widget={open.widget}
           isNew={Boolean(open.add)}
           onClose={close}
+          place={[items.findIndex(w => w.id === open.widget?.id) + 1, items.length]}
           onMove={move}
           onRemove={remove}
           onSave={widget => {

@@ -80,6 +80,7 @@ async function main() {
     await desk.getByRole('button', { name: 'Opslaan' }).click()
     await calendar.locator('.week-column').nth(6).locator('.block', { hasText: 'Brunch' }).waitFor()
     await goTo('Taken')
+    await desk.locator('.page .task-lists summary').click()
     await desk.locator('.page .task-lists').getByText('Melk kopen').waitFor()
     await goTo('Nieuws')
     await desk.locator('.page').getByRole('button', { name: 'Nieuwssite toevoegen' }).waitFor() // de back-up had geen nieuws

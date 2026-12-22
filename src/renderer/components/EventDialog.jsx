@@ -53,7 +53,7 @@ export default function EventDialog({ event, on, duration, onClose, onSaved, onD
         id="event-form"
         onSubmit={e => {
           e.preventDefault()
-          save(form)
+          if (!busy) save(form)
         }}
       >
         {error && (
@@ -62,7 +62,7 @@ export default function EventDialog({ event, on, duration, onClose, onSaved, onD
           </p>
         )}
         <div className="group">
-          <input {...field('title')} aria-label={tr('Wat')} placeholder={tr('Titel')} autoFocus={!event.id} required maxLength={200} />
+          <input {...field('title')} aria-label={tr('Wat')} placeholder={tr('Titel')} data-autofocus={!event.id || undefined} required maxLength={200} />
           <input {...field('location')} aria-label={tr('Locatie')} placeholder={tr('Locatie')} maxLength={200} />
         </div>
         <div className="group">

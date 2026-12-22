@@ -5,13 +5,16 @@ import Swatches from './Swatches.jsx'
 
 export default function SubjectDialog({ subject, onSave, onDelete, onClose }) {
   const [form, setForm] = useState({ name: '', color: 0, ...subject })
+  const [busy, setBusy] = useState(false)
   return (
-    <Dialog title={subject.id ? tr('Vak of project') : tr('Nieuw vak of project')} onClose={onClose} form="subject-form">
+    <Dialog busy={busy} title={subject.id ? tr('Vak of project') : tr('Nieuw vak of project')} onClose={onClose} form="subject-form">
       <form
         id="subject-form"
-        onSubmit={event => {
+        onSubmit={async event => {
           event.preventDefault()
-          onSave(form)
+          if (busy) return
+          setBusy(true)
+          if (!(await onSave(form))) setBusy(false)
         }}
       >
         <div className="group">
@@ -20,7 +23,7 @@ export default function SubjectDialog({ subject, onSave, onDelete, onClose }) {
             placeholder={tr('Bv. Biologie of Verbouwing')}
             value={form.name}
             onChange={e => setForm({ ...form, name: e.target.value })}
-            autoFocus={!subject.id}
+            data-autofocus={!subject.id || undefined}
             required
             maxLength={60}
           />

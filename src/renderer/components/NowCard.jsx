@@ -5,7 +5,7 @@ import { duration } from '../../shared/focus'
 import { examNear } from '../../shared/studyplan'
 import { currentMoment } from '../../shared/slots'
 import { groupTasks } from '../../shared/tasks'
-import { time } from '../format'
+import { count, time } from '../format'
 import { SubjectTag } from '../subjects.jsx'
 import Icon from './Icon.jsx'
 
@@ -52,6 +52,8 @@ export default function NowCard({ agenda, tasks, exams, onExam, sessions, focus,
   const wanted = task?.minutes || prefs.focusMinutes
   const minutes = limit >= SHORTEST ? Math.min(wanted, limit) : wanted
   const { timer } = focus
+  // 's Avonds na je dag is afronden belangrijker dan nog een taak beginnen.
+  const late = !timer && !busy && dayPhase(now, prefs) === 'evening' && now.getHours() >= prefs.dayEnd
 
   const phase = dayPhase(now, prefs)
   // Je dag is voorbij: geen startknop meer, wel wat er morgen als eerste komt.
@@ -135,6 +137,16 @@ export default function NowCard({ agenda, tasks, exams, onExam, sessions, focus,
               {tr('Openen')}
             </button>
           </>
+        ) : late ? (
+          <>
+            <div>
+              <small>{tr('Vandaag')}</small>
+              <strong>{open.length > 0 ? tr('Nog open: {0}', count(open.length, 'taak', 'taken')) : tr('Alles is klaar. Goed gedaan.')}</strong>
+            </div>
+            <button className="start" onClick={() => onPlan('close')}>
+              {tr('Dag afsluiten')}
+            </button>
+          </>
         ) : task ? (
           <>
             <button className="now-task" onClick={onChoose} title={tr('Iets anders kiezen')}>
@@ -166,7 +178,12 @@ export default function NowCard({ agenda, tasks, exams, onExam, sessions, focus,
             {focus.today >= prefs.dailyGoal ? tr('Dagdoel gehaald: {0} gefocust', duration(focus.today)) : tr('{0} van {1} gefocust', duration(focus.today), duration(prefs.dailyGoal))}
           </p>
         )}
-        {!timer && (phase === 'morning' || phase === 'evening') && (
+        {late && task && (
+          <button className="now-plan" onClick={() => onStart(task, minutes)}>
+            {tr('Toch doorwerken')}
+          </button>
+        )}
+        {!late && !timer && (phase === 'morning' || phase === 'evening') && (
           <button className="now-plan" onClick={() => onPlan(phase === 'evening' ? 'close' : 'plan')}>
             {phase === 'evening' ? tr('Dag afsluiten') : tr('Plan je dag')}
           </button>

@@ -130,12 +130,13 @@ export default function DayDialog({ part, now, tasks: given, events, exams, sess
   }, []) // eslint-disable-line
 
   return (
-    <Dialog title={closing ? tr('Je dag afsluiten') : tr('Plan je dag')} onClose={onClose} form="day-form" submit={[tr('Klaar'), 'check']} busy={busy} wide>
+    <Dialog title={closing ? tr('Je dag afsluiten') : tr('Plan je dag')} onClose={onClose} form="day-form" submit={null} wide>
       <form
         id="day-form"
         className="day-form"
         onSubmit={async event => {
           event.preventDefault()
+          if (busy) return
           setBusy(true)
           const { extra, order, item } = withText()
           if (item?.kind === 'event' && !(await onEvent(item))) return setBusy(false)
@@ -230,7 +231,7 @@ export default function DayDialog({ part, now, tasks: given, events, exams, sess
           )}
         </section>
 
-        <button className="filled" disabled={busy}>
+        <button className="start wide" disabled={busy}>
           {closing ? tr('Klaar voor vandaag') : tr('Start je dag')}
         </button>
       </form>

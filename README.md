@@ -73,6 +73,7 @@ open internet en is ook niet te openen vanaf je gewone thuisnetwerk zonder Tails
 - **Agenda**: bekijk je dag als lijst of per uur, of zie de hele week. Tik op de maand voor een maandoverzicht. Afspraken kunnen herhalen en een kleur, locatie en notitie hebben. Je kunt ook je Google Agenda koppelen via het geheime iCal-adres. Een gekoppelde agenda is alleen-lezen.
 - **Taken**: vink af, schuif door naar morgen of plan ze in op een uur. Wat je niet afkrijgt, staat de volgende dag vanzelf weer bij vandaag. Een taak kan stappen hebben, en kan terugkomen: vink je hem af, dan staat de volgende keer klaar.
 - **Zoeken**: het vergrootglas (of Cmd + K) zoekt in je afspraken, taken, inbox en het nieuws.
+- **Sneltoetsen** op een computer: N maakt een taak, A een afspraak, F opent focus, P plant je dag, 1 tot 6 kiezen een onderdeel en Cmd + Z maakt je laatste actie ongedaan. Met ? zie je de hele lijst.
 - **Zonder verbinding**: het dashboard opent meteen, met wat je de vorige keer zag. Wijzigen kan pas weer met verbinding.
 - **Talen**: Nederlands en Engels. De app begint in de taal van je toestel; kies een andere bij Instellingen, Uiterlijk. Ook snel plannen verstaat dan Engels, zoals "dentist tomorrow 2:30pm".
 - **Aanpassen**: licht of donker, kleur, achtergrond, tekstgrootte, en welke onderdelen je ziet en in welke volgorde. De instellingen gelden op al je toestellen die dezelfde server gebruiken.

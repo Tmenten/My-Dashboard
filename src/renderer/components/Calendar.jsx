@@ -122,6 +122,7 @@ export default function Calendar({ events, tasks, day, now, prefs, onDay, onMont
                 <button
                   key={h}
                   className="slot"
+                  tabIndex={-1}
                   aria-label={tr('Afspraak op {0} om {1}:00', label(key), pad(h))}
                   onClick={() => onNew({ date: key, start: `${pad(h)}:00` })}
                 />

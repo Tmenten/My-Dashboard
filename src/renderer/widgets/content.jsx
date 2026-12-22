@@ -2,6 +2,8 @@ import { tr } from '../../shared/i18n'
 import { addDays, dayKey, eventsOnDay, fromKey, mondayOf } from '../../shared/dates'
 import { groupTasks } from '../../shared/tasks'
 import { openLink } from '../api'
+import { useSubject } from '../subjects.jsx'
+import { useTick } from '../useTick'
 import { capitalize, dayAndMonth, monthAndYear, shortDay, shortWeekday, time, when } from '../format'
 import Empty from '../components/Empty.jsx'
 import Icon from '../components/Icon.jsx'
@@ -29,7 +31,14 @@ export const KINDS = {
 }
 
 const state = (loader, icon, empty) =>
-  loader.data === undefined && !loader.error ? <Loading /> : loader.error ? <p>{tr('Laden is niet gelukt.')}</p> : <Empty icon={icon}>{empty}</Empty>
+  loader.data === undefined && !loader.error ? <Loading /> : loader.error ? (
+    <p>
+      {tr('Laden is niet gelukt.')}{' '}
+      <button className="text" onClick={() => loader.reload()}>
+        {tr('Opnieuw')}
+      </button>
+    </p>
+  ) : <Empty icon={icon}>{empty}</Empty>
 
 // Wat er nu bezig is en wat er komt, vandaag eerst.
 function upcoming(events, now, max) {
@@ -69,6 +78,24 @@ function AgendaWidget({ widget, home }) {
   )
 }
 
+function TaskLine({ task, home, day }) {
+  const subject = useSubject(task.subject)
+  const { checked, ticked, onClick } = useTick(task, home.onToggle)
+  return (
+    <li className={checked ? 'task done' : 'task'} data-ticked={ticked || undefined} data-color={subject?.color}>
+      <button className="tick" role="checkbox" aria-checked={checked} aria-label={tr('{0} klaar', task.title)} onClick={onClick}>
+        <i>{checked && <Icon name="check" />}</i>
+      </button>
+      <button onClick={() => home.onTask(task)}>
+        <span>
+          <b>{task.title}</b>
+        </span>
+        {day && <time>{day}</time>}
+      </button>
+    </li>
+  )
+}
+
 function TasksWidget({ widget, home }) {
   const today = dayKey(home.now)
   const groups = groupTasks(home.tasks.data || [], today)
@@ -77,17 +104,7 @@ function TasksWidget({ widget, home }) {
   return (
     <ul>
       {open.slice(0, ROWS[widget.size]).map(task => (
-        <li key={task.id}>
-          <button className="tick" role="checkbox" aria-checked={false} aria-label={tr('{0} klaar', task.title)} onClick={() => home.onToggle(task)}>
-            <i />
-          </button>
-          <button onClick={() => home.onTask(task)}>
-            <span>
-              <b>{task.title}</b>
-            </span>
-            {widget.size !== 's' && task.date && task.date !== today && <time>{shortDay(task.date, home.now)}</time>}
-          </button>
-        </li>
+        <TaskLine key={task.id} task={task} home={home} day={widget.size !== 's' && task.date && task.date !== today && shortDay(task.date, home.now)} />
       ))}
     </ul>
   )

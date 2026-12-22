@@ -3,11 +3,13 @@ import { useState } from 'react'
 import { addDays, dayKey, fromKey, mondayOf } from '../../shared/dates'
 import { duration, total } from '../../shared/focus'
 import { groupTasks } from '../../shared/tasks'
+import { radioKeys } from '../focus-place'
 import { capitalize, dayAndMonth, shortDate, shortWeekday, time, weekday } from '../format'
 import { SubjectSelect, SubjectTag } from '../subjects.jsx'
 import { useCompact } from '../useCompact'
 import { Decks } from './Cards.jsx'
 import Empty from './Empty.jsx'
+import { Arc } from './FocusScreen.jsx'
 import Icon from './Icon.jsx'
 import Nudge from './Nudge.jsx'
 import Problems from './Problems.jsx'
@@ -47,13 +49,14 @@ function Start({ tasks, today, prefs, focus, onStart, onOpen, onNewSubject }) {
         onStart(task || { title: own?.trim() || '', subject }, length)
       }}
     >
-      <div className="choices" role="radiogroup" aria-label={tr('Waar werk je aan?')}>
+      <div className="choices" role="radiogroup" aria-label={tr('Waar werk je aan?')} onKeyDown={radioKeys}>
         {choices.map(t => (
           <button
             key={t.id}
             type="button"
             role="radio"
             aria-checked={task === t}
+            tabIndex={task === t || (!task && t === choices[0]) ? 0 : -1}
             onClick={() => {
               setPicked(t.id)
               setOwn(null)
@@ -177,7 +180,7 @@ function Week({ sessions, monday, today, goal, picked, onPick }) {
   const minutes = days.map(key => total(sessions.filter(s => s.day === key)))
   const top = Math.max(goal * 1.15, ...minutes)
   return (
-    <ol className="week-bars" style={{ '--goal': goal / top }}>
+    <ol className="week-bars" data-goal={tr('doel {0}', duration(goal))} style={{ '--goal': goal / top }}>
       {days.map((key, i) => (
         <li key={key} className={[key === today && 'today', key > today && 'ahead'].filter(Boolean).join(' ') || undefined}>
           <button
@@ -219,8 +222,9 @@ function Progress({ study, focus, prefs, now, onSubject, onNewSubject, onSession
     <section className="panel progress" aria-labelledby="progress-title">
       <h2 id="progress-title">{tr('Je voortgang')}</h2>
       <p className="today-total">
-        <strong>{duration(focus.today)}</strong> {tr('vandaag')}
-        <span>{part >= 1 ? tr('Je dagdoel is gehaald.') : tr('Nog {0} tot je dagdoel.', duration(prefs.dailyGoal - focus.today))}</span>
+        <Arc progress={part} />
+        <strong>{duration(focus.today)}</strong>
+        <span>{part >= 1 ? tr('vandaag, je dagdoel is gehaald') : tr('vandaag, nog {0} tot je dagdoel', duration(prefs.dailyGoal - focus.today).replaceAll(' ', '\u00a0'))}</span>
       </p>
 
       <header className="section-head">

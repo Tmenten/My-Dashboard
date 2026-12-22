@@ -1,6 +1,7 @@
 import { tr } from '../../shared/i18n'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { MAX_ROUND, dueCards, readCards, round } from '../../shared/cards'
+import { giveBack } from '../focus-place'
 import { count, shortDay } from '../format'
 import { SubjectSelect, useSubject } from '../subjects.jsx'
 import Dialog, { Trouble } from './Dialog.jsx'
@@ -112,7 +113,7 @@ export function NewCards({ subject: first, onSave, onNewSubject, onClose }) {
   const { cards, wrong } = readCards(text)
   const typing = wrong.length === 1 && text.trim().endsWith(wrong[0])
   return (
-    <Dialog title={tr('Vragen toevoegen')} onClose={onClose} form="cards-form" busy={busy || cards.length === 0} wide>
+    <Dialog title={tr('Vragen toevoegen')} onClose={onClose} form="cards-form" submit={null} wide>
       <form
         id="cards-form"
         onSubmit={async event => {
@@ -131,7 +132,7 @@ export function NewCards({ subject: first, onSave, onNewSubject, onClose }) {
             placeholder={tr('le chien = de hond\nWat maakt energie in een cel? = de mitochondriën')}
             rows={8}
             value={text}
-            autoFocus
+            data-autofocus
             onChange={event => setText(event.target.value)}
           />
         </div>
@@ -167,7 +168,9 @@ export function Quiz({ cards, subject, today, onGrade, onClose }) {
   const spent = useRef(0)
   const card = queue[at]
   useEffect(() => {
+    const opener = document.activeElement
     if (!ref.current.open) ref.current.showModal()
+    return () => giveBack(opener)
   }, [])
   useEffect(() => main.current?.focus(), [at, shown])
 

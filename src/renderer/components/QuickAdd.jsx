@@ -9,9 +9,11 @@ import Icon from './Icon.jsx'
 export default function QuickAdd({ label, placeholder, day, today, now, duration, onAdd, onDetails }) {
   const [text, setText] = useState('')
   const item = parseQuick(text, { day, today, duration })
-  const finish = action => {
-    action(item)
+  // Lukt bewaren niet, dan staat er weer wat je typte.
+  const finish = async action => {
+    const typed = text
     setText('')
+    if ((await action(item)) === false) setText(now => now || typed)
   }
   const often = item?.repeat ? tr('{0} vanaf ', REPEATS[item.repeat].toLowerCase()) : ''
   const summary =

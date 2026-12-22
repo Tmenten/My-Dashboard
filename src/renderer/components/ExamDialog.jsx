@@ -89,11 +89,12 @@ export function NewExam({ today, now, events, tasks, exams, prefs, onSave, onNew
   const shown = all ? blocks : blocks.slice(0, FIRST)
 
   return (
-    <Dialog title={tr('Examen of deadline')} onClose={onClose} form="exam-form" busy={saving} wide>
+    <Dialog title={tr('Examen of deadline')} onClose={onClose} form="exam-form" submit={null} busy={saving} wide>
       <form
         id="exam-form"
         onSubmit={async event => {
           event.preventDefault()
+          if (saving) return
           setSaving(true)
           const plan = blocks.map((b, i) => ({ id: `${id}-${i}`, title: b.title, date: b.date, minutes: b.minutes, note: HINTS[b.kind] }))
           const { parts: _, minutes: __, ...exam } = form
@@ -101,7 +102,7 @@ export function NewExam({ today, now, events, tasks, exams, prefs, onSave, onNew
         }}
       >
         <div className="group">
-          <input aria-label={tr('Naam')} placeholder={tr('Bv. Examen biologie')} value={form.title} onChange={e => set({ title: e.target.value })} required autoFocus maxLength={100} />
+          <input aria-label={tr('Naam')} placeholder={tr('Bv. Examen biologie')} value={form.title} onChange={e => set({ title: e.target.value })} required data-autofocus maxLength={100} />
           <SubjectSelect value={subject} suggest={guess.id === NEW && [NEW, guess.name]} onChange={subject => set({ subject })} onNew={onNewSubject} />
           <Moment form={form} set={set} today={today} isNew />
         </div>
@@ -180,18 +181,21 @@ export function NewExam({ today, now, events, tasks, exams, prefs, onSave, onNew
 // Een bestaand examen: hoe ver je bent, opnieuw verdelen, of verwijderen.
 export function ExamDetails({ exam, tasks, today, now, onTask, onReplan, onClean, onDelete, onSave, onNewSubject, cards, onTest, onClose }) {
   const [form, setForm] = useState(exam)
+  const [busy, setBusy] = useState(false)
   const set = changes => setForm(old => ({ ...old, ...changes }))
   const own = tasks.filter(t => t.exam === exam.id).sort((a, b) => Number(Boolean(a.done)) - Number(Boolean(b.done)) || (a.date || '9').localeCompare(b.date || '9'))
   const open = own.filter(t => !t.done)
   const late = open.filter(t => t.date && t.date < today).length
   const minutes = open.reduce((sum, t) => sum + (t.minutes || 0), 0)
   return (
-    <Dialog title={exam.title} onClose={onClose} form="exam-edit" wide>
+    <Dialog title={exam.title} onClose={onClose} form="exam-edit" busy={busy} wide>
       <form
         id="exam-edit"
-        onSubmit={event => {
+        onSubmit={async event => {
           event.preventDefault()
-          onSave(form)
+          if (busy) return
+          setBusy(true)
+          if (!(await onSave(form))) setBusy(false)
         }}
       >
         <div className="group">
