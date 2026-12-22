@@ -36,5 +36,8 @@ export function useLoader(load, first) {
     setState(s => ({ ...s, data: s.data && change(s.data), loading: false }))
   }, [])
 
-  return { ...state, reload, mutate }
+  // Een ouder antwoord, om te tonen tot het verse er is.
+  const offer = useCallback(data => setState(s => (s.data === undefined && s.loading ? { ...s, data, from: load } : s)), [load])
+
+  return { ...state, reload, mutate, offer }
 }

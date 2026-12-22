@@ -1,11 +1,10 @@
 const { tr } = require('../shared/i18n')
-const { ImapFlow } = require('imapflow')
-const { simpleParser } = require('mailparser')
 const { UserError } = require('./errors')
+const { SMALL, readBody } = require('./mail-body')
+const { hangUpAll, onLine, onOwnLine } = require('./mail-line')
 const { cleanName, sendMail, senderOf } = require('./send-mail')
 
 const SEEN = ['\\Seen']
-const MAX_MESSAGE_BYTES = 3 * 1024 * 1024
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024
 
 function explain(error, host) {
@@ -19,31 +18,21 @@ function explain(error, host) {
   return new UserError(tr('Geen verbinding met je mail. Controleer je internet en probeer het opnieuw.'))
 }
 
-// Opent je inbox (of een andere map) alleen-lezen, behalve als er iets moet veranderen.
-async function withInbox(account, work, { write = false, to } = {}) {
-  const client = new ImapFlow({
-    host: account.host,
-    port: account.port,
-    secure: account.secure !== false,
-    auth: { user: account.user, pass: account.password },
-    logger: false,
-    connectionTimeout: 15000,
-    greetingTimeout: 15000,
-    socketTimeout: 30000
-  })
-  client.on('error', () => {}) // de fout komt ook uit de lopende opdracht hieronder
-  try {
-    await client.connect()
-    const lock = await client.getMailboxLock(to ? await findFolder(client, to) : 'INBOX', { readOnly: !write })
+// Opent je inbox (of een andere map). `write` zegt dat er iets verandert. De map zelf staat altijd klaar om te
+// wijzigen: wisselen kost telkens drie vragen, en van lezen alleen verandert er niets (we vragen met PEEK).
+async function withInbox(account, work, { write = false, to, own = false } = {}) {
+  const inFolder = async (client, reused) => {
+    const lock = await client.getMailboxLock(to ? await findFolder(client, to) : 'INBOX')
     try {
-      return await work(client)
+      return await work(client, reused)
     } finally {
       lock.release()
     }
+  }
+  try {
+    return await (own ? onOwnLine(account, inFolder) : onLine(account, inFolder, { again: !write }))
   } catch (error) {
     throw explain(error, account.host)
-  } finally {
-    client.logout().catch(() => client.close())
   }
 }
 
@@ -52,13 +41,14 @@ const person = address => address?.name || address?.address || tr('Onbekende afz
 
 async function listMessages(client, range, options) {
   const messages = []
-  for await (const m of client.fetch(range, { uid: true, flags: true, envelope: true, internalDate: true }, options)) {
+  for await (const m of client.fetch(range, { uid: true, flags: true, envelope: true, internalDate: true, size: true }, options)) {
     messages.push({
       uid: m.uid,
       from: person(m.envelope.from?.[0]),
       subject: m.envelope.subject || tr('Geen onderwerp'),
       date: new Date(m.internalDate || m.envelope.date || 0).getTime(),
-      unread: !m.flags.has('\\Seen')
+      unread: !m.flags.has('\\Seen'),
+      size: m.size || 0
     })
   }
   return messages.sort((a, b) => b.date - a.date)
@@ -78,13 +68,58 @@ function searchMail(account, text) {
   })
 }
 
+// Wat we al ophaalden, zodat de lijst en je mails er meteen staan. Dit blijft in het geheugen en komt nooit op schijf.
+let list = null // { user, data }
+const bodies = new Map() // van oud naar nieuw gebruikt
+const MAX_BODIES = 60
+const AHEAD = 10 // zoveel van je nieuwste mails halen we vooraf op
+
+const sameUser = account => `${account.user} ${account.host}`
+const bodyKey = (account, client, uid) => `${sameUser(account)} ${client.mailbox.uidValidity} ${Number(uid)}`
+
+async function bodyOf(account, client, uid) {
+  const key = bodyKey(account, client, uid)
+  const body = bodies.get(key) || (await readBody(client, Number(uid)))
+  if (!client.usable) throw new Error('de verbinding viel weg') // de tekst is dan misschien niet volledig
+  if (!body) return null
+  bodies.delete(key)
+  bodies.set(key, body)
+  if (bodies.size > MAX_BODIES) bodies.delete(bodies.keys().next().value)
+  return body
+}
+
+// Eén per keer, zodat een mail die je zelf opent er altijd tussen kan. Er verandert niets aan je mailbox.
+async function readAhead(account, messages) {
+  for (const { uid, size } of messages.slice(0, AHEAD)) {
+    if (size > SMALL) continue
+    await withInbox(account, client => bodies.has(bodyKey(account, client, uid)) || bodyOf(account, client, uid))
+  }
+}
+
 function getMail(account, limit = 25) {
-  return withInbox(account, async client => {
+  return withInbox(account, async (client, reused) => {
+    if (reused) await client.noop() // vraagt of er intussen iets bijkwam
     const total = client.mailbox.exists
     const unseen = (await client.search({ seen: false }, { uid: true })) || []
     const messages = total > 0 ? await listMessages(client, `${Math.max(1, total - limit + 1)}:*`) : []
     return { messages, unread: unseen.length }
   })
+}
+
+// De lijst voor je scherm: ze blijft in het geheugen, en je nieuwste mails komen er alvast bij.
+async function loadMail(account, limit) {
+  const data = await getMail(account, limit)
+  list = { user: sameUser(account), data }
+  readAhead(account, data.messages).catch(() => {}) // lukt dat niet, dan laadt de mail bij het openen
+  return data
+}
+
+const knownMail = account => (list && list.user === sameUser(account) ? list.data : null)
+
+function forgetMail() {
+  list = null
+  bodies.clear()
+  hangUpAll()
 }
 
 const flag = (client, uid, read) =>
@@ -198,7 +233,7 @@ async function sendMessage(account, input, name) {
       const list = []
       for (const file of wanted) list.push({ ...file, content: await download(client, forward.uid, file.part) })
       return list
-    })
+    }, { own: true })
     input = { ...input, files: [...(input.files || []), ...files] }
   }
   if (uid) {
@@ -250,24 +285,19 @@ async function download(client, uid, part) {
   return data
 }
 
-const getAttachment = (account, uid, part) => withInbox(account, async client => (await download(client, uid, part)).toString('base64'))
+const getAttachment = (account, uid, part) => withInbox(account, async client => (await download(client, uid, part)).toString('base64'), { own: true })
 
 // Met `markRead` staat het bericht daarna op gelezen, ook in je andere mailapps.
 function getMessage(account, uid, { markRead } = {}) {
   return withInbox(account, async client => {
-    const found = await client.fetchOne(
-      String(Number(uid)),
-      { source: { maxLength: MAX_MESSAGE_BYTES }, envelope: true, bodyStructure: true },
-      { uid: true }
-    )
+    const found = await bodyOf(account, client, uid)
     if (!found) throw new UserError(tr('Deze e-mail staat niet meer in je inbox.'))
     // Lukt markeren niet, dan is lezen nog steeds nuttig.
     const read = markRead ? Boolean(await flag(client, uid, true).catch(() => false)) : false
-    const mail = await simpleParser(found.source, { skipTextToHtml: true })
     const id = found.envelope.messageId?.replace(/^<|>$/g, '')
     // Sommige afzenders sturen opmaak als gewone tekst.
-    const text = mail.text || ''
-    const html = mail.html || (/<(html|body|table|div)[\s>]/i.test(text) ? text : '')
+    const { text } = found
+    const html = found.html || (/<(html|body|table|div)[\s>]/i.test(text) ? text : '')
     return {
       read,
       html,
@@ -284,7 +314,7 @@ function getMessage(account, uid, { markRead } = {}) {
           ? `https://mail.google.com/mail/?authuser=${encodeURIComponent(account.user)}#search/${encodeURIComponent(`rfc822msgid:${id}`)}`
           : null
     }
-  }, { write: markRead })
+  })
 }
 
-module.exports = { attachmentsOf, countUnread, getAttachment, getMail, getMessage, markAllRead, markMessage, markUnread, moveMessage, pickFolder, restoreMessage, searchMail, sendMessage }
+module.exports = { attachmentsOf, countUnread, forgetMail, getAttachment, getMail, getMessage, knownMail, loadMail, markAllRead, markMessage, markUnread, moveMessage, pickFolder, restoreMessage, searchMail, sendMessage }

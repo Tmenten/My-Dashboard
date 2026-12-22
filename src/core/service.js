@@ -6,7 +6,7 @@ const { focusMethods, mergeSessions } = require('./focus')
 const { parseUrl } = require('./fetch-text')
 const { getAgenda, findCalendar, pickEvents } = require('./calendar')
 const { getNews, findFeed } = require('./news')
-const { countUnread, getAttachment, getMail, getMessage, markAllRead, markMessage, markUnread, moveMessage, restoreMessage, searchMail, sendMessage } = require('./mail')
+const { countUnread, forgetMail, getAttachment, getMail, getMessage, knownMail, loadMail, markAllRead, markMessage, markUnread, moveMessage, restoreMessage, searchMail, sendMessage } = require('./mail')
 const { findPlace, getWeather } = require('./weather')
 const { getSmc } = require('./smc')
 const { cleanPrefs } = require('../shared/prefs')
@@ -154,7 +154,9 @@ function createService({ store, fetchImpl, secrets, notifier }) {
     weather: place => getWeather(place, fetchImpl),
     smc: widget => getSmc(widget, fetchImpl),
     findPlace: name => findPlace(name, fetchImpl),
-    mail: async () => (store.data.mail ? getMail(await mailAccount(), cleanPrefs(store.data.prefs).mailCount) : null),
+    mail: async () => (store.data.mail ? loadMail(await mailAccount(), cleanPrefs(store.data.prefs).mailCount) : null),
+    // Wat er de vorige keer stond, meteen: de verse lijst komt erachteraan.
+    mailKnown: () => (store.data.mail ? knownMail(store.data.mail) : null),
     message: async uid =>
       getMessage(await mailAccount(), uid, { markRead: cleanPrefs(store.data.prefs).markRead }),
     attachment: async ({ uid, part }) => getAttachment(await mailAccount(), uid, part),
@@ -238,10 +240,12 @@ function createService({ store, fetchImpl, secrets, notifier }) {
         throw new UserError(tr('Je computer kan het wachtwoord nu niet veilig bewaren. Start de computer opnieuw en probeer het nog eens.'))
       }
       await getMail({ ...account, password: pass }, 1)
+      forgetMail()
       store.update({ mail: { ...account, secret: await secrets.encrypt(pass) } })
       return settings()
     },
     disconnectMail: () => {
+      forgetMail()
       store.update({ mail: null })
       return settings()
     },

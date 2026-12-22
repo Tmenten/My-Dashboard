@@ -111,6 +111,10 @@ export default function App() {
   const tasks = useLoader(useCallback(() => call('tasks'), []), () => recall('tasks'))
   const news = useLoader(useCallback(() => call('news'), []), () => recall('news'))
   const mail = useLoader(useCallback(() => call('mail'), []))
+  const { offer: offerMail } = mail
+  useEffect(() => {
+    call('mailKnown').then(known => known && offerMail(known), () => {}) // de vorige lijst staat er meteen
+  }, [offerMail])
   const study = useLoader(useCallback(() => call('study'), []), () => recall('study'))
   const focus = useFocus({ sound: prefs.focusChime, onLogged: study.reload })
   const { subjects, exams, sessions, cards = [] } = study.data || NO_STUDY

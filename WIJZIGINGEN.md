@@ -1,5 +1,11 @@
 # Wat er nieuw is
 
+## 3.1
+
+- E-mail is veel sneller. De app meldt zich niet meer bij elke tik opnieuw aan bij je mailserver, je vorige lijst staat er meteen, en je tien nieuwste mails worden vooraf opgehaald. Ze komen daarbij niet op gelezen.
+- Een mail met grote bijlagen opent zonder die bijlagen eerst op te halen.
+- Valt de verbinding met je mailserver even weg, dan probeert de app het zelf opnieuw.
+
 ## 3.0.1
 
 - Opgelost: na een update kon de app vastlopen op gegevens die je toestel nog van de vorige versie bewaarde. "Opnieuw openen" begint nu ook altijd met een schone lei.
