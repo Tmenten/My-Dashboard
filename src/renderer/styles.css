@@ -920,6 +920,10 @@ button.slot:active:not(:disabled) { transform: none; }
 
 /* Telefoon en smalle vensters: één onderdeel tegelijk, met een zwevende tabbalk */
 @media (max-width: 999px) {
+  /* Niet de pagina scrolt, maar dit vak. Anders schuift de inhoud op een iPhone zichtbaar achter de klok door,
+     want daar tekent iOS wel de pagina maar niet de vervaging uit .top::before. */
+  html, body { height: 100%; overflow: hidden; }
+  #root { height: 100dvh; overflow: hidden auto; overscroll-behavior: contain; }
   /* Achter de klok zet iOS een effen strook in --base. De kleuren beginnen daarom zacht, zonder rand. */
   body::after {
     content: '';

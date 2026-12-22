@@ -69,7 +69,7 @@ async function checkWidgets(phone, desk) {
   await button(phone, 'Klaar').click()
 
   // Lang drukken start het bewerken, en de vinger sleept de widget mee
-  await phone.evaluate(() => scrollBy(0, document.querySelector('[data-widget=tasks]').getBoundingClientRect().top - 150))
+  await phone.evaluate(() => document.getElementById('root').scrollBy(0, document.querySelector('[data-widget=tasks]').getBoundingClientRect().top - 150))
   await phone.waitForTimeout(400)
   const touch = await phone.context().newCDPSession(phone)
   const send = (type, points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points })

@@ -59,7 +59,18 @@ async function main() {
     child = await start()
     const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
     if (process.env.SMOKE_SHOTS) await phone.screenshot({ path: path.join(process.env.SMOKE_SHOTS, 'web-telefoon.png'), fullPage: true })
-    const width = await phone.evaluate(() => document.documentElement.scrollWidth)
+    const [width, page, inside] = await phone.evaluate(() => {
+      const root = document.getElementById('root')
+      window.scrollTo(0, 300)
+      root.scrollTo(0, 300)
+      const found = [Math.max(root.scrollWidth, document.documentElement.scrollWidth), window.scrollY, root.scrollTop]
+      root.scrollTo(0, 0)
+      return found
+    })
+    // De pagina zelf blijft staan: op een iPhone zou de inhoud anders achter de klok doorschuiven.
+    assert.equal(page, 0)
+    assert.equal(inside, 300)
+    await phone.locator('.app:not([data-scrolled])').waitFor()
     assert.ok(width <= 390, `te breed voor een telefoon: ${width}`)
     // Home begint met de dag van nu en toont elk onderdeel; een widget brengt je naar het onderdeel zelf.
     await phone.locator('.now-card').getByRole('heading').waitFor()

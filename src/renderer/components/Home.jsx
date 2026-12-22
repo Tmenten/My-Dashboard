@@ -1,3 +1,4 @@
+import { scroller } from '../scroller'
 import { tr } from '../../shared/i18n'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { KINDS, heading } from '../widgets/content.jsx'
@@ -124,8 +125,7 @@ export default function Home({ items, top, onChange, onRemoved, ...given }) {
           className="edit-home"
           onClick={() => {
             setEditing(true)
-            const scroller = page.current.closest('main')
-            for (const box of [window, scroller]) box.scrollTo({ top: 0, behavior: 'smooth' })
+            for (const box of [scroller(), page.current.closest('main')]) box.scrollTo({ top: 0, behavior: 'smooth' })
           }}
         >
           {items.length > 0 ? tr('Home aanpassen') : tr('Widgets toevoegen')}

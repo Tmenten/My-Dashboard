@@ -1,5 +1,9 @@
 # Wat er nieuw is
 
+## 3.2.1
+
+- Opgelost: op een iPhone schoof de inhoud bij het scrollen zichtbaar achter de klok door, met een harde rand eronder. De strook achter de klok blijft nu effen.
+
 ## 3.2
 
 - E-mail staat in groepen: Belangrijk bovenaan, dan Overig, en Reclame en nieuwsbrieven dichtgeklapt onderaan. Bij Gmail volgt de app wat Gmail zelf belangrijk of reclame vindt. Een mail met een ster staat altijd bij Belangrijk.
