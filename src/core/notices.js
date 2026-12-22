@@ -16,7 +16,7 @@ const clockTime = ms => new Date(ms).toTimeString().slice(0, 5)
 
 function morning({ events, tasks, exams, today, now, details }) {
   if (!details) return tr('Je dag staat klaar.')
-  const timed = eventsOnDay(events, today).filter(e => !e.allDay && e.start > now && !e.form?.exam)
+  const timed = eventsOnDay(events, today).filter(e => !e.allDay && e.start > now && !e.form?.exam && !e.form?.task)
   const open = groupTasks(tasks, today).today
   const exam = [...exams].filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0]
   const days = exam && Math.round((fromKey(exam.date) - fromKey(today)) / 86400000)

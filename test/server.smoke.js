@@ -13,6 +13,15 @@ const { chromium } = core || require('playwright')
 
 const owner = process.env.DASHBOARD_OWNER || 'thijs@voorbeeld.be'
 
+async function swipe(page, row, distance) {
+  const { x, y, width, height } = await row.boundingBox()
+  const client = await page.context().newCDPSession(page)
+  const touch = (type, dx) => client.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + width / 2 + dx, y: y + height / 2 }] })
+  await touch('touchStart', 0)
+  for (let i = 1; i <= 8; i++) await touch('touchMove', (distance * i) / 8)
+  await touch('touchEnd')
+}
+
 async function main() {
   const { folder, base, cleanup } = await setup()
   const url = process.env.SMOKE_URL || 'http://127.0.0.1:3111/'
@@ -67,6 +76,20 @@ async function main() {
     await phone.getByRole('button', { name: 'Back-up opslaan' }).click()
     assert.match((await download).suggestedFilename(), /^mijn-dashboard-.*\.json$/)
 
+    // Vegen: een taak naar rechts is klaar
+    await phone.getByRole('button', { name: 'Terug', exact: true }).click()
+    await phone.getByRole('button', { name: 'Sluiten' }).click()
+    await phone.locator('.tabbar').getByRole('button', { name: 'Taken' }).click()
+    await phone.getByLabel('Snel toevoegen').fill('Boek terugbrengen vandaag')
+    await phone.keyboard.press('Enter')
+    const row = phone.locator('.task', { hasText: 'Boek terugbrengen' })
+    await row.waitFor()
+    await phone.locator('.quick-summary').waitFor({ state: 'detached' }) // daarna verschuift de lijst niet meer
+    await swipe(phone, row, 130)
+    await phone.getByText('Taak klaar', { exact: true }).waitFor()
+    await phone.locator('summary').click()
+    await phone.locator('.task.done', { hasText: 'Boek terugbrengen' }).waitFor()
+
     // Op een groot scherm opent de balk elk onderdeel als volledige pagina.
     const desk = await open({ viewport: { width: 1280, height: 820 } })
     const goTo = name => desk.locator('.topnav').getByRole('button', { name }).click()
@@ -79,6 +102,16 @@ async function main() {
     await desk.getByLabel('Wat').fill('Brunch')
     await desk.getByRole('button', { name: 'Opslaan' }).click()
     await calendar.locator('.week-column').nth(6).locator('.block', { hasText: 'Brunch' }).waitFor()
+    // Een afspraak verslepen, en weer terug
+    const moved = calendar.locator('.week-column').nth(5).locator('.block', { hasText: 'Brunch' })
+    const [block, saturday] = [await calendar.locator('.block', { hasText: 'Brunch' }).boundingBox(), await calendar.locator('.week-column').nth(5).boundingBox()]
+    await desk.mouse.move(block.x + 20, block.y + 10)
+    await desk.mouse.down()
+    for (const down of [0, 20, 40, 41, 42]) await desk.mouse.move(saturday.x + 30, block.y + 10 + down)
+    await desk.mouse.up()
+    await moved.waitFor()
+    await desk.getByRole('button', { name: 'Ongedaan maken' }).click()
+    await moved.waitFor({ state: 'detached' })
     await goTo('Taken')
     await desk.locator('.page .task-lists summary').click()
     await desk.locator('.page .task-lists').getByText('Melk kopen').waitFor()

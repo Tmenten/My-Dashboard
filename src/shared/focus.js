@@ -51,8 +51,11 @@ function settle(timer, now) {
   return { timer: { ...timer, phase: 'done', was: timer.phase, ran: limit, since: null, endedAt: end }, log: logOf(timer, end) }
 }
 
+// Zelf gekozen, of automatisch (0): hoe langer je werkte, hoe langer de pauze.
+const shortBreak = (prefs, worked) => prefs.breakMinutes || (worked >= 75 ? 15 : worked >= 40 ? 10 : 5)
 // Na zoveel rondes is een lange pauze aan de beurt.
-const breakAfter = (round, prefs) => (round % prefs.focusRounds === 0 ? prefs.longBreakMinutes : prefs.breakMinutes)
+const breakAfter = (round, prefs, worked = 0) =>
+  round % prefs.focusRounds === 0 ? Math.max(prefs.longBreakMinutes, shortBreak(prefs, worked)) : shortBreak(prefs, worked)
 
 const total = sessions => sessions.reduce((sum, s) => sum + s.minutes, 0)
 
@@ -71,4 +74,4 @@ function clock(ms, up) {
   return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`
 }
 
-module.exports = { MINUTE, spent, left, endsAt, isRunning, startTimer, pause, resume, extend, settle, logOf, breakAfter, total, duration, clock }
+module.exports = { MINUTE, spent, left, endsAt, isRunning, startTimer, pause, resume, extend, settle, logOf, shortBreak, breakAfter, total, duration, clock }

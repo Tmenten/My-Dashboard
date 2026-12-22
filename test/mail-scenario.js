@@ -1,5 +1,6 @@
 // Toont een nieuwsbrief met opmaak én met trucs die niets mogen uithalen. De mailserver is nagebootst.
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
 
 const LONG = `https://volg.voorbeeld.be/klik?code=${'a1b2c3'.repeat(20)}`
 const PIXEL = Buffer.from('R0lGODlhAQABAIAAAP///wAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==', 'base64')
@@ -40,7 +41,11 @@ async function checkMail(page, shot = () => {}) {
   )
   await page.route('**/api/message', route => {
     const { body } = messages.find(m => m.uid === route.request().postDataJSON())
-    return reply(route, { address: 'info@voorbeeld.be', replyTo: ['info@voorbeeld.be'], others: ['noor@voorbeeld.be'], subject: 'Vraag', attachments: [], webLink: null, read: false, ...body })
+    return reply(route, { address: 'info@voorbeeld.be', replyTo: ['info@voorbeeld.be'], others: ['noor@voorbeeld.be'], subject: 'Vraag', attachments: [{ part: '2', name: 'Verslag.pdf', type: 'application/pdf', size: 1500000 }], webLink: null, read: false, ...body })
+  })
+  await page.route('**/api/attachment', route => {
+    calls.push(['attachment', route.request().postDataJSON()])
+    return reply(route, Buffer.from('inhoud').toString('base64'))
   })
   await page.route(/api\/(moveMessage|restoreMessage|sendMessage|countUnread|markAllRead)$/, route => {
     const name = new URL(route.request().url()).pathname.slice(5)
@@ -105,6 +110,14 @@ async function checkMail(page, shot = () => {}) {
   assert.equal(await link.getAttribute('href'), LONG)
   await shot('mail-tekst')
 
+  // Een bijlage komt pas binnen als je erop tikt
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: /Verslag\.pdf/ }).click()
+  const file = await downloading
+  assert.equal(file.suggestedFilename(), 'Verslag.pdf')
+  assert.equal(fs.readFileSync(await file.path(), 'utf8'), 'inhoud')
+  assert.deepEqual(calls.splice(0), [['attachment', { uid: 2, part: '2' }]])
+
   // Antwoorden: wat je typt blijft bewaard tot het verstuurd is
   const button = name => page.getByRole('button', { name, exact: true })
   await button('Allen beantwoorden').click()
@@ -121,6 +134,21 @@ async function checkMail(page, shot = () => {}) {
   const [, sent] = calls.pop()
   assert.deepEqual([sent.uid, sent.to, sent.cc, sent.subject], [2, 'info@voorbeeld.be', 'noor@voorbeeld.be', 'Re: Vraag'])
   assert.match(sent.text, /^Bedankt, dat is gelukt\.\n\nOp .* schreef Dienst:\n> Klik hier: /)
+
+  // Doorsturen: met de bijlagen van toen en een nieuwe erbij
+  if (!(await button('Meer').count())) await page.locator('.messages').getByRole('button', { name: /Bevestig je adres/ }).click()
+  await button('Meer').click()
+  await button('Doorsturen').click()
+  await page.getByRole('textbox', { name: 'Aan' }).fill('jan@voorbeeld.be')
+  await page.getByLabel('Bijlagen kiezen').setInputFiles({ name: 'foto.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('beeld') })
+  await page.getByText('foto.jpg').waitFor()
+  await shot('mail-doorsturen')
+  await Promise.all([page.waitForResponse('**/api/sendMessage'), button('Verstuur').click()])
+  await page.getByRole('heading', { name: 'Doorsturen' }).waitFor({ state: 'detached' })
+  const [, passed] = calls.pop()
+  assert.deepEqual([passed.uid, passed.subject, passed.forward], [undefined, 'Fwd: Vraag', { uid: 2, parts: ['2'] }])
+  assert.deepEqual(passed.files, [{ name: 'foto.jpg', type: 'image/jpeg', data: Buffer.from('beeld').toString('base64') }])
+  assert.match(passed.text, /^\n\nDoorgestuurd bericht\nVan: Dienst <info@voorbeeld\.be>\n/)
 
   // Naar de prullenbak en weer terug
   const row = page.locator('.messages').getByRole('button', { name: /Bevestig je adres/ })

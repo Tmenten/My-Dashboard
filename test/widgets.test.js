@@ -6,8 +6,9 @@ const { findPlace, getWeather } = require('../src/core/weather')
 
 test('zonder eigen indeling krijgt elk scherm de beginindeling, zonder verborgen onderdelen', () => {
   const homes = cleanHomes(undefined, ['mail'])
-  assert.deepEqual(homes.phone.map(w => w.type), ['agenda', 'tasks', 'weather', 'news'])
+  assert.deepEqual(homes.phone.map(w => w.type), ['agenda', 'tasks', 'study', 'weather', 'news'])
   assert.ok(homes.desk.every(w => w.type !== 'mail'))
+  assert.ok(cleanHomes(undefined, ['focus']).phone.every(w => w.type !== 'study'))
 })
 
 test('een eigen indeling blijft staan, ook als hij leeg is, en foute widgets vallen weg', () => {

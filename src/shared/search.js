@@ -9,4 +9,4 @@ function finder(query) {
   }
 }
 
-module.exports = { finder }
+module.exports = { finder, plain }

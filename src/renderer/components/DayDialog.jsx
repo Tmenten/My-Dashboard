@@ -1,14 +1,16 @@
 import { tr } from '../../shared/i18n'
-import { useEffect, useState } from 'react'
-import { addDays, eventsOnDay } from '../../shared/dates'
-import { MAX_PICKS, applyPlan, budget, leftovers, parkedOn, planDays, planned } from '../../shared/dayplan'
+import { useContext, useEffect, useState } from 'react'
+import { addDays, eventsOnDay, fromKey } from '../../shared/dates'
+import { blockId, isBlockOf } from '../../shared/blocks'
+import { MAX_PICKS, applyPlan, budget, leftovers, parkedOn, placeTasks, planDays, planned } from '../../shared/dayplan'
 import { duration, total } from '../../shared/focus'
 import { parseQuick } from '../../shared/quick'
 import { studyLate } from '../../shared/studyplan'
 import { count, shortDay, time } from '../format'
-import { useSubject } from '../subjects.jsx'
+import { Subjects, useSubject } from '../subjects.jsx'
 import Dialog from './Dialog.jsx'
 import Icon from './Icon.jsx'
+import { Switch } from './fields.jsx'
 
 const SHOWN = 6
 const ROOM = 0.6 // meer dan dit deel van je vrije tijd vullen lukt zelden
@@ -30,7 +32,7 @@ function Leftover({ task, days, value, onChange }) {
   )
 }
 
-function Pick({ task, rank, full, onToggle }) {
+function Pick({ task, rank, full, place, onToggle }) {
   const subject = useSubject(task.subject)
   return (
     <li>
@@ -38,7 +40,7 @@ function Pick({ task, rank, full, onToggle }) {
         <i>{rank || ''}</i>
         <span className="grow">
           {task.title}
-          {subject && <small>{subject.name}</small>}
+          {(subject || place) && <small>{[place && tr('{0} tot {1}', place.start, place.end), subject?.name].filter(Boolean).join(' · ')}</small>}
         </span>
         {task.minutes > 0 && <small>{duration(task.minutes)}</small>}
       </button>
@@ -72,7 +74,7 @@ function LookBack({ tasks, sessions, from }) {
 
 // Je dag plannen ('plan') of afsluiten en morgen klaarzetten ('close').
 // `spread` verdeelt studieblokken opnieuw en geeft de verschoven taken terug.
-export default function DayDialog({ part, now, tasks: given, events, exams, sessions, prefs, spread, onSave, onEvent, onClose }) {
+export default function DayDialog({ part, now, tasks: given, events: listed, exams, sessions, known, prefs, spread, onSave, onEvent, onClose }) {
   const closing = part === 'close'
   const { from, target } = planDays(part, now)
   const [moves, setMoves] = useState({})
@@ -85,6 +87,11 @@ export default function DayDialog({ part, now, tasks: given, events, exams, sess
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [moved, setMoved] = useState([]) // studieblokken die je opnieuw liet verdelen
+  const [blocks, setBlocks] = useState(prefs.planBlocks) // je keuzes ook in je agenda
+  const subjects = useContext(Subjects)
+  const [typed, setTyped] = useState([]) // afspraken die je in dit venster maakte
+  const events = [...listed.filter(e => !typed.some(t => t.title === e.title && t.start === e.start)), ...typed]
+  const asEvent = item => ({ key: `${item.title}${item.date}${item.start}`, title: item.title, allDay: false, start: +fromKey(item.date, item.start), end: +fromKey(item.date, item.end || item.start) })
   const [later, setLater] = useState(null) // wat je net typte en een andere dag kreeg
 
   const { late: lateStudy, over } = studyLate(given, exams, target)
@@ -95,7 +102,11 @@ export default function DayDialog({ part, now, tasks: given, events, exams, sess
   const today = planned(all, target, moves)
   const chosen = picks.filter(id => today.some(t => t.id === id))
   const timed = eventsOnDay(events, target).filter(e => !e.allDay && e.end > now)
-  const { work, free, guessed } = budget(today, events, target, now.getTime(), prefs)
+  // Wat al als blok in je agenda staat, telt niet dubbel.
+  const { work, free, guessed } = budget(today, events.filter(e => !today.some(t => isBlockOf(e, t))), target, now.getTime(), prefs)
+  const place = (list, more = []) => (blocks && known ? placeTasks(list, [...events, ...more], target, now.getTime(), prefs) : {})
+  const places = place(chosen.map(id => today.find(t => t.id === id)))
+  const homeless = blocks && known ? chosen.filter(id => !places[id]).map(id => today.find(t => t.id === id).title) : []
   const days = [
     [closing ? tr('Morgen') : tr('Vandaag'), target],
     ...(closing ? [] : [[tr('Morgen'), addDays(target, 1)]]),
@@ -117,7 +128,10 @@ export default function DayDialog({ part, now, tasks: given, events, exams, sess
   }
   const add = async () => {
     const { extra, order, item } = withText()
-    if (item.kind === 'event' && !(await onEvent(item))) return
+    if (item.kind === 'event') {
+      if (!(await onEvent(item))) return
+      setTyped([...typed, asEvent(item)])
+    }
     setLater(item.kind === 'event' || item.date !== target ? item : null)
     setAdded(extra)
     setPicks(order)
@@ -139,10 +153,19 @@ export default function DayDialog({ part, now, tasks: given, events, exams, sess
           if (busy) return
           setBusy(true)
           const { extra, order, item } = withText()
-          if (item?.kind === 'event' && !(await onEvent(item))) return setBusy(false)
+          if (item?.kind === 'event') {
+            if (!(await onEvent(item))) return setBusy(false)
+            setTyped([...typed, asEvent(item)])
+            setText('')
+          }
           const changed = applyPlan([...tasks, ...extra], target, { moves, picks: order })
           const rest = [...extra, ...moved].filter(t => !changed.some(c => c.id === t.id))
-          if (!(await onSave([...changed, ...rest], { plannedDay: target, ...(closing && { closedDay: from }) }))) setBusy(false)
+          const first = order.map(id => [...tasks, ...extra].find(t => t.id === id))
+          const at = place(first, item?.kind === 'event' ? [asEvent(item)] : [])
+          const colour = task => subjects.find(s => s.id === task.subject)?.color ?? 0
+          const made = first.filter(t => at[t.id] && !at[t.id].there).map(t => ({ id: blockId(t), task: t.id, title: t.title, date: target, start: at[t.id].start, end: at[t.id].end, color: colour(t) }))
+          const days = { plannedDay: target, ...(closing && { closedDay: from }), ...(blocks !== prefs.planBlocks && { planBlocks: blocks }) }
+          if (!(await onSave([...changed, ...rest], days, made))) setBusy(false)
         }}
       >
         {closing && <LookBack tasks={tasks} sessions={sessions} from={from} />}
@@ -182,7 +205,7 @@ export default function DayDialog({ part, now, tasks: given, events, exams, sess
           <p className="hint">{tr('Tik op hoogstens drie taken, in de volgorde waarin je ze wilt doen.')}</p>
           <ul className="group">
             {today.map(task => (
-              <Pick key={task.id} task={task} rank={chosen.indexOf(task.id) + 1} full={chosen.length === MAX_PICKS} onToggle={() => toggle(task.id)} />
+              <Pick key={task.id} task={task} rank={chosen.indexOf(task.id) + 1} full={chosen.length === MAX_PICKS} place={places[task.id]} onToggle={() => toggle(task.id)} />
             ))}
             <li className="row">
               <input
@@ -200,6 +223,13 @@ export default function DayDialog({ part, now, tasks: given, events, exams, sess
               />
             </li>
           </ul>
+          {chosen.length > 0 && (
+            <div className="group">
+              <Switch label={tr('Zet ze ook in je agenda')} checked={blocks} onChange={setBlocks} />
+            </div>
+          )}
+          {blocks && known === false && <p className="hint" role="status">{tr('Je agenda is nu niet te laden, dus er komen geen blokken bij.')}</p>}
+          {homeless.length > 0 && <p className="hint" role="status">{tr('Hier is geen plek meer voor: {0}.', homeless.join(', '))}</p>}
           {later && (
             <p className="hint" role="status">
               {later.kind === 'event' ? tr('{0} staat in je agenda: {1} om {2}.', later.title, shortDay(later.date, now), later.start) : tr('{0} staat klaar voor {1}.', later.title, shortDay(later.date, now))}
@@ -231,7 +261,7 @@ export default function DayDialog({ part, now, tasks: given, events, exams, sess
           )}
         </section>
 
-        <button className="start wide" disabled={busy}>
+        <button className="start wide" disabled={busy || (blocks && known === null && chosen.length > 0)}>
           {closing ? tr('Klaar voor vandaag') : tr('Start je dag')}
         </button>
       </form>

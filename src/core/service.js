@@ -6,7 +6,7 @@ const { focusMethods, mergeSessions } = require('./focus')
 const { parseUrl } = require('./fetch-text')
 const { getAgenda, findCalendar, pickEvents } = require('./calendar')
 const { getNews, findFeed } = require('./news')
-const { countUnread, getMail, getMessage, markAllRead, markMessage, markUnread, moveMessage, restoreMessage, searchMail, sendMessage } = require('./mail')
+const { countUnread, getAttachment, getMail, getMessage, markAllRead, markMessage, markUnread, moveMessage, restoreMessage, searchMail, sendMessage } = require('./mail')
 const { findPlace, getWeather } = require('./weather')
 const { getSmc } = require('./smc')
 const { cleanPrefs } = require('../shared/prefs')
@@ -14,6 +14,7 @@ const { addDays, dayKey } = require('../shared/dates')
 const { mergeChanges } = require('../shared/tasks')
 const { examEvents } = require('../shared/studyplan')
 const { finder } = require('../shared/search')
+const { shownBlocks, syncBlocks } = require('../shared/blocks')
 const { setLanguage } = require('../shared/i18n')
 
 const BACKUP_TYPE = 'mijn-dashboard'
@@ -37,7 +38,7 @@ function createService({ store, fetchImpl, secrets, notifier }) {
   const coloured = calendars => calendars.map((c, i) => ({ ...c, color: c.color ?? 1 + (i % 5) }))
 
   // Je eigen afspraken, met je examens erbij.
-  const localEvents = () => [...store.data.events, ...examEvents(store.data.exams, store.data.subjects)]
+  const localEvents = () => [...shownBlocks(store.data.events, store.data.tasks), ...examEvents(store.data.exams, store.data.subjects)]
 
   // Wat het venster mag weten: geen wachtwoord en geen geheime agenda-adressen.
   function settings() {
@@ -93,18 +94,25 @@ function createService({ store, fetchImpl, secrets, notifier }) {
     }
     const restored = new Set(events.map(e => e.id))
     const known = new Set(store.data.calendars.map(c => c.url))
+    const allTasks = [...store.data.tasks.filter(t => !restoredTasks.has(t.id)), ...tasks]
     store.update({
-      events: [...store.data.events.filter(e => !restored.has(e.id)), ...events],
+      events: syncBlocks([...store.data.events.filter(e => !restored.has(e.id)), ...events], allTasks, [...restoredTasks], Date.now()),
       calendars: [...store.data.calendars, ...sources('calendars').filter(c => !known.has(c.url))],
       feeds: sources('feeds'),
       subjects: merge('subjects', cleanSubject),
       exams: merge('exams', cleanExam),
       cards: merge('cards', card => cleanCard(card, dayKey(new Date()))),
       sessions: mergeSessions(store.data.sessions, input.sessions),
-      tasks: [...store.data.tasks.filter(t => !restoredTasks.has(t.id)), ...tasks],
+      tasks: allTasks,
       ...(input.prefs && { prefs: cleanPrefs(input.prefs) })
     })
     return settings()
+  }
+
+  // Veranderen taken, dan veranderen hun blokken in de agenda mee.
+  const saveAll = (tasks, ids) => {
+    const events = syncBlocks(store.data.events, tasks, ids, Date.now())
+    store.update({ tasks, ...(events !== store.data.events && { events }) })
   }
 
   const sent = new Map()
@@ -122,14 +130,19 @@ function createService({ store, fetchImpl, secrets, notifier }) {
       const matches = finder(String(query || '').slice(0, 200))
       const now = Date.now()
       const today = dayKey(new Date(now))
-      const { tasks, calendars } = store.data
+      const { tasks, calendars, subjects, cards } = store.data
+      const about = id => subjects.find(s => s.id === id)?.name
       const agenda = await getAgenda(
         { localEvents: localEvents(), calendars: coloured(calendars).filter(c => !c.hidden), fromDay: addDays(today, -366), toDay: addDays(today, 366) },
         fetchImpl
       )
       return {
         events: pickEvents(agenda.events, matches, now),
-        tasks: tasks.filter(t => matches(t.title, t.note, ...(t.steps || []).map(s => s.title))).slice(-40),
+        tasks: tasks
+          .filter(t => matches(t.title, t.note, about(t.subject), ...(t.steps || []).map(s => s.title)))
+          .sort((a, b) => Number(Boolean(a.done)) - Number(Boolean(b.done)) || (a.done ? b.done.localeCompare(a.done) : (a.date || '9').localeCompare(b.date || '9')))
+          .slice(0, 40),
+        cards: cards.filter(c => matches(c.front, c.back, about(c.subject))).slice(0, 20),
         errors: agenda.errors
       }
     },
@@ -144,6 +157,7 @@ function createService({ store, fetchImpl, secrets, notifier }) {
     mail: async () => (store.data.mail ? getMail(await mailAccount(), cleanPrefs(store.data.prefs).mailCount) : null),
     message: async uid =>
       getMessage(await mailAccount(), uid, { markRead: cleanPrefs(store.data.prefs).markRead }),
+    attachment: async ({ uid, part }) => getAttachment(await mailAccount(), uid, part),
     markMessage: async ({ uid, read }) => markMessage(await mailAccount(), uid, read === true),
     moveMessage: async ({ uid, to }) => moveMessage(await mailAccount(), uid, to),
     restoreMessage: async ({ uid, from }) => restoreMessage(await mailAccount(), uid, from),
@@ -171,9 +185,17 @@ function createService({ store, fetchImpl, secrets, notifier }) {
     },
 
     saveEvent: input => {
-      const event = { id: String(input.id || randomUUID()), ...cleanEvent(input) }
-      store.update({ events: [...store.data.events.filter(e => e.id !== event.id), event] })
-      return event
+      const { off, ...event } = { id: String(input.id || randomUUID()), ...cleanEvent(input) }
+      const { events, tasks } = store.data
+      const old = events.find(e => e.id === event.id)
+      // Verschuif of hernoem je een blok, dan gaat de taak mee.
+      const moved = event.task && old && { ...(old.date !== event.date && { date: event.date, parked: undefined }), ...(old.title !== event.title && { title: event.title }) }
+      const follow = t => moved && t.id === event.task && !t.done
+      store.update({
+        events: [...events.filter(e => e.id !== event.id), event],
+        ...(tasks.some(follow) && { tasks: tasks.map(t => (follow(t) ? { ...t, ...moved } : t)) })
+      })
+      return { ...event, ...(event.task && old && { before: old }) } // om het vorige blok terug te zetten
     },
     deleteEvent: id => store.update({ events: store.data.events.filter(e => e.id !== id) }),
 
@@ -181,11 +203,11 @@ function createService({ store, fetchImpl, secrets, notifier }) {
     saveTasks: list => {
       const saved = list.map(t => ({ id: String(t.id || randomUUID()), ...cleanTask(mergeChanges(t, store.data.tasks.find(x => x.id === t.id))) }))
       const ids = new Set(saved.map(t => t.id))
-      store.update({ tasks: [...store.data.tasks.filter(t => !ids.has(t.id)), ...saved] })
+      saveAll([...store.data.tasks.filter(t => !ids.has(t.id)), ...saved], [...ids])
       return store.data.tasks
     },
     deleteTasks: ids => {
-      store.update({ tasks: store.data.tasks.filter(t => !ids.includes(t.id)) })
+      saveAll(store.data.tasks.filter(t => !ids.includes(t.id)), ids)
       return store.data.tasks
     },
 

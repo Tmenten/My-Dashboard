@@ -2,10 +2,11 @@ const { tr } = require('../shared/i18n')
 const { ImapFlow } = require('imapflow')
 const { simpleParser } = require('mailparser')
 const { UserError } = require('./errors')
-const { sendMail, senderOf } = require('./send-mail')
+const { cleanName, sendMail, senderOf } = require('./send-mail')
 
 const SEEN = ['\\Seen']
 const MAX_MESSAGE_BYTES = 3 * 1024 * 1024
+const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024
 
 function explain(error, host) {
   if (error instanceof UserError) return error
@@ -187,8 +188,19 @@ function markUnread(account, uids) {
 
 // Verstuurt een nieuwe mail, of een antwoord op `uid`. Mislukt er daarna iets, dan is de mail wel weg.
 async function sendMessage(account, input, name) {
-  const { uid } = input
+  const { uid, forward } = input
   let original = {}
+  if (forward?.parts?.length > 0) {
+    const files = await withInbox(account, async client => {
+      const found = await client.fetchOne(String(Number(forward.uid)), { bodyStructure: true }, { uid: true })
+      const wanted = attachmentsOf(found?.bodyStructure).filter(a => forward.parts.includes(a.part))
+      if (wanted.length < forward.parts.length) throw new UserError(tr('Deze bijlage bestaat niet meer.'))
+      const list = []
+      for (const file of wanted) list.push({ ...file, content: await download(client, forward.uid, file.part) })
+      return list
+    })
+    input = { ...input, files: [...(input.files || []), ...files] }
+  }
   if (uid) {
     original = await withInbox(account, async client => {
       const found = await client.fetchOne(String(Number(uid)), { envelope: true, headers: ['references'] }, { uid: true })
@@ -214,12 +226,38 @@ async function sendMessage(account, input, name) {
   }
 }
 
+// De bijlagen volgens de opbouw van het bericht, zonder ze op te halen. Plaatjes die in de tekst zelf staan, tellen niet mee.
+function attachmentsOf(node, inText = false) {
+  if (!node) return []
+  const type = node.type || 'application/octet-stream'
+  if (type.startsWith('multipart/')) return (node.childNodes || []).flatMap(child => attachmentsOf(child, type === 'multipart/related'))
+  const name = node.dispositionParameters?.filename || node.parameters?.name || (type === 'message/rfc822' && node.envelope?.subject && `${node.envelope.subject}.eml`)
+  if (node.disposition !== 'attachment' && ((inText && node.id) || (!name && /^text\/(plain|html)$/.test(type)))) return []
+  const size = node.encoding === 'base64' ? Math.round(node.size * 0.73) : node.size // onderweg is een bestand groter
+  return [{ part: node.part || '1', type, size: size || 0, name: cleanName(name) }]
+}
+
+const DOWNLOAD = { uid: true, decodeText: false, maxBytes: MAX_ATTACHMENT_BYTES + 1 }
+
+async function download(client, uid, part) {
+  if (!/^\d+(\.\d+)*$/.test(part)) throw new UserError(tr('Deze bijlage bestaat niet meer.'))
+  const { content } = await client.download(String(Number(uid)), String(part), DOWNLOAD)
+  if (!content) throw new UserError(tr('Deze bijlage bestaat niet meer.'))
+  const chunks = []
+  for await (const chunk of content) chunks.push(chunk)
+  const data = Buffer.concat(chunks)
+  if (data.length > MAX_ATTACHMENT_BYTES) throw new UserError(tr('Deze bijlage is te groot om hier te openen. Open de mail in je mailapp.'))
+  return data
+}
+
+const getAttachment = (account, uid, part) => withInbox(account, async client => (await download(client, uid, part)).toString('base64'))
+
 // Met `markRead` staat het bericht daarna op gelezen, ook in je andere mailapps.
 function getMessage(account, uid, { markRead } = {}) {
   return withInbox(account, async client => {
     const found = await client.fetchOne(
       String(Number(uid)),
-      { source: { maxLength: MAX_MESSAGE_BYTES }, envelope: true },
+      { source: { maxLength: MAX_MESSAGE_BYTES }, envelope: true, bodyStructure: true },
       { uid: true }
     )
     if (!found) throw new UserError(tr('Deze e-mail staat niet meer in je inbox.'))
@@ -240,7 +278,7 @@ function getMessage(account, uid, { markRead } = {}) {
       text: text.replace(/\n{3,}/g, '\n\n').trim(),
       replyTo: addressesOf(found.envelope.replyTo?.length ? found.envelope.replyTo : found.envelope.from),
       others: addressesOf([...(found.envelope.to || []), ...(found.envelope.cc || [])]).filter(a => ![account.user, senderOf(account)].some(own => own.toLowerCase() === a.toLowerCase())),
-      attachments: mail.attachments.filter(a => !a.related).map(a => a.filename || tr('Bijlage')),
+      attachments: attachmentsOf(found.bodyStructure),
       webLink:
         id && account.host === 'imap.gmail.com'
           ? `https://mail.google.com/mail/?authuser=${encodeURIComponent(account.user)}#search/${encodeURIComponent(`rfc822msgid:${id}`)}`
@@ -249,4 +287,4 @@ function getMessage(account, uid, { markRead } = {}) {
   }, { write: markRead })
 }
 
-module.exports = { countUnread, getMail, getMessage, markAllRead, markMessage, markUnread, moveMessage, pickFolder, restoreMessage, searchMail, sendMessage }
+module.exports = { attachmentsOf, countUnread, getAttachment, getMail, getMessage, markAllRead, markMessage, markUnread, moveMessage, pickFolder, restoreMessage, searchMail, sendMessage }

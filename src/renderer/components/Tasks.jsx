@@ -30,7 +30,7 @@ export default function Tasks({ data, error, loading, reload, now, today, durati
   const evening = isEvening(now)
   // Een studieplan is lang: van elk examen staat er één regel, met het eerstvolgende blok.
   const soon = groups.soon.filter(t => !exams.some(e => e.id === t.exam))
-  const plans = exams.map(exam => ({ exam, blocks: groups.soon.filter(t => t.exam === exam.id) })).filter(p => p.blocks.length > 0)
+  const plans = exams.map(exam => ({ exam, blocks: [...groups.today, ...groups.soon].filter(t => t.exam === exam.id) })).filter(p => p.blocks.length > 0)
   const open = groups.today.length + groups.soon.length + groups.someday.length
 
   return (

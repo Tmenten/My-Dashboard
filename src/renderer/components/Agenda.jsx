@@ -1,11 +1,13 @@
 import { tr } from '../../shared/i18n'
 import { useState } from 'react'
 import { addDays, dayKey, eventsOnDay, fromKey, mondayOf } from '../../shared/dates'
+import { withoutBlock } from '../../shared/blocks'
 import { tasksOnDay } from '../../shared/tasks'
 import { capitalize, count, dayAndMonth, dayName, monthAndYear, shortWeekday, time, weekday } from '../format'
 import Hours from './Hours.jsx'
 import Icon from './Icon.jsx'
 import Problems from './Problems.jsx'
+import { useTick } from '../useTick'
 import QuickAdd from './QuickAdd.jsx'
 import TaskRow from './TaskRow.jsx'
 
@@ -19,7 +21,17 @@ function hours(event, day) {
   return to ? [tr('tot {0}', to)] : [tr('hele dag')]
 }
 
-function Event({ event, day, past, onEdit }) {
+// Een blok voor een taak vink je hier meteen af.
+function Tick({ task, onToggle }) {
+  const { checked, ticked, onClick } = useTick(task, onToggle)
+  return (
+    <button className="tick" role="checkbox" aria-checked={checked} aria-label={tr('{0} klaar', task.title)} data-ticked={ticked || undefined} onClick={onClick}>
+      <i>{checked && <Icon name="check" />}</i>
+    </button>
+  )
+}
+
+function Event({ event, day, past, onEdit, task, onToggle }) {
   const [from, to] = hours(event, day)
   const place = [event.location, event.calendar, event.form?.note?.split('\n')[0]].filter(Boolean).join(' · ')
   const content = (
@@ -38,7 +50,8 @@ function Event({ event, day, past, onEdit }) {
     </>
   )
   return (
-    <li className={past ? 'event past' : 'event'} data-color={event.color}>
+    <li className={past ? 'event past' : 'event'} data-color={event.color} data-done={event.form?.done}>
+      {task && <Tick task={task} onToggle={onToggle} />}
       {event.form ? (
         <button onClick={() => onEdit(event)} title={tr('Afspraak wijzigen')}>
           {content}
@@ -66,7 +79,7 @@ export default function Agenda({
   const view = beside && prefs.agendaView === 'week' ? 'list' : prefs.agendaView
   const all = data?.events || []
   const events = eventsOnDay(all, day)
-  const dayTasks = tasksOnDay(tasks, day, today)
+  const dayTasks = withoutBlock(tasksOnDay(tasks, day, today), events)
   const firstOfMonth = `${day.slice(0, 8)}01`
   const start = mondayOf(month ? firstOfMonth : day)
   const weeks = month ? Math.ceil((fromKey(move(firstOfMonth, 1)) - fromKey(start)) / 604800000 - 0.01) : 1
@@ -82,6 +95,8 @@ export default function Agenda({
         day={key}
         past={key === today && !e.allDay && Math.max(e.end, e.start) <= now.getTime()}
         onEdit={onEdit}
+        task={e.form?.task && tasks.find(t => t.id === e.form.task)}
+        onToggle={taskActions.onToggle}
       />
     ))
     if (key === today && view === 'list') {
@@ -142,7 +157,7 @@ export default function Agenda({
           <nav className="week" aria-label={tr('Kies een dag')}>
             {days.map((key, index) => {
               const n = eventsOnDay(all, key).length
-              const open = tasksOnDay(tasks, key, today).filter(t => !t.done).length
+              const open = withoutBlock(tasksOnDay(tasks, key, today).filter(t => !t.done), eventsOnDay(all, key)).length
               const classes = ['day', key === today && 'today', month && key.slice(0, 7) !== day.slice(0, 7) && 'other']
               return (
                 <button
@@ -213,7 +228,7 @@ export default function Agenda({
       {view === 'week' &&
         Array.from({ length: 7 }, (_, i) => addDays(mondayOf(day), i)).map(key => {
           const dayEvents = eventsOnDay(all, key)
-          const openTasks = tasksOnDay(tasks, key, today).filter(t => !t.done)
+          const openTasks = withoutBlock(tasksOnDay(tasks, key, today).filter(t => !t.done), dayEvents)
           return (
             <section className="week-day" key={key}>
               <h3>

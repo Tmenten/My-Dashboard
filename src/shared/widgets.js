@@ -3,6 +3,7 @@
 const TYPES = {
   agenda: ['m', 's', 'l'],
   tasks: ['s', 'm', 'l'],
+  study: ['m', 's', 'l'],
   mail: ['s', 'm', 'l'],
   news: ['m', 's', 'l'],
   weather: ['s', 'm', 'l'],
@@ -13,10 +14,11 @@ const TYPES = {
   note: ['s', 'm', 'l']
 }
 const START = {
-  phone: [['agenda', 'm'], ['tasks', 'm'], ['weather', 's'], ['mail', 's'], ['news', 'm']],
-  desk: [['tasks', 'l'], ['agenda', 'l'], ['month', 'l'], ['weather', 'm'], ['mail', 'm'], ['news', 'm'], ['plan', 'm']]
+  phone: [['agenda', 'm'], ['tasks', 'm'], ['study', 'm'], ['weather', 's'], ['mail', 's'], ['news', 'm']],
+  desk: [['tasks', 'l'], ['agenda', 'l'], ['study', 'm'], ['mail', 'm'], ['news', 'm'], ['weather', 'm'], ['plan', 'm']]
 }
 const MAX = 40
+const PART = { study: 'focus' } // het onderdeel waar een widget bij hoort, als dat anders heet
 const text = (value, max) => (typeof value === 'string' ? value : '').slice(0, max)
 
 // Vult https:// aan en geeft null als het geen gewoon webadres is.
@@ -63,7 +65,7 @@ function cleanHomes(input, hidden = []) {
   const list = key =>
     Array.isArray(input?.[key])
       ? cleanList(input[key])
-      : START[key].filter(([type]) => !hidden.includes(type)).map(([type, size]) => ({ id: type, type, size, ...EXTRA[type]?.({}) }))
+      : START[key].filter(([type]) => !hidden.includes(PART[type] || type)).map(([type, size]) => ({ id: type, type, size, ...EXTRA[type]?.({}) }))
   return { phone: list('phone'), desk: list('desk') }
 }
 

@@ -1,10 +1,12 @@
 import { tr } from '../../shared/i18n'
 import { addDays, dayKey, eventsOnDay, fromKey, mondayOf } from '../../shared/dates'
+import { Fragment } from 'react'
+import { dueCards } from '../../shared/cards'
 import { groupTasks } from '../../shared/tasks'
 import { openLink } from '../api'
 import { useSubject } from '../subjects.jsx'
 import { useTick } from '../useTick'
-import { capitalize, dayAndMonth, monthAndYear, shortDay, shortWeekday, time, when } from '../format'
+import { capitalize, count, dayAndMonth, monthAndYear, shortDay, shortWeekday, time, when } from '../format'
 import Empty from '../components/Empty.jsx'
 import Icon from '../components/Icon.jsx'
 import { visibleNews } from '../components/News.jsx'
@@ -20,6 +22,7 @@ const DAYS_AHEAD = 5 // zo ver vooruit is de agenda zeker geladen
 export const KINDS = {
   agenda: { title: tr('Agenda'), icon: 'calendar', about: tr('Je volgende afspraken'), section: 'agenda', Body: AgendaWidget },
   tasks: { title: tr('Taken'), icon: 'tasks', about: tr('Je open taken, meteen af te vinken'), section: 'tasks', Body: TasksWidget },
+  study: { title: tr('Studie'), icon: 'focus', about: tr('Je examens en de vragen van vandaag'), section: 'focus', Body: StudyWidget },
   mail: { title: tr('E-mail'), icon: 'mail', about: tr('Je nieuwste mails, ongelezen eerst'), section: 'mail', Body: MailWidget },
   news: { title: tr('Nieuws'), icon: 'news', about: tr('De laatste koppen'), section: 'news', Body: NewsWidget },
   weather: { title: tr('Weer'), icon: 'partly', about: tr('Het weer in een plaats die je kiest'), Body: WeatherWidget },
@@ -107,6 +110,69 @@ function TasksWidget({ widget, home }) {
         <TaskLine key={task.id} task={task} home={home} day={widget.size !== 's' && task.date && task.date !== today && shortDay(task.date, home.now)} />
       ))}
     </ul>
+  )
+}
+
+// Hoeveel dagen je nog hebt, hoe ver je plan staat, en jezelf testen.
+function StudyWidget({ widget, home }) {
+  const today = dayKey(home.now)
+  const { exams, cards } = home.study.data || {}
+  const due = dueCards(cards || [], today)
+  const coming = (exams || []).filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date))
+  if (coming.length + due.length === 0) {
+    if (home.study.data && !cards.length) {
+      return (
+        <Empty icon="focus" action={tr('Studieplan maken')} onAction={home.onNewExam}>
+          {tr('Zet je examen erin en je leerstof wordt verdeeld.')}
+        </Empty>
+      )
+    }
+    return state(home.study, 'cards', tr('Alles herhaald voor vandaag.'))
+  }
+  return (
+    <ul>
+      {coming.slice(0, ROWS[widget.size] - (due.length > 0 ? 1 : 0)).map((exam, i) => {
+        const own = (home.tasks.data || []).filter(t => t.exam === exam.id)
+        const done = own.filter(t => t.done).length
+        const days = Math.round((fromKey(exam.date) - fromKey(today)) / 86400000)
+        // De testknop hoort altijd in beeld, dus die staat na het eerste examen.
+        return (
+          <Fragment key={exam.id}>
+            <li>
+              <button onClick={() => home.onExam(exam)}>
+                <span>
+                  <b>{exam.title}</b>
+                  {own.length > 0 && <small>{tr('{0} van {1} blokken klaar', done, own.length)}</small>}
+                </span>
+                <time>{days === 0 ? tr('vandaag') : widget.size === 's' ? tr('{0} d', days) : count(days, 'dag', 'dagen')}</time>
+              </button>
+            </li>
+            {i === 0 && due.length > 0 && <TestLine due={due} home={home} />}
+          </Fragment>
+        )
+      })}
+      {coming.length === 0 && <TestLine due={due} home={home} />}
+    </ul>
+  )
+}
+
+// Het vak met de meeste vragen van vandaag eerst.
+function TestLine({ due, home }) {
+  const { subjects } = home.study.data
+  const known = id => (subjects.some(s => s.id === id) ? id : '')
+  const counts = new Map()
+  for (const card of due) counts.set(known(card.subject), (counts.get(known(card.subject)) || 0) + 1)
+  const [[subject, n]] = [...counts].sort((a, b) => b[1] - a[1])
+  return (
+    <li>
+      <button onClick={() => home.onTest(subject)}>
+        <span>
+          <b>{tr('Test jezelf')}</b>
+          <small>{subjects.find(s => s.id === subject)?.name || tr('Zonder vak')}</small>
+        </span>
+        <time>{count(n, 'vraag', 'vragen')}</time>
+      </button>
+    </li>
   )
 }
 
@@ -258,7 +324,7 @@ export function heading(widget, home) {
     case 'agenda':
       return { onAdd: () => home.onNewEvent(), addLabel: tr('Nieuwe afspraak') }
     case 'tasks':
-      return { info: (home.tasks.data || []).filter(t => !t.done).length, onAdd: () => home.onTask({ date: today }), addLabel: tr('Nieuwe taak') }
+      return { info: groupTasks(home.tasks.data || [], today).today.length, onAdd: () => home.onTask({ date: today }), addLabel: tr('Nieuwe taak') }
     case 'mail':
       return { info: home.calm ? 0 : home.mail.data?.unread }
     case 'month':

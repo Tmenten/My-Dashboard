@@ -1,9 +1,10 @@
 import { tr } from '../../shared/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call, openLink } from '../api'
-import { addresses, quote, replySubject } from '../../shared/reply'
+import { addresses, forwardSubject, forwarded, quote, replySubject } from '../../shared/reply'
 import { capitalize, fullDate } from '../format'
 import { useLoader } from '../useLoader'
+import Attachments from './Attachments.jsx'
 import Dialog from './Dialog.jsx'
 import Icon from './Icon.jsx'
 import MailBody from './MailBody.jsx'
@@ -20,6 +21,7 @@ const Action = ({ icon, label, title = label, onClick }) => (
 export function Message({ message, images, onRead, onTask, onReply, onMove, onClose }) {
   const { data, error, loading, reload } = useLoader(useCallback(() => call('message', message.uid), [message.uid]))
   const [failure, setFailure] = useState(null)
+  const [more, setMore] = useState(false)
   const report = useRef(onRead)
   report.current = onRead
   useEffect(() => {
@@ -44,6 +46,12 @@ export function Message({ message, images, onRead, onTask, onReply, onMove, onCl
       subject: replySubject(data.subject),
       quote: quote({ from: message.from, date: fullDate(message.date), text: data.text })
     })
+  const forward = () =>
+    onReply({
+      forward: { uid: message.uid, files: data.attachments },
+      subject: forwardSubject(data.subject),
+      quote: forwarded({ from: message.from, address: data.address, date: fullDate(message.date), subject: data.subject, text: data.text })
+    })
   const isRead = data?.read || !message.unread
 
   return (
@@ -63,20 +71,33 @@ export function Message({ message, images, onRead, onTask, onReply, onMove, onCl
             <Action icon="archive" label={tr('Archief')} title={tr('Archiveren')} onClick={() => onMove(message, 'archive')} />
             <Action icon="trash" label={tr('Wissen')} title={tr('Verwijderen')} onClick={() => onMove(message, 'trash')} />
             <Action icon="tasks" label={tr('Taak')} title={tr('Taak maken')} onClick={() => onTask(message)} />
-            <Action icon="mail" label={isRead ? tr('Ongelezen') : tr('Gelezen')} title={isRead ? tr('Zet op ongelezen') : tr('Zet op gelezen')} onClick={() => mark(!isRead)} />
+            <button aria-expanded={more} onClick={() => setMore(!more)}>
+              <Icon name="more" />
+              <span>{tr('Meer')}</span>
+            </button>
           </div>
+          {more && (
+            <div className="group mail-more">
+              <button className="text" onClick={forward}>
+                {tr('Doorsturen')}
+              </button>
+              <button className="text" onClick={() => mark(!isRead)}>
+                {isRead ? tr('Zet op ongelezen') : tr('Zet op gelezen')}
+              </button>
+              {data.webLink && (
+                <button className="text" onClick={() => openLink(data.webLink)}>
+                  {tr('Openen in Gmail')}
+                </button>
+              )}
+            </div>
+          )}
           {failure && (
             <p className="problem" role="alert">
               {failure}
             </p>
           )}
-          {data.attachments.length > 0 && <p className="hint">{tr('Bijlagen: {0}', data.attachments.join(', '))}</p>}
+          <Attachments uid={message.uid} files={data.attachments} />
           <MailBody html={data.html} text={data.text} images={images} />
-          {data.webLink && (
-            <button className="text" onClick={() => openLink(data.webLink)}>
-              {tr('Openen in Gmail')}
-            </button>
-          )}
         </>
       )}
     </>

@@ -20,9 +20,9 @@ export const RepeatOptions = () => (
 
 const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
 
-export default function EventDialog({ event, on, duration, onClose, onSaved, onDelete }) {
+export default function EventDialog({ event, on, task, duration, onClose, onSave, onSaved, onDelete, onToggleTask, onTask }) {
   const [form, setForm] = useState({
-    title: '', start: '', end: '', location: '', note: '', repeat: '', until: '', color: 0, ...event,
+    title: '', start: '', end: '', location: '', note: '', repeat: '', until: '', color: 0, ...Object.fromEntries(Object.entries(event).filter(([, value]) => value !== undefined)),
     ...(!event.id && event.start && !event.end && { end: addMinutes(event.start, duration) })
   })
   const [error, setError] = useState(null)
@@ -38,7 +38,9 @@ export default function EventDialog({ event, on, duration, onClose, onSaved, onD
   }
 
   const save = async input => {
+    if (input.end && input.end < input.start) return setError(tr('De eindtijd ligt voor de begintijd.'))
     setBusy(true)
+    if (onSave) return (await onSave(input)) || setBusy(false)
     try {
       onSaved(input, await call('saveEvent', input))
     } catch (e) {
@@ -65,6 +67,16 @@ export default function EventDialog({ event, on, duration, onClose, onSaved, onD
           <input {...field('title')} aria-label={tr('Wat')} placeholder={tr('Titel')} data-autofocus={!event.id || undefined} required maxLength={200} />
           <input {...field('location')} aria-label={tr('Locatie')} placeholder={tr('Locatie')} maxLength={200} />
         </div>
+        {task && (
+          <div className="group">
+            <button type="button" className="text" onClick={() => onToggleTask(task)}>
+              {task.done ? tr('Taak weer openen') : tr('Taak is klaar')}
+            </button>
+            <button type="button" className="text" onClick={() => onTask(task)}>
+              {tr('Taak bekijken')}
+            </button>
+          </div>
+        )}
         <div className="group">
           <label>
             {event.repeat ? tr('Eerste keer') : tr('Datum')}
@@ -83,12 +95,14 @@ export default function EventDialog({ event, on, duration, onClose, onSaved, onD
           {tr('Laat de tijd leeg voor een afspraak die de hele dag duurt.')} {event.id && event.repeat && tr('Wat je hier wijzigt, geldt voor de hele reeks.')}
         </p>
         <div className="group">
-          <label>
-            {tr('Herhalen')}
-            <select {...field('repeat')}>
-              <RepeatOptions />
-            </select>
-          </label>
+          {!onSave && !event.task && (
+            <label>
+              {tr('Herhalen')}
+              <select {...field('repeat')}>
+                <RepeatOptions />
+              </select>
+            </label>
+          )}
           {form.repeat && (
             <label>
               {tr('Stopt op')}
@@ -114,7 +128,7 @@ export default function EventDialog({ event, on, duration, onClose, onSaved, onD
               </button>
             )}
             <button type="button" className="danger" disabled={busy} onClick={() => onDelete(event)}>
-              {event.repeat ? tr('Hele reeks verwijderen') : tr('Verwijderen')}
+              {event.repeat ? tr('Hele reeks verwijderen') : event.task ? tr('Uit je agenda halen') : tr('Verwijderen')}
             </button>
           </div>
         )}
