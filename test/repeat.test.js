@@ -46,3 +46,10 @@ test('oude taken blijven zoals ze waren, en zonder datum kan er niets herhalen',
   assert.equal(make({ date: '2026-12-21', since: '2027-01-01', repeat: 'day' }).since, '2026-12-21')
   assert.equal(nextTask(make({ date: '2026-12-21' }), '2026-12-21'), null)
 })
+
+test('een taak die je een dag vroeger doet, komt pas de volgende week terug', () => {
+  const { nextTask } = require('../src/shared/tasks')
+  const { cleanTask } = require('../src/core/events')
+  const task = cleanTask({ title: 'Vuilnis', date: '2026-12-27', since: '2026-12-28', repeat: 'week' })
+  assert.equal(nextTask({ id: 'v', ...task }, '2026-12-27').date, '2027-01-04')
+})

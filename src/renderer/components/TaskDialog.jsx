@@ -144,7 +144,7 @@ export default function TaskDialog({ task, today, onSave, onDelete, onSchedule, 
         </div>
         {form.repeat && <p className="hint">{tr('Vink je de taak af, dan staat de volgende keer vanzelf klaar.')}</p>}
         <div className="group">
-          <button type="button" className="text" disabled={!form.title.trim()} onClick={() => onSchedule(form)}>
+          <button type="button" className="text" disabled={!form.title.trim()} onClick={() => onSchedule({ ...form, id })}>
             {tr('Inplannen op een vrij moment')}
           </button>
           {task.id && !task.done && (

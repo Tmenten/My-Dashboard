@@ -32,7 +32,8 @@ function groupTasks(tasks, today) {
 // De volgende keer van een taak die terugkomt. Het nummer ligt vast, zodat dezelfde keer nooit dubbel verschijnt.
 function nextTask(task, doneOn) {
   if (!task.repeat || !task.date) return null
-  const date = nextDay(task.repeat, task.since || task.date, doneOn > task.date ? doneOn : task.date)
+  // Deed je hem vroeger dan de vaste dag, dan is die keer ook gedaan.
+  const date = nextDay(task.repeat, task.since || task.date, [doneOn, task.date, task.since || ''].sort().at(-1))
   if (!date) return null
   return {
     ...task,

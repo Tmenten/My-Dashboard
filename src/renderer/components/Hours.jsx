@@ -47,7 +47,7 @@ export function range(days, dayStart, dayEnd) {
 }
 
 // De afspraken van één dag als blokken, met een streep op het huidige uur.
-export function Blocks({ events, day, now, first, last, onEdit }) {
+export function Blocks({ events, day, now, first, last, onEdit, grab = () => ({}), over }) {
   const current = hourOf(now.getTime(), day)
   const line = useRef(null)
   useEffect(() => {
@@ -62,6 +62,7 @@ export function Blocks({ events, day, now, first, last, onEdit }) {
             key={event.key}
             className={to - from < 1 ? 'block short' : 'block'}
             data-color={event.color}
+            data-done={event.form?.done}
             style={{
               '--from': from - first,
               '--length': Math.min(to, last) - from,
@@ -69,6 +70,7 @@ export function Blocks({ events, day, now, first, last, onEdit }) {
               width: `${100 / width}%`
             }}
             onClick={event.form ? () => onEdit(event) : undefined}
+            {...grab('event', event)}
           >
             <b>{event.title}</b>
             <span>
@@ -78,6 +80,11 @@ export function Blocks({ events, day, now, first, last, onEdit }) {
           </Tag>
         )
       })}
+      {over && (
+        <div className="drop" style={{ '--from': over.from, '--length': over.length }}>
+          {over.start}
+        </div>
+      )}
       {dayKey(now) === day && current >= first && current <= last && (
         <i ref={line} className="hours-now" style={{ '--from': current - first }} />
       )}

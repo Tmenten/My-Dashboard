@@ -3,7 +3,7 @@ const http = require('node:http')
 const path = require('node:path')
 const { answer } = require('../core/service')
 
-const MAX_BODY = 5 * 1024 * 1024
+const MAX_BODY = 18 * 1024 * 1024 // een mail met bijlagen
 const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/renderer.js': ['renderer.js', 'text/javascript; charset=utf-8'],

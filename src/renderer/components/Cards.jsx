@@ -5,6 +5,8 @@ import { giveBack } from '../focus-place'
 import { count, shortDay } from '../format'
 import { SubjectSelect, useSubject } from '../subjects.jsx'
 import Dialog, { Trouble } from './Dialog.jsx'
+import { Switch } from './fields.jsx'
+import { sameAnswer, shuffled } from '../../shared/cards'
 import Empty from './Empty.jsx'
 import { Arc } from './FocusScreen.jsx'
 import Icon from './Icon.jsx'
@@ -57,7 +59,7 @@ export function Decks({ cards, subjects, today, onOpen, onTest, onNew }) {
 }
 
 // Vragen van één vak bekijken, verbeteren en wissen.
-export function DeckDialog({ subject, cards, onTest, onNew, onSave, onDelete, onClose }) {
+export function DeckDialog({ subject, cards, prefs, onPrefs, onTest, onNew, onSave, onDelete, onClose }) {
   const about = useSubject(subject)
   const [open, setOpen] = useState(null)
   return (
@@ -69,6 +71,10 @@ export function DeckDialog({ subject, cards, onTest, onNew, onSave, onDelete, on
         <button className="plain" onClick={onNew}>
           {tr('Vragen toevoegen')}
         </button>
+      </div>
+      <div className="group">
+        <Switch label={tr('Omgekeerd vragen')} checked={prefs.quizFlip} onChange={quizFlip => onPrefs({ quizFlip })} />
+        <Switch label={tr('Antwoord typen')} checked={prefs.quizType} onChange={quizType => onPrefs({ quizType })} />
       </div>
       <ul className="group cards">
         {cards.map(card => (
@@ -150,23 +156,30 @@ export function NewCards({ subject: first, onSave, onNewSubject, onClose }) {
 }
 
 // De test zelf. Wat je niet wist, komt op het einde van de ronde nog een keer.
-export function Quiz({ cards, subject, today, onGrade, onClose }) {
+export function Quiz({ cards, subject, today, prefs, onGrade, onUndo, onClose }) {
   const ref = useRef(null)
   const main = useRef(null)
   const about = useSubject(subject)
   const trouble = useContext(Trouble)
   const [queue, setQueue] = useState(() => {
-    const now = round(cards, today)
-    return now.length > 0 ? now : [...cards].sort((a, b) => a.level - b.level).slice(0, MAX_ROUND) // extra oefenen mag altijd
+    const mixed = shuffled(cards) // zo leer je de volgorde niet mee
+    const now = round(mixed, today)
+    return now.length > 0 ? now : mixed.sort((a, b) => a.level - b.level).slice(0, MAX_ROUND) // extra oefenen mag altijd
   })
   const [at, setAt] = useState(0)
   const [shown, setShown] = useState(false)
   const [missed, setMissed] = useState([])
+  const [typed, setTyped] = useState('')
+  const [past, setPast] = useState([]) // om een antwoord terug te nemen
+  const saving = useRef(Promise.resolve())
+  const inOrder = run => (saving.current = saving.current.then(run)) // ook met een trage verbinding
   const [total] = useState(queue.length)
   const [started] = useState(Date.now)
   const turned = useRef(started)
   const spent = useRef(0)
   const card = queue[at]
+  const [ask, reply] = card ? (prefs.quizFlip ? [card.back, card.front] : [card.front, card.back]) : []
+  const right = typed.trim() !== '' && card && sameAnswer(typed, reply)
   useEffect(() => {
     const opener = document.activeElement
     if (!ref.current.open) ref.current.showModal()
@@ -179,13 +192,25 @@ export function Quiz({ cards, subject, today, onGrade, onClose }) {
     spent.current += Math.min(PAUSE, Date.now() - turned.current)
     turned.current = Date.now()
     const again = missed.includes(card.id)
-    if (!again) onGrade(card, known)
+    if (!again) inOrder(() => onGrade(card, known))
+    setPast([...past, { queue, missed, card: again ? null : card }])
     if (!known) {
       if (!again) setMissed([...missed, card.id])
       setQueue([...queue, card])
     }
     setShown(false)
+    setTyped('')
     setAt(at + 1)
+  }
+  const back = () => {
+    const last = past.at(-1)
+    setPast(past.slice(0, -1))
+    setQueue(last.queue)
+    setMissed(last.missed)
+    setTyped('')
+    setShown(true)
+    setAt(at - 1)
+    if (last.card) inOrder(() => onUndo(last.card))
   }
   const good = total - missed.length
 
@@ -209,11 +234,16 @@ export function Quiz({ cards, subject, today, onGrade, onClose }) {
         <button className="round" aria-label={tr('Sluiten')} title={tr('Sluiten')} onClick={finish}>
           <Icon name="close" />
         </button>
+        {past.length > 0 && (
+          <button className="round" aria-label={tr('Vorig antwoord terugnemen')} title={tr('Vorig antwoord terugnemen')} onClick={back}>
+            <Icon name="reply" />
+          </button>
+        )}
         {card && <span className="quiz-count">{tr('Nog {0}', queue.length - at)}</span>}
       </header>
       <div className="sky">
         <div className="question" aria-live="polite">
-          {card ? <p data-long={card.front.length > LONG}>{card.front}</p> : <h2>{tr('{0} van {1} wist je meteen', good, total)}</h2>}
+          {card ? <p data-long={ask.length > LONG}>{ask}</p> : <h2>{tr('{0} van {1} wist je meteen', good, total)}</h2>}
         </div>
         <Arc progress={at / queue.length} />
       </div>
@@ -228,16 +258,30 @@ export function Quiz({ cards, subject, today, onGrade, onClose }) {
           </>
         ) : shown ? (
           <>
-            <p className="answer" data-long={card.back.length > LONG} aria-live="polite">
-              {card.back}
+            <p className="answer" data-long={reply.length > LONG} aria-live="polite">
+              {reply}
             </p>
+            {typed.trim() && <p>{right ? tr('Helemaal juist.') : tr('Jij schreef: {0}', typed.trim())}</p>}
             <div className="focus-buttons">
-              <button onClick={() => answer(false)}>{tr('Nog niet')}</button>
-              <button ref={main} className="light" onClick={() => answer(true)}>
+              <button ref={typed.trim() && !right ? main : undefined} onClick={() => answer(false)}>
+                {tr('Nog niet')}
+              </button>
+              <button ref={typed.trim() && !right ? undefined : main} className="light" onClick={() => answer(true)}>
                 {tr('Wist ik')}
               </button>
             </div>
           </>
+        ) : prefs.quizType ? (
+          <form
+            className="quiz-type"
+            onSubmit={event => {
+              event.preventDefault()
+              setShown(true)
+            }}
+          >
+            <input ref={main} aria-label={tr('Je antwoord')} placeholder={tr('Typ je antwoord')} value={typed} maxLength={1000} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="done" onChange={event => setTyped(event.target.value)} />
+            <button className="start wide">{typed.trim() ? tr('Kijk na') : tr('Toon antwoord')}</button>
+          </form>
         ) : (
           <>
             <p>{tr('Zeg of schrijf het antwoord eerst zelf.')}</p>

@@ -13,9 +13,10 @@ const CHOICES = {
   calendarView: ['month', 'week'],
   duration: [60, 15, 30, 45, 90, 120],
   dayStart: [7, 0, 5, 6, 8, 9, 10],
+  workStart: [9, 5, 6, 7, 8, 10, 11, 12, 13, 14, 16, 18], // zo laat begin je op zijn vroegst met een taak
   dayEnd: [22, 17, 18, 19, 20, 21, 23, 24],
   focusMinutes: [25, 15, 20, 30, 40, 45, 50, 60, 90],
-  breakMinutes: [5, 3, 10, 15, 20],
+  breakMinutes: [0, 3, 5, 10, 15, 20], // 0: automatisch
   longBreakMinutes: [15, 10, 20, 30],
   focusRounds: [4, 2, 3, 5, 6],
   dailyGoal: [120, 30, 60, 90, 180, 240, 300, 360],
@@ -26,7 +27,7 @@ const CHOICES = {
   refresh: [10, 5, 30, 60],
   mailCount: [25, 50, 100]
 }
-const SWITCHES = { welcomed: false, solid: false, markRead: true, mailImages: true, newsImages: true, newsSummaries: true, nowCard: true, calmFocus: true, focusChime: true, noticeFocus: true, noticeDetails: true }
+const SWITCHES = { welcomed: false, solid: false, markRead: true, mailImages: true, newsImages: true, newsSummaries: true, nowCard: true, calmFocus: true, planBlocks: false, quizFlip: false, quizType: false, focusChime: true, noticeFocus: true, noticeDetails: true }
 const TEXTS = { name: 40, newsHide: 300, plannedDay: 10, closedDay: 10 }
 
 // Maakt van opgeslagen of ingestuurde voorkeuren altijd een volledige, geldige set.

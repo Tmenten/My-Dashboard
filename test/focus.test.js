@@ -43,6 +43,8 @@ test('zonder einde loopt tot vier uur, en vergeten pauzes ruimen zich op', () =>
 test('pauzes en weergave', () => {
   const prefs = { focusRounds: 4, breakMinutes: 5, longBreakMinutes: 15 }
   assert.deepEqual([1, 3, 4, 8].map(n => breakAfter(n, prefs)), [5, 5, 15, 15])
+  const auto = { ...prefs, breakMinutes: 0 }
+  assert.deepEqual([25, 50, 90].map(n => breakAfter(1, auto, n)), [5, 10, 15])
   assert.deepEqual([45, 60, 95].map(duration), ['45 min', '1 u', '1 u 35'])
   assert.deepEqual([clock(25 * MINUTE), clock(59001), clock(65 * MINUTE), clock(59900, true)], ['25:00', '1:00', '1:05:00', '0:59'])
 })

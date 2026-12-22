@@ -1,5 +1,6 @@
 import { tr } from '../../shared/i18n'
 import { addDays, eventsOnDay, dayKey } from '../../shared/dates'
+import { isBlockOf } from '../../shared/blocks'
 import { dayPhase } from '../../shared/dayplan'
 import { duration } from '../../shared/focus'
 import { examNear } from '../../shared/studyplan'
@@ -32,9 +33,11 @@ function DayLine({ events, sessions, now, from, to }) {
 }
 
 const SHORTEST = 10
+const together = minutes => duration(minutes).replaceAll(' ', '\u00a0') // breekt niet af tussen getal en eenheid
+const LAST_HOUR = 60 // zo lang voor het einde van je dag gaat afronden voor
 
 // Bovenaan Home: waar je nu in zit, en wat je het best eerst doet.
-export default function NowCard({ agenda, tasks, exams, onExam, sessions, focus, prefs, now, onStart, onChoose, onOpen, onNewTask, onPlan }) {
+export default function NowCard({ agenda, tasks, exams, onExam, sessions, focus, prefs, now, onStart, onChoose, onOpen, onNewTask, onPlan, behind, onShift }) {
   const today = dayKey(now)
   const events = eventsOnDay(agenda.data?.events || [], today).filter(e => !e.allDay)
   const { busy, next } = currentMoment(events, now.getTime())
@@ -45,15 +48,17 @@ export default function NowCard({ agenda, tasks, exams, onExam, sessions, focus,
   // Voor een examen begint, stelt de app geen nieuwe leerstof meer voor.
   const open = groupTasks(tasks.data || [], today).today.filter(t => t.exam !== near.today?.id || !t.exam)
   // Staat een taak als afspraak in je agenda, dan is ze nu aan de beurt.
-  const task = (busy && open.find(t => t.title === busy.title)) || open[0]
+  const task = (busy && open.find(t => isBlockOf(busy, t))) || open[0]
+  const inBlock = Boolean(busy && task && isBlockOf(busy, task))
   const free = next ? Math.round((next.start - now) / 60000) : 0
-  // Een sessie past in de tijd tot je volgende afspraak, in stappen van vijf minuten.
-  const limit = busy && task?.title === busy.title ? Math.floor((busy.end - now) / 300000) * 5 : busy || !next ? Infinity : Math.floor(free / 5) * 5
+  const toEnd = (new Date(now).setHours(prefs.dayEnd, 0, 0, 0) - now) / 60000
+  // Een sessie past in de tijd tot je volgende afspraak of het einde van je dag, in stappen van vijf minuten.
+  const limit = inBlock ? Math.floor((busy.end - now) / 300000) * 5 : busy ? Infinity : Math.floor(Math.min(next && !(task && isBlockOf(next, task)) ? free : Infinity, toEnd > 0 ? toEnd : Infinity) / 5) * 5
   const wanted = task?.minutes || prefs.focusMinutes
   const minutes = limit >= SHORTEST ? Math.min(wanted, limit) : wanted
   const { timer } = focus
   // 's Avonds na je dag is afronden belangrijker dan nog een taak beginnen.
-  const late = !timer && !busy && dayPhase(now, prefs) === 'evening' && now.getHours() >= prefs.dayEnd
+  const late = !timer && !busy && dayPhase(now, prefs) === 'evening' && toEnd <= LAST_HOUR
 
   const phase = dayPhase(now, prefs)
   // Je dag is voorbij: geen startknop meer, wel wat er morgen als eerste komt.
@@ -175,7 +180,7 @@ export default function NowCard({ agenda, tasks, exams, onExam, sessions, focus,
         {sessions.length > 0 && (
           <p className="now-goal">
             <span style={{ '--part': Math.min(1, focus.today / prefs.dailyGoal) }} aria-hidden="true" />
-            {focus.today >= prefs.dailyGoal ? tr('Dagdoel gehaald: {0} gefocust', duration(focus.today)) : tr('{0} van {1} gefocust', duration(focus.today), duration(prefs.dailyGoal))}
+            {focus.today >= prefs.dailyGoal ? tr('Dagdoel gehaald: {0} gefocust', duration(focus.today)) : tr('{0} van {1} gefocust', together(focus.today), together(prefs.dailyGoal))}
           </p>
         )}
         {late && task && (
@@ -183,7 +188,12 @@ export default function NowCard({ agenda, tasks, exams, onExam, sessions, focus,
             {tr('Toch doorwerken')}
           </button>
         )}
-        {!late && !timer && (phase === 'morning' || phase === 'evening') && (
+        {!late && behind && (
+          <button className="now-plan" onClick={() => onShift(behind)}>
+            {tr('Schuif de rest op')}
+          </button>
+        )}
+        {!late && !timer && !behind && (phase === 'morning' || phase === 'evening') && (
           <button className="now-plan" onClick={() => onPlan(phase === 'evening' ? 'close' : 'plan')}>
             {phase === 'evening' ? tr('Dag afsluiten') : tr('Plan je dag')}
           </button>

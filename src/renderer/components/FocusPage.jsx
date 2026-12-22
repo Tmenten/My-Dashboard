@@ -17,11 +17,12 @@ import Problems from './Problems.jsx'
 const SUGGESTED = 5
 const SMALL = 5 // beginnen is het moeilijkste, dus maak het klein
 const SUGGESTED_COMPACT = 3
+const LOW = 720 // op een laag scherm blijft de startknop zo in beeld
 
 // Kies één ding, kies hoe lang, en begin.
 function Start({ tasks, today, prefs, focus, onStart, onOpen, onNewSubject }) {
   const groups = groupTasks(tasks, today)
-  const choices = [...groups.today, ...groups.soon, ...groups.someday].slice(0, useCompact() ? SUGGESTED_COMPACT : SUGGESTED)
+  const choices = [...groups.today, ...groups.soon, ...groups.someday].slice(0, useCompact() ? (window.innerHeight < LOW ? 2 : SUGGESTED_COMPACT) : SUGGESTED)
   const [picked, setPicked] = useState(null)
   const [own, setOwn] = useState(null) // een eigen onderwerp, zonder taak
   const [subject, setSubject] = useState('')

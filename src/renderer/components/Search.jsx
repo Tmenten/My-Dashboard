@@ -62,7 +62,7 @@ function Group({ title, icon, items, children }) {
   )
 }
 
-export default function Search({ now, news, prefs, hasMail, onEvent, onDay, onTask, onMessage, onClose }) {
+export default function Search({ now, news, prefs, hasMail, onEvent, onDay, onTask, onMessage, onDeck, onClose }) {
   const [text, setText] = useState('')
   const query = text.trim()
   const own = useAnswer('search', query, WAIT)
@@ -84,14 +84,13 @@ export default function Search({ now, news, prefs, hasMail, onEvent, onDay, onTa
     }
   })
   const tasks = (own.data?.tasks || [])
-    .slice()
-    .sort((a, b) => Number(Boolean(a.done)) - Number(Boolean(b.done)) || b.date.localeCompare(a.date))
     .map(task => ({
       key: task.id,
       title: task.title,
       detail: [task.done ? tr('klaar {0}', shortDay(task.done, now)) : task.date && shortDay(task.date, now), stepsDone(task)].filter(Boolean).join(' · '),
       onOpen: () => onTask(task)
     }))
+  const questions = (own.data?.cards || []).map(card => ({ key: card.id, title: card.front, detail: card.back, onOpen: () => onDeck(card.subject) }))
   const stories = query.length > 1
     ? visibleNews(news, prefs.newsHide)
         .filter(item => matches(item.title, item.summary))
@@ -105,7 +104,7 @@ export default function Search({ now, news, prefs, hasMail, onEvent, onDay, onTa
     onOpen: () => onMessage(message)
   }))
   const nothing =
-    query.length > 1 && !own.busy && !mail.busy && !own.error && !mail.error && !events.length && !tasks.length && !stories.length && !messages.length
+    query.length > 1 && !own.busy && !mail.busy && !own.error && !mail.error && !events.length && !tasks.length && !questions.length && !stories.length && !messages.length
 
   return (
     <Dialog title={tr('Zoeken')} onClose={onClose} wide>
@@ -130,6 +129,7 @@ export default function Search({ now, news, prefs, hasMail, onEvent, onDay, onTa
           <>
             <Group title={tr('Agenda')} icon="calendar" items={events} />
             <Group title={tr('Taken')} icon="tasks" items={tasks} />
+            <Group title={tr('Vragen')} icon="cards" items={questions} />
             <Group title={tr('E-mail')} icon="mail" items={messages}>
               {mail.error ? (
                 <p className="problem" role="alert">{mail.error}</p>
@@ -142,7 +142,7 @@ export default function Search({ now, news, prefs, hasMail, onEvent, onDay, onTa
         )}
         <p className="quiet" role="status">
           {nothing && tr('Niets gevonden voor "{0}".', query)}
-          {query.length < 2 && tr('Je zoekt in je afspraken van een jaar terug tot een jaar vooruit, je taken, je inbox en het nieuws van nu.')}
+          {query.length < 2 && tr('Je zoekt in je afspraken van een jaar terug tot een jaar vooruit, je taken en vragen, je inbox en het nieuws van nu.')}
         </p>
       </div>
     </Dialog>

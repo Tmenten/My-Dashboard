@@ -1,6 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const net = require('node:net')
+const { simpleParser } = require('mailparser')
 const { sendMail } = require('../src/core/send-mail')
 
 // Een kleine mailserver: `refuse` weigert een adres, `drop` verbreekt de lijn na het bericht.
@@ -47,5 +48,16 @@ test('je hoort het als één adres de mail niet kreeg', async t => {
 test('valt de lijn weg tijdens het versturen, dan zeggen we niet dat het mislukte', async t => {
   const { account, got } = await smtp(t, { drop: true })
   await assert.rejects(sendMail(account, { to: 'goed@y.be', text: 'Hoi' }), /Kijk eerst bij je verzonden mail/)
+  assert.equal(got.length, 1)
+})
+
+test('bijlagen gaan mee, zonder ooit een bestand van de server zelf te lezen', async t => {
+  const { account, got } = await smtp(t)
+  const data = Buffer.from('één verslag').toString('base64')
+  await sendMail(account, { to: 'goed@y.be', files: [{ name: 'Verslag één.txt', type: 'text/plain', data, path: '/etc/hostname', href: 'http://x.be' }] })
+  const { attachments } = await simpleParser(got[0])
+  assert.deepEqual(attachments.map(a => [a.filename, a.contentType, a.content.toString()]), [['Verslag één.txt', 'text/plain', 'één verslag']])
+  const big = { name: 'groot', data: Buffer.alloc(7 * 1024 * 1024).toString('base64') }
+  await assert.rejects(sendMail(account, { to: 'goed@y.be', text: 'Hoi', files: [big, big] }), /te groot/)
   assert.equal(got.length, 1)
 })

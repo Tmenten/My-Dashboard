@@ -1,7 +1,9 @@
 import { tr } from '../../shared/i18n'
 import { addDays, dayKey, eventsOnDay, fromKey, mondayOf } from '../../shared/dates'
+import { withoutBlock } from '../../shared/blocks'
 import { tasksOnDay } from '../../shared/tasks'
 import { capitalize, dayAndMonth, monthAndYear, shortDate, shortWeekday, time, weekday } from '../format'
+import { useDrag } from '../useDrag'
 import { Blocks, range } from './Hours.jsx'
 import Icon from './Icon.jsx'
 
@@ -9,7 +11,7 @@ const VIEWS = { month: tr('Maand'), week: tr('Week') }
 const IN_CELL = 3
 const pad = n => String(n).padStart(2, '0')
 
-function Chip({ event, day, onEdit }) {
+function Chip({ event, day, onEdit, grab }) {
   const starts = !event.allDay && dayKey(new Date(event.start)) === day
   const content = (
     <>
@@ -18,7 +20,7 @@ function Chip({ event, day, onEdit }) {
     </>
   )
   return event.form ? (
-    <button className="chip" data-color={event.color} title={event.title} onClick={() => onEdit(event)}>
+    <button className="chip" data-done={event.form.done} data-color={event.color} title={event.title} onClick={() => onEdit(event)} {...grab('event', event)}>
       {content}
     </button>
   ) : (
@@ -28,18 +30,19 @@ function Chip({ event, day, onEdit }) {
   )
 }
 
-const TaskChip = ({ task, onTask }) => (
-  <button className="chip todo-chip" title={tr('Taak: {0}', task.title)} onClick={() => onTask(task)}>
+const TaskChip = ({ task, onTask, grab }) => (
+  <button className="chip todo-chip" title={tr('Taak: {0}', task.title)} onClick={() => onTask(task)} {...grab('task', task)}>
     <span>{task.title}</span>
   </button>
 )
 
 // De grote kalender op de volledige pagina van de agenda: een maand of een week met uren.
-export default function Calendar({ events, tasks, day, now, prefs, onDay, onMonth, onView, onNew, onEdit, onTask }) {
+export default function Calendar({ events, tasks, day, now, prefs, onDay, onMonth, onView, onNew, onEdit, onTask, onMove }) {
+  const { grab, target, over } = useDrag({ duration: prefs.duration, onMove })
   const today = dayKey(now)
   const view = prefs.calendarView
   // Wat bleef liggen, staat al bij vandaag.
-  const openTasks = key => (key < today ? [] : tasksOnDay(tasks, key, today).filter(t => !t.done))
+  const openTasks = key => (key < today ? [] : withoutBlock(tasksOnDay(tasks, key, today).filter(t => !t.done), eventsOnDay(events, key)))
   const monday = mondayOf(day)
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
   const title =
@@ -62,13 +65,13 @@ export default function Calendar({ events, tasks, day, now, prefs, onDay, onMont
         ))}
         {cells.slice(0, rows.length * 7).map(key => {
           const chips = [
-            ...eventsOnDay(events, key).map(e => <Chip key={e.key} event={e} day={key} onEdit={onEdit} />),
-            ...openTasks(key).map(t => <TaskChip key={t.id} task={t} onTask={onTask} />)
+            ...eventsOnDay(events, key).map(e => <Chip key={e.key} event={e} day={key} onEdit={onEdit} grab={grab} />),
+            ...openTasks(key).map(t => <TaskChip key={t.id} task={t} onTask={onTask} grab={grab} />)
           ]
           const shown = chips.length > IN_CELL ? IN_CELL - 1 : IN_CELL
-          const classes = ['cell', key === today && 'today', key.slice(0, 7) !== day.slice(0, 7) && 'other', key === day && 'picked']
+          const classes = ['cell', key === today && 'today', key.slice(0, 7) !== day.slice(0, 7) && 'other', key === day && 'picked', over?.day === key && 'over']
           return (
-            <div key={key} className={classes.filter(Boolean).join(' ')} onClick={e => e.target === e.currentTarget && onDay(key)}>
+            <div key={key} className={classes.filter(Boolean).join(' ')} onClick={e => e.target === e.currentTarget && onDay(key)} {...target(key)}>
               <header>
                 <button aria-label={label(key)} aria-current={key === day ? 'date' : undefined} onClick={() => onDay(key)}>
                   {fromKey(key).getDate()}
@@ -103,8 +106,8 @@ export default function Calendar({ events, tasks, day, now, prefs, onDay, onMont
               <button aria-label={label(key)} aria-current={key === day ? 'date' : undefined} onClick={() => onDay(key)}>
                 {shortWeekday(fromKey(key))} <b>{fromKey(key).getDate()}</b>
               </button>
-              {eventsOnDay(events, key).filter(e => e.allDay).map(e => <Chip key={e.key} event={e} day={key} onEdit={onEdit} />)}
-              {openTasks(key).map(t => <TaskChip key={t.id} task={t} onTask={onTask} />)}
+              {eventsOnDay(events, key).filter(e => e.allDay).map(e => <Chip key={e.key} event={e} day={key} onEdit={onEdit} grab={grab} />)}
+              {openTasks(key).map(t => <TaskChip key={t.id} task={t} onTask={onTask} grab={grab} />)}
             </div>
           ))}
         </div>
@@ -117,7 +120,7 @@ export default function Calendar({ events, tasks, day, now, prefs, onDay, onMont
             ))}
           </div>
           {week.map((key, i) => (
-            <div key={key} className="week-column">
+            <div key={key} className="week-column" {...target(key, [first, last])}>
               {slots.map(h => (
                 <button
                   key={h}
@@ -127,7 +130,7 @@ export default function Calendar({ events, tasks, day, now, prefs, onDay, onMont
                   onClick={() => onNew({ date: key, start: `${pad(h)}:00` })}
                 />
               ))}
-              <Blocks events={timed[i]} day={key} now={now} first={first} last={last} onEdit={onEdit} />
+              <Blocks events={timed[i]} day={key} now={now} first={first} last={last} onEdit={onEdit} grab={grab} over={over?.day === key ? over : null} />
             </div>
           ))}
         </div>

@@ -1,7 +1,9 @@
 // Je dag beginnen en afsluiten: wat bleef liggen, wat doe je eerst, en past het in de dag?
-const { addDays, dayKey, eventsOnDay } = require('./dates')
+const { addDays, dayKey, eventsOnDay, fromKey } = require('./dates')
 const { tasksOnDay } = require('./tasks')
 const { freeSlots } = require('./slots')
+const { isBlockOf } = require('./blocks')
+const { shortBreak } = require('./focus')
 
 const EVENING = 17
 const MORNING = 5
@@ -67,4 +69,52 @@ function budget(tasks, events, target, now, { focusMinutes, dayStart, dayEnd }) 
   }
 }
 
-module.exports = { MAX_PICKS, applyPlan, parkedOn, budget, dayPhase, isEvening, leftovers, planDays, planned }
+const clock = ms => new Date(ms).toTimeString().slice(0, 5)
+
+// Geeft elke taak een plek in je dag, in deze volgorde en met een korte pauze ertussen: { nummer: { start, end } }.
+// Je begint niet voor `workStart`, tenzij het later niet meer past. Staat een taak al in je agenda (`there`), dan blijft ze daar. Wat niet meer past, ontbreekt.
+function placeTasks(tasks, events, day, now, { focusMinutes, breakMinutes, dayStart, dayEnd, workStart = dayStart }) {
+  const listed = eventsOnDay(events, day).filter(e => !e.allDay)
+  const taken = [...listed]
+  const places = {}
+  let from = Math.max(now, fromKey(day).setHours(workStart, 0, 0, 0))
+  for (const task of tasks) {
+    const there = listed.find(e => e.end > now && isBlockOf(e, task))
+    if (there) listed.splice(listed.indexOf(there), 1) // twee taken met dezelfde naam zijn twee blokken
+    const minutes = task.minutes || focusMinutes
+    const pause = shortBreak({ breakMinutes }, minutes)
+    const slot = after => freeSlots(taken, day, { now: after, minutes, dayStart, dayEnd })[0]
+    // Past het niet meer na de vorige taak, dan mag het ook ervoor. `after`: liever niet vroeger dan dit.
+    const start = there ? there.start : (slot(Math.max(from, task.after || 0)) || slot(from) || slot(now))?.[0]
+    if (!start) continue
+    const end = there ? there.end : start + minutes * 60000
+    if (!there) {
+      taken.push({ title: task.title, start, end, allDay: false })
+      from = end + pause * 60000
+    }
+    // Een afspraak tot middernacht eindigt nog op dezelfde dag.
+    places[task.id] = { start: clock(start), end: clock(end) === '00:00' ? '23:59' : clock(end), ...(there && { there: true }) }
+  }
+  return places
+}
+
+const BEHIND = 10 * 60000
+
+// Loop je achter op je blokken van vandaag? Dan schuiven de open blokken op vanaf nu, in dezelfde volgorde. Wat later op de
+// dag staat en nog past, blijft staan: { moves: [{ event, start, end }], lost: [event] }. Anders null.
+function catchUp(tasks, events, now, prefs) {
+  const today = dayKey(new Date(now))
+  const open = eventsOnDay(events, today).filter(e => !e.allDay && e.form?.task && tasks.some(t => t.id === e.form.task && !t.done))
+  if (!open.some(e => e.start <= now - BEHIND)) return null
+  const list = open.map(e => ({ id: e.form.id, title: e.form.id, after: e.start, minutes: Math.max(5, Math.round((e.end - e.start) / 60000)) }))
+  const places = placeTasks(list, events.filter(e => !open.includes(e)), today, now, prefs)
+  return {
+    moves: open
+      .filter(e => places[e.form.id])
+      .map(event => ({ event, start: places[event.form.id].start, end: places[event.form.id].end }))
+      .filter(m => m.start !== m.event.form.start),
+    lost: open.filter(e => !places[e.form.id])
+  }
+}
+
+module.exports = { catchUp, MAX_PICKS, placeTasks, applyPlan, parkedOn, budget, dayPhase, isEvening, leftovers, planDays, planned }

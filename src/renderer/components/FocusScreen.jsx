@@ -2,7 +2,9 @@ import { tr } from '../../shared/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { MINUTE, breakAfter, clock, duration, isRunning, left, spent } from '../../shared/focus'
 import { giveBack } from '../focus-place'
-import { time } from '../format'
+import { count, time } from '../format'
+import { MAX_ROUND } from '../../shared/cards'
+import { HINTS } from '../../shared/studyplan'
 import { ambient, unlock } from '../sound'
 import { useClock } from '../useFocus'
 import Icon from './Icon.jsx'
@@ -54,7 +56,7 @@ export function Arc({ progress }) {
 }
 
 // Hoe ver je dag nu staat, onder de tijd die je net werkte.
-const goal = (today, wanted) => (today >= wanted ? tr('gewerkt, je dagdoel is gehaald') : tr('gewerkt, nog {0} tot je dagdoel', duration(wanted - today)))
+const goal = (today, wanted) => (today >= wanted ? tr('gewerkt, je dagdoel is gehaald') : tr('gewerkt, nog {0} tot je dagdoel', duration(wanted - today).replaceAll(' ', '\u00a0')))
 
 // Houdt het scherm aan zolang het focusscherm open is en de timer loopt.
 function useAwake(active) {
@@ -117,20 +119,25 @@ function Park({ onPark }) {
 
 // Na een sessie: afvinken, opschrijven waar je bent gebleven, en kiezen wat er komt.
 // `early`: je stopt voor het einde. Dan sluit je af, of je gaat toch verder.
-function Finished({ timer, task, prefs, early, onNext, onResume, onFinishTask }) {
+function Finished({ timer, task, prefs, early, questions, onQuestions, onNext, onResume, onFinishTask }) {
   const [done, setDone] = useState(false)
   const [hard, setHard] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const worked = early || timer.was === 'focus'
-  const rest = breakAfter(timer.round, prefs)
+  const rest = breakAfter(timer.round, prefs, timer.work)
   const head = useRef(null)
   useEffect(() => head.current.focus({ preventScroll: true }), [])
   const choose = async next => {
     setBusy(true)
     if (worked && task && (done || hard || note.trim()) && !(await onFinishTask(task, { done, hard, note: done ? '' : note.trim() }))) return setBusy(false)
-    if (!(await onNext(next, done))) setBusy(false)
+    const gone = await onNext(next, done)
+    if (!gone) setBusy(false)
+    return gone
   }
+  // Jezelf testen blijft beter hangen dan herlezen: na een blok kan dat meteen.
+  const learned = task?.note.startsWith(HINTS.learn)
+  const study = worked && timer.subject && (questions > 0 ? 'quiz' : learned && 'newCards')
   const tick = (checked, set, label) => (
     <button type="button" className="finished-task" role="checkbox" aria-checked={checked} onClick={() => set(!checked)}>
       <span className="tick">
@@ -148,14 +155,21 @@ function Finished({ timer, task, prefs, early, onNext, onResume, onFinishTask })
           {task.exam && tick(hard, setHard, tr('Dit was moeilijk, laat het nog eens terugkomen'))}
         </div>
       )}
-      {worked && task && !done && (
+      {worked && task && (
         <input
+          disabled={done} // blijft op zijn plek, zodat er niets verspringt
           aria-label={tr('Waar ben je gebleven?')}
           placeholder={tr('Waar ben je gebleven? (hoeft niet)')}
           value={note}
           maxLength={200}
           onChange={event => setNote(event.target.value)}
         />
+      )}
+      {study && (
+        <button className="text study-next" disabled={busy} onClick={async () => (await choose('stop')) && onQuestions(study)}>
+          <Icon name="cards" />
+          {study === 'quiz' ? tr('Test jezelf: {0}', count(Math.min(questions, MAX_ROUND), 'vraag', 'vragen')) : tr('Maak er drie vragen over')}
+        </button>
       )}
       <div className="focus-buttons">
         {early ? (
@@ -187,7 +201,7 @@ function Finished({ timer, task, prefs, early, onNext, onResume, onFinishTask })
   )
 }
 
-export default function FocusScreen({ focus, task, prefs, notice, onClose, onPrefs, onNext, onStep, onFinishTask, onPark, onAction, onStop }) {
+export default function FocusScreen({ focus, task, prefs, notice, onClose, onPrefs, onNext, onStep, onFinishTask, questions, onQuestions, onPark, onAction, onStop }) {
   const ref = useRef(null)
   const { timer } = focus
   const now = useClock(focus)
@@ -297,7 +311,7 @@ export default function FocusScreen({ focus, task, prefs, notice, onClose, onPre
 
       <div className="ground">
         {over ? (
-          <Finished timer={timer} task={task} prefs={prefs} early={early} onNext={(next, done) => (early ? onStop() : onNext(next, done))} onResume={resume} onFinishTask={onFinishTask} />
+          <Finished timer={timer} task={task} prefs={prefs} early={early} questions={questions} onQuestions={onQuestions} onNext={(next, done) => (early ? onStop() : onNext(next, done))} onResume={resume} onFinishTask={onFinishTask} />
         ) : (
           <>
             <h2>{timer.phase === 'break' ? tr('Pauze') : timer.title || tr('Focus')}</h2>

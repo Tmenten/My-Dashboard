@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { grade, readCards, round } = require('../src/shared/cards')
+const { grade, readCards, round, sameAnswer, shuffled } = require('../src/shared/cards')
 const { createService } = require('../src/core/service')
 const { Store } = require('../src/core/store')
 
@@ -15,7 +15,19 @@ test('wat je weet komt later terug, wat je niet weet morgen, en alles voor het e
   assert.deepEqual(grade(card(3), false, today), card(0, '2026-12-22'))
   assert.equal(grade(card(4), true, today, '2026-12-30').due, '2026-12-29')
   assert.equal(grade(card(4), true, today, today).due, '2027-01-25') // het examen is vandaag of voorbij
+  assert.equal(grade(card(3, '2026-12-24'), true, today).due, '2026-12-24') // extra oefenen verschuift niets
+  assert.equal(grade(card(3, '2026-12-24'), false, today).level, 0)
   assert.deepEqual(round([card(2), card(0), card(1, '2026-12-25'), card(0, '2026-12-19')], today).map(c => [c.level, c.due]), [[0, '2026-12-19'], [0, today], [2, today]])
+})
+
+test('een getypt antwoord hoeft niet tot op de komma te kloppen', () => {
+  assert.ok(sameAnswer('De  Hond', 'de hond (mannelijk)'))
+  assert.ok(sameAnswer('ete', 'hiver, été'))
+  for (const [typed, answer] of [['3.5', '3,5'], ['-5', '-5'], ['c++', 'C++'], ['+', '+'], ['1/2', '1/2']]) assert.ok(sameAnswer(typed, answer), typed)
+  for (const [typed, answer] of [['5', '3,5'], ['2', '1/2'], ['5', '-5'], ['c', 'C++']]) assert.ok(!sameAnswer(typed, answer), typed)
+  assert.ok(!sameAnswer('hond', 'de hond'))
+  assert.ok(!sameAnswer('', '()'))
+  assert.deepEqual(shuffled([1, 2, 3], () => 0), [2, 3, 1])
 })
 
 test('vragen plakken uit een tekst, Quizlet of Excel', () => {

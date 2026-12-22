@@ -1,7 +1,7 @@
 process.env.TZ = 'Europe/Brussels'
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { applyPlan, budget, dayPhase, leftovers, planDays, planned } = require('../src/shared/dayplan')
+const { catchUp, applyPlan, budget, dayPhase, leftovers, placeTasks, planDays, planned } = require('../src/shared/dayplan')
 const { fromKey } = require('../src/shared/dates')
 const { groupTasks, nextTask } = require('../src/shared/tasks')
 
@@ -48,4 +48,41 @@ test('past het werk in de dag?', () => {
   const prefs = { focusMinutes: 25, dayStart: 9, dayEnd: 14 }
   assert.deepEqual(budget([task('a', DAY, { minutes: 60 }), task('b', DAY)], events, DAY, at('08:00'), prefs), { work: 85, free: 180, guessed: true })
   assert.equal(budget([], events, DAY, at('15:00'), prefs).free, 0)
+})
+
+test('je keuzes krijgen een plek rond je afspraken', () => {
+  const at = time => +fromKey(DAY, time)
+  const prefs = { focusMinutes: 25, breakMinutes: 5, dayStart: 9, dayEnd: 14 }
+  const events = [{ start: at('10:00'), end: at('12:00'), title: 'Les' }, { start: at('12:30'), end: at('13:00'), title: 'c' }]
+  const tasks = [task('a', DAY, { minutes: 50 }), task('b', DAY), task('c', DAY), task('d', DAY, { minutes: 60 })]
+  assert.deepEqual(placeTasks(tasks, events, DAY, at('08:00'), prefs), {
+    a: { start: '09:00', end: '09:50' },
+    b: { start: '12:00', end: '12:25' },
+    c: { start: '12:30', end: '13:00', there: true },
+    d: { start: '13:00', end: '14:00' }
+  })
+  assert.deepEqual(placeTasks([tasks[1]], [], DAY, at('23:31'), { ...prefs, dayEnd: 24 }), { b: { start: '23:35', end: '23:59' } })
+  assert.equal(placeTasks([tasks[1]], [], DAY, at('07:00'), { ...prefs, dayStart: 7, workStart: 11 }).b.start, '11:00')
+  // Twee keer dezelfde naam, en een blok laat op de dag houdt de rest niet tegen
+  const late = [{ start: at('13:00'), end: at('13:50'), title: 'a' }]
+  assert.deepEqual(placeTasks([tasks[0], { ...tasks[1], title: 'a' }], late, DAY, at('08:00'), prefs), {
+    a: { start: '13:00', end: '13:50', there: true },
+    b: { start: '09:00', end: '09:25' }
+  })
+})
+
+test('loop je achter, dan schuiven de open blokken op vanaf nu', () => {
+  const at = time => +fromKey(DAY, time)
+  const prefs = { focusMinutes: 25, breakMinutes: 5, dayStart: 9, dayEnd: 14, workStart: 9 }
+  const block = (id, from, to) => ({ title: id, start: at(from), end: at(to), form: { id: `blok-${id}`, task: id, start: from } })
+  const events = [block('a', '09:00', '09:50'), block('b', '10:00', '11:00'), block('klaar', '09:00', '09:30'), { title: 'Les', start: at('11:00'), end: at('12:00') }, block('c', '12:00', '13:30')]
+  const tasks = [task('a', DAY), task('b', DAY), task('c', DAY), task('klaar', DAY, { done: DAY })]
+  assert.equal(catchUp(tasks, events, at('09:05'), prefs), null)
+  const { moves, lost } = catchUp(tasks, events, at('10:05'), prefs)
+  assert.deepEqual(moves.map(m => [m.event.title, m.start, m.end]), [['a', '10:05', '10:55'], ['b', '12:00', '13:00']])
+  assert.deepEqual(lost.map(e => e.title), ['c'])
+  const evening = catchUp(tasks, [block('a', '09:00', '09:30'), block('b', '13:00', '13:30')], at('09:15'), prefs)
+  assert.deepEqual(evening.moves.map(m => [m.event.title, m.start]), [['a', '09:15']]) // wat later staat, blijft staan
+  const done = { ...block('a', '09:00', '09:30') }
+  assert.equal(placeTasks([tasks[0]], [done], DAY, at('12:00'), prefs).a.start, '12:00') // een blok dat voorbij is, telt niet
 })

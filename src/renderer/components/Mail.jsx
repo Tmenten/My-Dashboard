@@ -1,11 +1,40 @@
 import { tr } from '../../shared/i18n'
 import { useState } from 'react'
 import { when } from '../format'
+import { useSwipe } from '../useSwipe'
 import Empty from './Empty.jsx'
 import Icon from './Icon.jsx'
 import Problems from './Problems.jsx'
+import SwipeHint from './SwipeHint.jsx'
 
-export default function Mail({ data, error, loading, reload, now, onOpen, onSettings, onCompose, onReadAll, openUid }) {
+function MailRow({ message, now, open, onOpen, onArchive, onMark }) {
+  const swipe = useSwipe({ right: () => onMark(message, message.unread), left: () => onArchive(message) })
+  return (
+    <li ref={swipe}>
+      <button
+        className={message.unread ? 'message unread' : 'message'}
+        aria-current={open || undefined}
+        onClick={() => onOpen(message)}
+      >
+        <span className="message-from">
+          {message.from}
+          {message.unread && <span className="visually-hidden"> {tr('(ongelezen)')}</span>}
+        </span>
+        <time>{when(message.date, now)}</time>
+        <span className="message-subject">{message.subject}</span>
+        {!message.unread && (
+          <span className="message-read">
+            <Icon name="check" />
+            {tr('Gelezen')}
+          </span>
+        )}
+      </button>
+      <SwipeHint right={['mail', message.unread ? tr('Gelezen') : tr('Ongelezen')]} left={['archive', tr('Archief')]} />
+    </li>
+  )
+}
+
+export default function Mail({ data, error, loading, reload, now, onOpen, onSettings, onCompose, onReadAll, onArchive, onMark, openUid }) {
   const [onlyUnread, setOnlyUnread] = useState(false)
   const messages = (data?.messages || []).filter(m => !onlyUnread || m.unread)
   return (
@@ -40,26 +69,7 @@ export default function Mail({ data, error, loading, reload, now, onOpen, onSett
       {messages.length > 0 && (
         <ul className="messages">
           {messages.map(message => (
-            <li key={message.uid}>
-              <button
-                className={message.unread ? 'message unread' : 'message'}
-                aria-current={message.uid === openUid || undefined}
-                onClick={() => onOpen(message)}
-              >
-                <span className="message-from">
-                  {message.from}
-                  {message.unread && <span className="visually-hidden"> {tr('(ongelezen)')}</span>}
-                </span>
-                <time>{when(message.date, now)}</time>
-                <span className="message-subject">{message.subject}</span>
-                {!message.unread && (
-                  <span className="message-read">
-                    <Icon name="check" />
-                    {tr('Gelezen')}
-                  </span>
-                )}
-              </button>
-            </li>
+            <MailRow key={message.uid} message={message} now={now} open={message.uid === openUid} onOpen={onOpen} onArchive={onArchive} onMark={onMark} />
           ))}
         </ul>
       )}

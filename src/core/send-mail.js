@@ -1,10 +1,11 @@
 const { tr } = require('../shared/i18n')
 const nodemailer = require('nodemailer')
 const MailComposer = require('nodemailer/lib/mail-composer')
-const { addresses } = require('../shared/reply')
+const { MAX_ATTACHED, addresses } = require('../shared/reply')
 const { UserError } = require('./errors')
 
 const MAX_TO = 50
+const MAX_FILES = 20
 const TIMEOUT = 15000
 const KNOWN = {
   'imap.gmail.com': [{ host: 'smtp.gmail.com', port: 465 }],
@@ -39,6 +40,21 @@ const list = (input, name) => {
   return { [name]: list }
 }
 
+// Een bestandsnaam zonder mappen of onzichtbare tekens.
+const cleanName = name => String(name || '').replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/[\\/]/g, '-').trim().slice(-150) || tr('Bijlage')
+
+// Alleen wat er zelf meekomt: nooit een pad of adres dat de server zou ophalen.
+function attached(files) {
+  const found = (Array.isArray(files) ? files : []).map(({ name, type, data, content }) => ({
+    filename: cleanName(name),
+    contentType: /^[\w.+-]+\/[\w.+-]+$/.test(type) && !type.startsWith('message/') ? type : 'application/octet-stream',
+    content: Buffer.isBuffer(content) ? content : Buffer.from(String(data || ''), 'base64')
+  }))
+  if (found.length > MAX_FILES) throw new UserError(tr('Dat zijn te veel bijlagen in één keer.'))
+  if (found.reduce((sum, f) => sum + f.content.length, 0) > MAX_ATTACHED) throw new UserError(tr('Je bijlagen zijn samen te groot. Stuur er minder in één keer.'))
+  return found
+}
+
 // Maakt het bericht en verstuurt het. Geeft de ruwe tekst terug voor je map met verzonden mail, en wie het niet kreeg.
 async function sendMail(account, input, { name = '', messageId, references } = {}) {
   const from = senderOf(account)
@@ -49,10 +65,11 @@ async function sendMail(account, input, { name = '', messageId, references } = {
     ...list(input.cc, 'cc'),
     subject: String(input.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 500),
     text: String(input.text || '').slice(0, 200000),
+    attachments: attached(input.files),
     ...(messageId && { inReplyTo: messageId, references: [references, messageId].filter(Boolean).join(' ') })
   }
   if (mail.to.length + mail.cc.length === 0) throw new UserError(tr('Vul in naar wie je mail gaat.'))
-  if (!mail.text.trim()) throw new UserError(tr('Je bericht is nog leeg.'))
+  if (!mail.text.trim() && mail.attachments.length === 0) throw new UserError(tr('Je bericht is nog leeg.'))
   const composed = new MailComposer(mail).compile()
   const raw = await composed.build()
   const envelope = { from, to: [...mail.to, ...mail.cc] }
@@ -89,4 +106,4 @@ async function sendMail(account, input, { name = '', messageId, references } = {
   }
 }
 
-module.exports = { sendMail, senderOf, smtpServers }
+module.exports = { cleanName, sendMail, senderOf, smtpServers }

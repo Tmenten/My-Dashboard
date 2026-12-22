@@ -18,9 +18,13 @@ function studyDays(from, examDay, weekdays) {
   return days
 }
 
+// Een studieblok dat al een uur in je agenda heeft, telt mee als taak en niet ook nog als afspraak.
+const isStudyBlock = (event, tasks) => Boolean(event.form?.task) && tasks.some(t => t.id === event.form.task && t.exam && !t.done)
+
 // Hoeveel blokken er op een dag nog bij kunnen, naast je afspraken en het studiewerk voor andere examens.
 function roomOn({ events, tasks, exams, exam, now, minutes, dayStart, dayEnd }) {
   const others = tasks.filter(t => !t.done && t.exam && t.exam !== exam)
+  const busy = events.filter(e => !isStudyBlock(e, tasks))
   const taken = new Map()
   for (const task of others) {
     const known = taken.get(task.date) || { blocks: 0, minutes: 0 }
@@ -28,7 +32,7 @@ function roomOn({ events, tasks, exams, exam, now, minutes, dayStart, dayEnd }) 
   }
   return day => {
     const work = taken.get(day) || { blocks: 0, minutes: 0 }
-    const slots = freeSlots(eventsOnDay(events, day), day, { now, minutes: Math.min(minutes, 25), dayStart, dayEnd })
+    const slots = freeSlots(eventsOnDay(busy, day), day, { now, minutes: Math.min(minutes, 25), dayStart, dayEnd })
     const free = slots.reduce((sum, [a, b]) => sum + b - a, 0) / 60000
     const most = exams.some(e => e.id !== exam && e.date === day) ? EXAM_DAY : HARD_DAY
     return Math.max(0, Math.min(most - work.blocks, Math.floor((free * USABLE - work.minutes) / minutes)))
@@ -127,6 +131,7 @@ function replan(tasks, { today, examDay, weekdays, room = () => HARD_DAY }) {
 // Alle examens samen: het dichtste examen kiest eerst, de rest vult aan.
 function replanAll(tasks, exams, { today, events, now, prefs, only }) {
   let all = tasks
+  events = events.filter(e => !isStudyBlock(e, tasks))
   const moved = []
   const coming = exams.filter(e => e.date > today && (!only || only.includes(e.id))).sort((a, b) => a.date.localeCompare(b.date))
   const waiting = new Set(coming.map(e => e.id))

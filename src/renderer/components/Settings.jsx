@@ -343,6 +343,12 @@ function AgendaPage({ settings, onPrefs, onChange }) {
           values={options(ascending(CHOICES.dayEnd), n => tr('{0} uur', n))}
           onChange={dayEnd => onPrefs({ dayEnd })}
         />
+        <Select
+          label={tr('Begin met taken om')}
+          value={prefs.workStart}
+          values={options(ascending(CHOICES.workStart), n => tr('{0} uur', n))}
+          onChange={workStart => onPrefs({ workStart })}
+        />
       </div>
       <Sources
         title={tr('Gekoppelde agenda\'s')}
@@ -385,7 +391,7 @@ function FocusSettings({ prefs, onPrefs }) {
     <>
       <div className="group">
         {pick(tr('Een sessie duurt'), 'focusMinutes', minutes(CHOICES.focusMinutes))}
-        {pick(tr('Korte pauze'), 'breakMinutes', minutes(CHOICES.breakMinutes))}
+        {pick(tr('Korte pauze'), 'breakMinutes', options(ascending(CHOICES.breakMinutes), n => (n ? tr('{0} minuten', n) : tr('Automatisch'))))}
         {pick(tr('Lange pauze'), 'longBreakMinutes', minutes(CHOICES.longBreakMinutes))}
         {pick(tr('Lange pauze na'), 'focusRounds', options(ascending(CHOICES.focusRounds), n => tr('{0} rondes', n)))}
       </div>

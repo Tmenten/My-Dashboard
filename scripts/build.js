@@ -49,7 +49,9 @@ async function build() {
       display: 'standalone',
       background_color: '#d5e4fa',
       theme_color: '#d5e4fa',
-      icons: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }]
+      icons: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }],
+      // Lang drukken op het icoon, waar het toestel dat kent.
+      shortcuts: [['Plan je dag', 'plan'], ['Focus', 'focus'], ['Taken', 'tasks'], ['Agenda', 'agenda']].map(([name, page]) => ({ name, url: `/#${page}` }))
     })
   )
   // Een andere inhoud geeft een ander nummer, zodat browsers een nieuwe versie zelf ophalen.

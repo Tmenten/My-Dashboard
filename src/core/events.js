@@ -1,6 +1,7 @@
 const { tr } = require('../shared/i18n')
 const { UserError } = require('./errors')
 const { REPEATS } = require('../shared/repeat')
+const { addDays } = require('../shared/dates')
 
 const MAX_STEPS = 50
 const COLORS = 6
@@ -19,6 +20,8 @@ function cleanEvent(input) {
   if (end && end < start) throw new UserError(tr('De eindtijd ligt voor de begintijd.'))
   const event = { title, date: input.date, start, end, location: text(input.location, 200), note: text(input.note, 5000) }
   if (color(input.color) !== null) event.color = input.color
+  if (text(input.task, 60) && !input.repeat) event.task = text(input.task, 60) // een blok voor een taak
+  if (event.task && input.off === true) event.off = true // zie shared/blocks.js
   if (Object.hasOwn(REPEATS, input.repeat)) {
     event.repeat = input.repeat
     event.until = isDay(input.until) ? input.until : ''
@@ -50,8 +53,8 @@ function cleanTask(input) {
   if (steps.length > 0) task.steps = steps.slice(0, MAX_STEPS)
   if (task.date && Object.hasOwn(REPEATS, input.repeat)) {
     task.repeat = input.repeat
-    // De dag waar de reeks op steunt. Schuif je één keer door, dan blijft de volgende keer op haar vaste dag.
-    task.since = isDay(input.since) && input.since <= task.date ? input.since : task.date
+    // De dag waar de reeks op steunt. Verschuif je één keer, dan blijft de volgende keer op haar vaste dag.
+    task.since = isDay(input.since) && input.since <= addDays(task.date, 6) ? input.since : task.date
   }
   return task
 }

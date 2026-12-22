@@ -1,5 +1,20 @@
 # Wat er nieuw is
 
+## 3.0
+
+- E-mail: open bijlagen, stuur ze zelf mee en stuur mails door. Schrijf je over een bijlage die er niet bij zit, dan waarschuwt de app.
+- Vegen op een telefoon: een taak naar rechts is klaar, naar links is morgen. Een mail naar links gaat naar je archief, naar rechts wordt ze gelezen of ongelezen.
+- Plan je dag: je drie taken kunnen meteen een uur in je agenda krijgen, rond je afspraken en met een pauze ertussen.
+- Versleep afspraken in de grote kalender naar een andere dag of een ander uur, en sleep een taak naar het uur waarop je ze wilt doen.
+- Een blok hoort bij zijn taak: vink je de taak af of schuif je ze door, dan verandert je agenda mee, en omgekeerd.
+- Loop je achter, dan zet "Schuif de rest op" op Home je blokken van vandaag weer op hun plaats, vanaf nu.
+- Nieuwe widget Studie: hoeveel dagen tot je examen, hoe ver je staat, en meteen jezelf testen.
+- Test jezelf: typ je antwoord, vraag omgekeerd, en neem een verkeerde tik terug. De vragen komen door elkaar. Na een studieblok kun je meteen testen of er vragen over maken. Extra oefenen brengt je schema niet meer in de war.
+- Pauzes passen bij je sessie: 5 minuten na 25, 10 na 50 en 15 na 90. Je kunt ze nog altijd zelf vastzetten.
+- Zoeken vindt ook je vragen, en alles van een vak als je de naam ervan typt.
+- In het laatste uur van je dag stelt Home voor om af te sluiten. Je kiest zelf vanaf welk uur er taken gepland worden.
+- Verzorgd op een klein en op een heel groot scherm.
+
 ## 2.9
 
 - Een afgevinkte taak blijft heel even staan, zodat je ziet dat ze klaar is. Nog eens tikken haalt het vinkje weer weg.
