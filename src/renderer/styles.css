@@ -91,7 +91,7 @@ body::before {
 }
 h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 
-/* Laadscherm: het icoon tekent zichzelf, en vervaagt zodra het dashboard klaar is */
+/* Laadscherm: de ring, het vinkje en de grafiek in het icoon bewegen, tot het dashboard klaar is */
 #splash { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: inherit; transition: opacity 0.35s, visibility 0.35s; }
 #splash::before {
   content: '';
@@ -103,13 +103,14 @@ h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
     var(--base);
 }
 #splash svg { grid-area: 1 / 1; position: relative; width: 7rem; height: 7rem; border-radius: 1.6rem; box-shadow: var(--glass-shadow), 0 0 0 1px var(--panel-edge); transition: transform 0.35s; }
-#splash path { stroke-dasharray: 1 2; animation: draw 1.8s ease-in-out infinite alternate; }
-#splash path:nth-child(2) { animation-delay: 0.12s; }
-#splash path:nth-child(3) { animation-delay: 0.24s; }
+#splash .draw { stroke-dasharray: 1 2; animation: draw 1.4s ease-in-out infinite alternate; }
+#splash .bar { transform-box: fill-box; transform-origin: bottom; animation: grow 1.4s ease-in-out infinite alternate backwards; }
+#splash .bar:nth-last-child(even) { animation-delay: 0.15s; }
 #splash p { grid-area: 1 / 1; position: relative; max-width: 18rem; margin-top: 13rem; text-align: center; color: var(--second); visibility: hidden; animation: slow 0.4s 8s both; }
 #splash.done { opacity: 0; visibility: hidden; pointer-events: none; }
 #splash.done svg { transform: scale(1.15); }
-@keyframes draw { from { stroke-dashoffset: 0.75; } 60%, to { stroke-dashoffset: 0; } }
+@keyframes draw { from { stroke-dashoffset: 0.75; } 70%, to { stroke-dashoffset: 0; } }
+@keyframes grow { from { transform: scaleY(0.45); } 70%, to { transform: none; } }
 @keyframes slow { from { opacity: 0; visibility: hidden; } to { opacity: 1; visibility: visible; } }
 ul, ol { list-style: none; }
 a { color: var(--tint); }

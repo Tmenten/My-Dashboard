@@ -1,5 +1,10 @@
 # Wat er nieuw is
 
+## 3.3
+
+- Een nieuw icoon: een klein dashboard met je voortgang, een taak die klaar is en een grafiek. In het laadscherm bewegen die mee.
+- Staat het oude icoon nog op je iPhone? Verwijder de app van je beginscherm en zet haar er via Safari opnieuw op. Je gegevens staan op de server en blijven bewaard. Meldingen zet je daarna opnieuw aan.
+
 ## 3.2.1
 
 - Opgelost: op een iPhone schoof de inhoud bij het scrollen zichtbaar achter de klok door, met een harde rand eronder. De strook achter de klok blijft nu effen.
