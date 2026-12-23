@@ -1,20 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
 <defs>
-<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b3f91"/><stop offset="0.5" stop-color="#1868c4"/><stop offset="1" stop-color="#55b2ee"/></linearGradient>
-<radialGradient id="halo"><stop offset="0" stop-color="#9ad2ff" stop-opacity=".85"/><stop offset=".4" stop-color="#9ad2ff" stop-opacity=".45"/><stop offset="1" stop-color="#9ad2ff" stop-opacity="0"/></radialGradient>
-<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe98f"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#ff9f1c"/></linearGradient>
-<linearGradient id="pane" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity=".16"/></linearGradient>
-<linearGradient id="edge" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".6"/></linearGradient>
-<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="34"/></filter>
-<filter id="shade" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="34"/></filter>
-<clipPath id="card"><rect x="142" y="486" width="740" height="372" rx="130"/></clipPath>
+<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffe98f"/>
+<stop offset=".5" stop-color="#ffc83d"/>
+<stop offset="1" stop-color="#ff9a1c"/>
+</linearGradient>
+<filter id="bl" x="-60%" y="-60%" width="220%" height="220%">
+<feGaussianBlur stdDeviation="30"/>
+</filter>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#38a3ff"/>
+<stop offset=".55" stop-color="#2b5bf0"/>
+<stop offset="1" stop-color="#5630d8"/>
+</linearGradient>
 </defs>
-<rect width="1024" height="1024" fill="url(#sky)"/><circle cx="512" cy="398" r="620" fill="url(#halo)"/>
-<circle cx="512" cy="398" r="236" fill="url(#sun)"/>
-<rect x="162" y="526" width="700" height="372" rx="130" fill="#062548" opacity=".42" filter="url(#shade)"/>
-<g clip-path="url(#card)"><rect width="1024" height="1024" fill="url(#sky)"/><circle cx="512" cy="398" r="620" fill="url(#halo)"/><circle cx="512" cy="414" r="245.44" fill="#ffb52e" filter="url(#soft)"/><rect x="142" y="486" width="740" height="372" rx="130" fill="url(#pane)"/></g>
-<rect x="145" y="489" width="734" height="366" rx="127" fill="none" stroke="url(#edge)" stroke-width="6"/>
-<circle cx="292" cy="672" r="80" fill="#fff"/>
-<path d="M255 675l27 28 50-57" fill="none" stroke="#1460b4" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="424" y="638" width="388" height="68" rx="34" fill="#fff"/>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<rect x="182" y="198" width="304" height="324" rx="92" fill="#061238" opacity=".34" filter="url(#bl)"/>
+<rect x="172" y="172" width="324" height="324" rx="92" fill="#fff"/>
+<rect x="538" y="198" width="304" height="324" rx="92" fill="#061238" opacity=".34" filter="url(#bl)"/>
+<rect x="528" y="172" width="324" height="324" rx="92" fill="url(#sun)"/>
+<rect x="182" y="554" width="660" height="324" rx="92" fill="#061238" opacity=".34" filter="url(#bl)"/>
+<rect x="172" y="528" width="680" height="324" rx="92" fill="#fff"/>
+<path d="M334 246A88 88 0 1 1 333.8 246" fill="none" stroke="#2b5bf0" stroke-opacity="0.16" stroke-width="40" stroke-linecap="round"/>
+<path d="M334 246A88 88 0 1 1 251.3 364.1" fill="none" stroke="#2b5bf0" stroke-opacity="1" stroke-width="40" stroke-linecap="round"/>
+<path d="M603.5 343l56 57.75 105-119" fill="none" stroke="#fff" stroke-width="52.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="272" y="690" width="64" height="100" rx="32" fill="#2b5bf0" fill-opacity="0.3"/>
+<rect x="376" y="634" width="64" height="156" rx="32" fill="#2b5bf0" fill-opacity="0.55"/>
+<rect x="480" y="668" width="64" height="122" rx="32" fill="#2b5bf0" fill-opacity="0.4"/>
+<rect x="584" y="594" width="64" height="196" rx="32" fill="#ffb52e" fill-opacity="1"/>
+<rect x="688" y="626" width="64" height="164" rx="32" fill="#2b5bf0" fill-opacity="0.75"/>
 </svg>
