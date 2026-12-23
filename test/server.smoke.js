@@ -48,6 +48,12 @@ async function main() {
       return page
     }
     assert.equal((await fetch(url)).status, 403)
+    // Elk icoon waar de pagina en het manifest naar wijzen, komt ook echt van de server.
+    const get = file => fetch(new URL(file, url), { headers: { 'Tailscale-User-Login': owner } })
+    const icons = (await (await get('/')).text()).match(/icon-\w+\.png/g)
+    for (const { src } of (await (await get('/manifest.webmanifest')).json()).icons) icons.push(src)
+    assert.ok(icons.length >= 3)
+    for (const icon of icons) assert.equal((await get(icon)).headers.get('content-type'), 'image/png', icon)
 
     const first = await open()
     await meet(first)

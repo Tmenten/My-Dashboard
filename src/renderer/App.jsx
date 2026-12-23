@@ -38,6 +38,7 @@ import FocusPage from './components/FocusPage.jsx'
 import FocusScreen, { FocusPill } from './components/FocusScreen.jsx'
 import Home from './components/Home.jsx'
 import Icon from './components/Icon.jsx'
+import Logo from './components/Logo.jsx'
 import Mail from './components/Mail.jsx'
 import MessageDialog, { Message } from './components/MessageDialog.jsx'
 import News from './components/News.jsx'
@@ -972,27 +973,30 @@ export default function App() {
     <Subjects value={subjects}>
       <div className="app" data-scrolled={scrolled || undefined}>
         <header className="top">
-          <div>
-            {tab === 'home' || (tab === 'agenda' && compact) ? (
-              <>
-                <h1>
-                  {tab === 'home' ? `${greeting(now.getHours())} ${prefs.name}`.trim() : dayName(day, now)}{' '}
-                  <span>{tab === 'home' ? fullDay(today) : [0, 1, -1].some(n => day === addDays(today, n)) ? fullDay(day) : dayAndMonth(fromKey(day))}</span>
-                </h1>
-                {agenda.data && tab !== 'home' && (
-                  <Brief
-                    events={agenda.data.events}
-                    tasks={tasks.data || []}
-                    unread={calm ? 0 : waiting(mail.data, prefs)}
-                    name={prefs.name}
-                    day={day}
-                    now={now}
-                  />
-                )}
-              </>
-            ) : (
-              <h1>{TABS[tab].label}</h1>
-            )}
+          <div className="top-title">
+            <Logo />
+            <div>
+              {tab === 'home' || (tab === 'agenda' && compact) ? (
+                <>
+                  <h1>
+                    {tab === 'home' ? `${greeting(now.getHours())} ${prefs.name}`.trim() : dayName(day, now)}{' '}
+                    <span>{tab === 'home' ? fullDay(today) : [0, 1, -1].some(n => day === addDays(today, n)) ? fullDay(day) : dayAndMonth(fromKey(day))}</span>
+                  </h1>
+                  {agenda.data && tab !== 'home' && (
+                    <Brief
+                      events={agenda.data.events}
+                      tasks={tasks.data || []}
+                      unread={calm ? 0 : waiting(mail.data, prefs)}
+                      name={prefs.name}
+                      day={day}
+                      now={now}
+                    />
+                  )}
+                </>
+              ) : (
+                <h1>{TABS[tab].label}</h1>
+              )}
+            </div>
           </div>
           {!compact && settings && (
             <nav className="topnav glass" aria-label={tr('Onderdelen')}>

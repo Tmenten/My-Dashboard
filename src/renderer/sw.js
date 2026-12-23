@@ -1,7 +1,7 @@
 // Bewaart het venster zelf op het toestel, zodat het dashboard meteen opent, ook zonder verbinding.
 // Je gegevens staan hier niet in: die bewaart remember.js.
 const CACHE = 'venster-VERSIE'
-const FILES = ['/', '/renderer.js', '/look.js', '/renderer.css', '/manifest.webmanifest', '/icon-180.png', '/icon-512.png']
+const FILES = ['/', '/renderer.js', '/look.js', '/renderer.css', '/manifest.webmanifest', '/icon-180.png', '/icon-512.png', '/icon-tab.png']
 
 self.addEventListener('install', event => {
   // Lukt één bestand niet (geen toegang, geen verbinding), dan blijft de vorige versie staan.

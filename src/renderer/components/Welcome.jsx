@@ -4,6 +4,7 @@ import { CHOICES } from '../../shared/prefs'
 import { Trouble } from './Dialog.jsx'
 import { Arc } from './FocusScreen.jsx'
 import Icon from './Icon.jsx'
+import Logo from './Logo.jsx'
 
 const LAST = 2
 
@@ -124,6 +125,7 @@ export default function Welcome({ prefs, guess, connected, onPrefs, onTasks, onO
       </header>
       <div className="sky">
         <div className="welcome-title">
+          {step === 0 && <Logo />}
           <h2 id="welcome-title" ref={title} tabIndex={-1}>
             {page.title}
           </h2>
