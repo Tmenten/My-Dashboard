@@ -2,7 +2,6 @@
 
 ## 3.3.1
 
-- Het nieuwe icoon staat nu ook in de app zelf: bovenaan elke pagina, bij je kennismaking en bij Instellingen. Daar lees je ook welke versie je hebt.
 - Opgelost: in het Dock of de taakbalk van een computer had het icoon rechte hoeken. Stond de app er al, verwijder ze dan in Chrome en installeer ze opnieuw.
 
 ## 3.3

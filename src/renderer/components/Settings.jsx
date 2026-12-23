@@ -6,7 +6,6 @@ import { duration } from '../../shared/focus'
 import { CHOICES } from '../../shared/prefs'
 import Dialog from './Dialog.jsx'
 import Icon from './Icon.jsx'
-import Logo from './Logo.jsx'
 import NoticeSettings from './NoticeSettings.jsx'
 import { Failure, Select, Switch, TextRow, useAction } from './fields.jsx'
 import Swatches from './Swatches.jsx'
@@ -473,31 +472,22 @@ export default function Settings({ settings, start, onPrefs, onChange, onShortcu
         {Page ? (
           <Page key={page} settings={settings} prefs={settings.prefs} onPrefs={onPrefs} onChange={onChange} />
         ) : (
-          <>
-            <div className="about">
-              <Logo />
-              <p>
-                <b>{tr('Mijn Dashboard')}</b>
-                <small>{tr('Versie {0}', APP_VERSION)}</small>
-              </p>
-            </div>
-            <nav className="group">
-              {Object.entries(PAGES).map(([key, item]) => (
-                <button key={key} className="link" onClick={() => setPage(key)}>
-                  <Icon name={item.icon} />
-                  <span className="grow">{item.title}</span>
-                  <Icon name="right" />
-                </button>
-              ))}
-              {KEYBOARD && (
-                <button className="link" onClick={onShortcuts}>
-                  <Icon name="keyboard" />
-                  <span className="grow">{tr('Sneltoetsen')}</span>
-                  <Icon name="right" />
-                </button>
-              )}
-            </nav>
-          </>
+          <nav className="group">
+            {Object.entries(PAGES).map(([key, item]) => (
+              <button key={key} className="link" onClick={() => setPage(key)}>
+                <Icon name={item.icon} />
+                <span className="grow">{item.title}</span>
+                <Icon name="right" />
+              </button>
+            ))}
+            {KEYBOARD && (
+              <button className="link" onClick={onShortcuts}>
+                <Icon name="keyboard" />
+                <span className="grow">{tr('Sneltoetsen')}</span>
+                <Icon name="right" />
+              </button>
+            )}
+          </nav>
         )}
       </div>
     </Dialog>

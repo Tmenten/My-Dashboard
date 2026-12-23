@@ -858,6 +858,5 @@ module.exports = {
   '{0} staat voortaan bij belangrijk': '{0} is now always important',
   '{0} staat voortaan bij reclame': '{0} now goes to promotions',
   '{0} wordt weer automatisch ingedeeld': '{0} is sorted automatically again',
-  'Je mailbox heeft geen map voor spam.': 'Your mailbox has no spam folder.',
-  'Versie {0}': 'Version {0}'
+  'Je mailbox heeft geen map voor spam.': 'Your mailbox has no spam folder.'
 }
