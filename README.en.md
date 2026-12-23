@@ -1,3 +1,5 @@
+<img src="assets/icon.png" width="120" alt="My Dashboard icon">
+
 # My Dashboard
 
 [Nederlands](README.md)

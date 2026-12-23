@@ -16,14 +16,25 @@
 </head>
 <body>
   <div id="splash" role="status" aria-label="Dashboard laden">
-    <svg viewBox="0 0 512 512" aria-hidden="true">
-      <rect width="512" height="512" fill="#14304a"/>
-      <g fill="none" stroke-linecap="round" stroke-width="45">
-        <path pathLength="1" stroke="#b9ccdb" d="M116 140h160"/>
-        <path pathLength="1" stroke="#ffc83d" d="M100 256h440"/>
-        <path pathLength="1" stroke="#fff" d="M116 371h235"/>
-      </g>
-      <circle cx="100" cy="256" r="48.500" fill="#ffc83d"/>
+    <svg viewBox="0 0 1024 1024" aria-hidden="true">
+      <defs>
+      <linearGradient id="i-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b3f91"/><stop offset="0.5" stop-color="#1868c4"/><stop offset="1" stop-color="#55b2ee"/></linearGradient>
+      <radialGradient id="i-halo"><stop offset="0" stop-color="#9ad2ff" stop-opacity=".85"/><stop offset=".4" stop-color="#9ad2ff" stop-opacity=".45"/><stop offset="1" stop-color="#9ad2ff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="i-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe98f"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#ff9f1c"/></linearGradient>
+      <linearGradient id="i-pane" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity=".16"/></linearGradient>
+      <linearGradient id="i-edge" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".6"/></linearGradient>
+      <filter id="i-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="34"/></filter>
+      <filter id="i-shade" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="34"/></filter>
+      <clipPath id="i-card"><rect x="142" y="486" width="740" height="372" rx="130"/></clipPath>
+      </defs>
+      <rect width="1024" height="1024" fill="url(#i-sky)"/><circle cx="512" cy="398" r="620" fill="url(#i-halo)"/>
+      <circle class="rise" cx="512" cy="398" r="236" fill="url(#i-sun)"/>
+      <rect x="162" y="526" width="700" height="372" rx="130" fill="#062548" opacity=".42" filter="url(#i-shade)"/>
+      <g clip-path="url(#i-card)"><rect width="1024" height="1024" fill="url(#i-sky)"/><circle cx="512" cy="398" r="620" fill="url(#i-halo)"/><circle class="rise" cx="512" cy="414" r="245.44" fill="#ffb52e" filter="url(#i-soft)"/><rect x="142" y="486" width="740" height="372" rx="130" fill="url(#i-pane)"/></g>
+      <rect x="145" y="489" width="734" height="366" rx="127" fill="none" stroke="url(#i-edge)" stroke-width="6"/>
+      <circle cx="292" cy="672" r="80" fill="#fff"/>
+      <path class="tick" pathLength="1" d="M255 675l27 28 50-57" fill="none" stroke="#1460b4" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="424" y="638" width="388" height="68" rx="34" fill="#fff"/>
     </svg>
     <p>Dit duurt langer dan normaal. Controleer je verbinding.</p>
   </div>

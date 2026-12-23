@@ -1,5 +1,10 @@
 # Wat er nieuw is
 
+## 3.3
+
+- Een nieuw icoon: de zon van je dag, achter een glazen kaart met een taak die klaar is. Het laadscherm laat dezelfde zon opkomen.
+- Staat het oude icoon nog op je iPhone? Verwijder de app van je beginscherm en zet haar er via Safari opnieuw op. Je gegevens staan op de server en blijven bewaard. Meldingen zet je daarna opnieuw aan.
+
 ## 3.2.1
 
 - Opgelost: op een iPhone schoof de inhoud bij het scrollen zichtbaar achter de klok door, met een harde rand eronder. De strook achter de klok blijft nu effen.

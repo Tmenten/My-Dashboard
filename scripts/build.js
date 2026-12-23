@@ -56,7 +56,7 @@ async function build() {
   )
   // Een andere inhoud geeft een ander nummer, zodat browsers een nieuwe versie zelf ophalen.
   const hash = createHash('sha256')
-  for (const file of ['index.html', 'renderer.js', 'renderer.css', 'look.js', 'manifest.webmanifest']) {
+  for (const file of ['index.html', 'renderer.js', 'renderer.css', 'look.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png']) {
     hash.update(fs.readFileSync(path.join(out, file)))
   }
   const worker = fs.readFileSync(path.join(root, 'src/renderer/sw.js'), 'utf8')
