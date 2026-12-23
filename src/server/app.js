@@ -12,7 +12,9 @@ const FILES = {
   '/renderer.css': ['renderer.css', 'text/css; charset=utf-8'],
   '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
   '/icon-180.png': ['icon-180.png', 'image/png'],
-  '/icon-512.png': ['icon-512.png', 'image/png']
+  '/icon-512.png': ['icon-512.png', 'image/png'],
+  '/icon-app.png': ['icon-app.png', 'image/png'],
+  '/icon-tab.png': ['icon-tab.png', 'image/png']
 }
 
 async function readJson(request) {

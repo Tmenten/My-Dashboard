@@ -1,5 +1,9 @@
 # Wat er nieuw is
 
+## 3.3.1
+
+- Opgelost: in het Dock of de taakbalk van een computer had het icoon rechte hoeken. Stond de app er al, verwijder ze dan in Chrome en installeer ze opnieuw.
+
 ## 3.3
 
 - Een nieuw icoon: een klein dashboard met je voortgang, een taak die klaar is en een grafiek. In het laadscherm bewegen die mee.

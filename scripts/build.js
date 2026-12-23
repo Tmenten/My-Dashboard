@@ -7,6 +7,7 @@ const esbuild = require('esbuild')
 const pkg = require('../package.json')
 
 const root = path.join(__dirname, '..')
+const ICONS = ['icon-180.png', 'icon-512.png', 'icon-app.png', 'icon-tab.png']
 const out = path.join(root, 'build')
 
 async function build() {
@@ -36,7 +37,7 @@ async function build() {
   ])
 
   fs.copyFileSync(path.join(root, 'src/renderer/index.html'), path.join(out, 'index.html'))
-  for (const file of ['icon-180.png', 'icon-512.png']) {
+  for (const file of ICONS) {
     fs.copyFileSync(path.join(root, 'assets', file), path.join(out, file))
   }
   fs.writeFileSync(
@@ -49,14 +50,15 @@ async function build() {
       display: 'standalone',
       background_color: '#d5e4fa',
       theme_color: '#d5e4fa',
-      icons: [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }],
+      // Met ronde hoeken in het bestand zelf: een computer neemt dit icoon ongewijzigd over. Een iPhone rondt icon-180 zelf af.
+      icons: [{ src: '/icon-app.png', sizes: '512x512', type: 'image/png', purpose: 'any' }],
       // Lang drukken op het icoon, waar het toestel dat kent.
       shortcuts: [['Plan je dag', 'plan'], ['Focus', 'focus'], ['Taken', 'tasks'], ['Agenda', 'agenda']].map(([name, page]) => ({ name, url: `/#${page}` }))
     })
   )
   // Een andere inhoud geeft een ander nummer, zodat browsers een nieuwe versie zelf ophalen.
   const hash = createHash('sha256')
-  for (const file of ['index.html', 'renderer.js', 'renderer.css', 'look.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png']) {
+  for (const file of ['index.html', 'renderer.js', 'renderer.css', 'look.js', 'manifest.webmanifest', ...ICONS]) {
     hash.update(fs.readFileSync(path.join(out, file)))
   }
   const worker = fs.readFileSync(path.join(root, 'src/renderer/sw.js'), 'utf8')
